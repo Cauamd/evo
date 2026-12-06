@@ -1,0 +1,1 @@
+-- Dados de exemplo (camiseta, boné, caneca, ecobag): entram na Fase 1.
