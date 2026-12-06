@@ -62,7 +62,16 @@ jobs:
         with:
           version: latest
       - name: Sobe o Supabase local (com Mailpit para ler os e-mails)
-        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime
+        run: supabase start -x studio,imgproxy,logflare,vector,supavisor,realtime
+      - name: Serve as Edge Functions (convite de funcionário)
+        run: |
+          nohup supabase functions serve > functions.log 2>&1 &
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:54321/functions/v1/invite-staff -H "Content-Type: application/json" -d '{}' || true)
+            [ "$code" = "401" ] || [ "$code" = "400" ] && exit 0
+            sleep 2
+          done
+          cat functions.log; exit 1
       - name: Variáveis do Supabase local
         run: |
           eval "$(supabase status -o env)"

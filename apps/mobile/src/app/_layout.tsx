@@ -1,12 +1,13 @@
 import '../../global.css';
 
-import { AuthProvider, useAuth } from '@evo/data';
+import { AuthProvider, CompanyProvider, useAuth, useCompany } from '@evo/data';
 import { colors } from '@evo/ui-tokens';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 
+import { activeCompanyStorage } from '@/lib/active-company-storage';
 import { supabase } from '@/lib/supabase';
 import { Carregando } from '@/ui/primitives';
 
@@ -15,8 +16,10 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider client={supabase}>
-        <StatusBar style="light" />
-        <Navegacao />
+        <CompanyProvider client={supabase} storage={activeCompanyStorage}>
+          <StatusBar style="light" />
+          <Navegacao />
+        </CompanyProvider>
       </AuthProvider>
     </QueryClientProvider>
   );
@@ -24,8 +27,10 @@ export default function RootLayout() {
 
 function Navegacao() {
   const { ready, session } = useAuth();
-  if (!ready) return <Carregando />;
+  const { loading, companies } = useCompany();
+  if (!ready || (session && loading)) return <Carregando />;
   const logado = !!session;
+  const temEmpresa = logado && companies.length > 0;
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.base } }}>
@@ -39,8 +44,14 @@ function Navegacao() {
       {/* O link do e-mail de recuperação abre aqui já com uma sessão de recuperação. */}
       <Stack.Screen name="nova-senha" />
 
+      {/* Logado: criar empresa ou aceitar convite (sem empresa, é a única tela). */}
       <Stack.Protected guard={logado}>
+        <Stack.Screen name="empresa" />
+      </Stack.Protected>
+
+      <Stack.Protected guard={temEmpresa}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="equipe" />
       </Stack.Protected>
     </Stack>
   );
