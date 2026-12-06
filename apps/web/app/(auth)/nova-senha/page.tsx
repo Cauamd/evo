@@ -33,7 +33,7 @@ export default function NewPasswordPage() {
       await updatePassword(v.password);
       toast.success("Senha nova salva.");
       setDone(true);
-      finish("/dashboard");
+      finish("/");
     } catch (e) {
       setFormError(e instanceof AuthError ? e.message : "Não deu para salvar agora. Tente de novo em instantes.");
     }

@@ -88,7 +88,7 @@ export default function LoginPage() {
       toast.success(`Que bom te ver, ${s.name.split(" ")[0]}.`);
       const back = new URLSearchParams(window.location.search).get("voltar");
       setDone(true);
-      finish(back && back.startsWith("/") && !back.startsWith("//") ? back : "/dashboard");
+      finish(back && back.startsWith("/") && !back.startsWith("//") ? back : "/");
     } catch (e) {
       setFormError(e instanceof AuthError ? e.message : "Não deu para entrar agora. Tente de novo em instantes.");
     }

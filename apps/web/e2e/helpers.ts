@@ -2,6 +2,9 @@ import { expect, type Browser, type Page } from "@playwright/test";
 
 // Rodam contra o Supabase local (supabase start com Mailpit e `supabase functions serve`).
 // Os e-mails são lidos no Mailpit (http://127.0.0.1:54324), como a pessoa faria na caixa de entrada.
+/** Depois de entrar: a primeira tela dos módulos ligados (nas contas novas, Vendas). */
+export const APP_URL = /\/(vendas|clientes|produtos|dashboard)(\?|$|\/)/;
+
 const mailpit = process.env.E2E_MAILPIT_URL ?? "http://127.0.0.1:54324";
 
 export const SENHA = "senha-boa-123";
@@ -39,12 +42,13 @@ export async function criarEmpresa(page: Page, nome: string) {
   await expect(page).toHaveURL(/\/empresa/, { timeout: 20_000 });
   await page.getByLabel("Nome da empresa").fill(nome);
   await page.getByRole("button", { name: /criar empresa/i }).click();
-  await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
+  await expect(page).toHaveURL(APP_URL, { timeout: 20_000 });
   await fecharTour(page);
 }
 
 /** O tour de boas-vindas abre por cima do painel na conta nova; fecha para não bloquear os cliques. */
 export async function fecharTour(page: Page) {
+  if (!/\/dashboard/.test(page.url())) return; // o tour só abre no Dashboard
   const tour = page.getByRole("dialog", { name: /tour de boas-vindas/i });
   if (await tour.isVisible({ timeout: 3_000 }).catch(() => false)) {
     await page.keyboard.press("Escape");

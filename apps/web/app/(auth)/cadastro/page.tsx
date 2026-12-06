@@ -62,7 +62,7 @@ export default function SignupPage() {
       });
       toast.success("Conta criada. Bora organizar o negócio.");
       setDone(true);
-      finish("/dashboard");
+      finish("/");
     } catch (e) {
       setFormError(e instanceof AuthError ? e.message : "Não deu para criar a conta agora. Tente de novo em instantes.");
     }

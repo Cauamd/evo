@@ -7,10 +7,9 @@ import { create } from "zustand";
 import { AnimatePresence, motion } from "framer-motion";
 import { createPortal } from "react-dom";
 import { useMounted } from "@/lib/useMounted";
-import { Package, Plus, Search, Settings, Crown, Truck, User, CornerDownLeft } from "lucide-react";
+import { Plus, Search, Settings, Crown, CornerDownLeft } from "lucide-react";
+import { useModules } from "@evo/data";
 import { NAV } from "@/lib/nav";
-import { useDB } from "@/lib/store/db";
-import { money, int } from "@/lib/format";
 
 interface CmdState {
   open: boolean;
@@ -25,9 +24,7 @@ export function CommandMenu() {
   const mounted = useMounted();
   const { open, setOpen } = useCommand();
   const router = useRouter();
-  const customers = useDB((s) => s.customers);
-  const products = useDB((s) => s.products);
-  const suppliers = useDB((s) => s.suppliers);
+  const { modules } = useModules();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -69,7 +66,7 @@ export function CommandMenu() {
                 <Search className="h-5 w-5 text-lav-suave" strokeWidth={1.75} aria-hidden />
                 <Command.Input
                   autoFocus
-                  placeholder="Buscar página, cliente, produto ou ação…"
+                  placeholder="Buscar página ou ação…"
                   className="h-14 w-full bg-transparent text-[16px] text-lav-clara outline-none placeholder:text-lav-suave/55 focus-visible:shadow-none focus-visible:outline-none"
                 />
                 <kbd className="t-tag rounded-[6px] border border-[var(--line)] px-1.5 py-0.5 text-lav-suave">Esc</kbd>
@@ -78,22 +75,30 @@ export function CommandMenu() {
                 <Command.Empty className="px-3 py-10 text-center text-[14px] text-lav-suave">Nada encontrado. Tente outro nome.</Command.Empty>
 
                 <Command.Group heading="Ações rápidas" className="cmdk-group">
-                  <Command.Item className={itemCls} onSelect={() => go("/vendas?nova=1")} value="nova venda registrar">
+                  {modules.includes("sales") && (
+                    <Command.Item className={itemCls} onSelect={() => go("/vendas?nova=1")} value="nova venda registrar">
                     <Plus className="h-4 w-4" strokeWidth={1.75} /> Nova venda
                   </Command.Item>
-                  <Command.Item className={itemCls} onSelect={() => go("/clientes?novo=1")} value="novo cliente cadastrar">
+                  )}
+                  {modules.includes("customers") && (
+                    <Command.Item className={itemCls} onSelect={() => go("/clientes?novo=1")} value="novo cliente cadastrar">
                     <Plus className="h-4 w-4" strokeWidth={1.75} /> Novo cliente
                   </Command.Item>
-                  <Command.Item className={itemCls} onSelect={() => go("/produtos?novo=1")} value="novo produto cadastrar">
+                  )}
+                  {modules.includes("products") && (
+                    <Command.Item className={itemCls} onSelect={() => go("/produtos?novo=1")} value="novo produto cadastrar">
                     <Plus className="h-4 w-4" strokeWidth={1.75} /> Novo produto
                   </Command.Item>
-                  <Command.Item className={itemCls} onSelect={() => go("/compras?nova=1")} value="nova compra registrar">
+                  )}
+                  {modules.includes("purchases") && (
+                    <Command.Item className={itemCls} onSelect={() => go("/compras?nova=1")} value="nova compra registrar">
                     <Plus className="h-4 w-4" strokeWidth={1.75} /> Nova compra
                   </Command.Item>
+                  )}
                 </Command.Group>
 
                 <Command.Group heading="Ir para" className="cmdk-group">
-                  {NAV.map((n) => (
+                  {NAV.filter((n) => modules.includes(n.module)).map((n) => (
                     <Command.Item key={n.href} className={itemCls} onSelect={() => go(n.href)} value={`ir ${n.label}`}>
                       <n.icon className="h-4 w-4" strokeWidth={1.75} /> {n.label}
                     </Command.Item>
@@ -104,37 +109,6 @@ export function CommandMenu() {
                   <Command.Item className={itemCls} onSelect={() => go("/configuracoes")} value="ir configurações perfil">
                     <Settings className="h-4 w-4" strokeWidth={1.75} /> Configurações
                   </Command.Item>
-                </Command.Group>
-
-                <Command.Group heading="Clientes" className="cmdk-group">
-                  {customers.map((c) => (
-                    <Command.Item key={c.id} className={itemCls} onSelect={() => go(`/clientes/${c.id}`)} value={`cliente ${c.name} ${c.phone} ${c.city} ${c.cpf} ${c.cnpj}`}>
-                      <User className="h-4 w-4" strokeWidth={1.75} />
-                      <span className="flex-1 truncate">{c.name}</span>
-                      <span className="t-caption text-lav-suave/70">{c.city}</span>
-                    </Command.Item>
-                  ))}
-                </Command.Group>
-
-                <Command.Group heading="Produtos" className="cmdk-group">
-                  {products.map((p) => (
-                    <Command.Item key={p.id} className={itemCls} onSelect={() => go(`/produtos?q=${encodeURIComponent(p.name)}`)} value={`produto ${p.name} ${p.category}`}>
-                      <Package className="h-4 w-4" strokeWidth={1.75} />
-                      <span className="flex-1 truncate">{p.name}</span>
-                      <span className="t-data text-[12px] text-lav-suave/70">
-                        {money(p.price)} · {int(p.stock)} un.
-                      </span>
-                    </Command.Item>
-                  ))}
-                </Command.Group>
-
-                <Command.Group heading="Fornecedores" className="cmdk-group">
-                  {suppliers.map((s) => (
-                    <Command.Item key={s.id} className={itemCls} onSelect={() => go(`/fornecedores?q=${encodeURIComponent(s.name)}`)} value={`fornecedor ${s.name} ${s.items.map((i) => i.name).join(" ")}`}>
-                      <Truck className="h-4 w-4" strokeWidth={1.75} />
-                      <span className="flex-1 truncate">{s.name}</span>
-                    </Command.Item>
-                  ))}
                 </Command.Group>
               </Command.List>
               <div className="flex items-center gap-4 border-t border-[var(--line)] px-4 py-2.5 text-[12px] text-lav-suave/70">

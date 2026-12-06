@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { SENHA, cadastrar, contaComEmpresa, entrar, limparSessao, linkDoEmail, unique } from "./helpers";
+import { SENHA, cadastrar, contaComEmpresa, entrar, limparSessao, linkDoEmail, unique, APP_URL } from "./helpers";
 
 test("cadastro cria a conta, leva a criar a empresa e mantém a sessão ao recarregar", async ({ page }) => {
   await contaComEmpresa(page, unique(), "Loja da Maria");
   await page.reload();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(APP_URL);
 });
 
 test("login com senha certa entra e com senha errada mostra o erro em português", async ({ page }) => {
@@ -17,7 +17,7 @@ test("login com senha certa entra e com senha errada mostra o erro em português
 
   await page.getByLabel("Senha", { exact: true }).fill(SENHA);
   await page.getByRole("button", { name: /^entrar$/i }).click();
-  await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
+  await expect(page).toHaveURL(APP_URL, { timeout: 20_000 });
 });
 
 test("sem sessão, uma tela do sistema manda para o login", async ({ page }) => {
@@ -48,9 +48,9 @@ test("recuperação de senha: link do e-mail leva à senha nova e o login passa 
   await page.getByLabel("Senha nova").fill("outra-senha-456");
   await page.getByLabel("Repita a senha").fill("outra-senha-456");
   await page.getByRole("button", { name: /salvar senha nova/i }).click();
-  await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
+  await expect(page).toHaveURL(APP_URL, { timeout: 20_000 });
 
   await limparSessao(page);
   await entrar(page, email, "outra-senha-456");
-  await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
+  await expect(page).toHaveURL(APP_URL, { timeout: 20_000 });
 });

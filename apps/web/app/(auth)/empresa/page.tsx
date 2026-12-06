@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -7,7 +8,7 @@ import { motion } from "framer-motion";
 import { Building2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { AuthError, useCompany, usePendingInvites } from "@evo/data";
-import { cpfCnpjValido, newCompanySchema, SEGMENTS, type NewCompanyValues } from "@evo/core";
+import { newCompanySchema, SEGMENTS, type NewCompanyValues } from "@evo/core";
 import { fieldItem, fieldStagger, useAuthShell } from "@/components/features/auth/AuthShell";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
@@ -40,7 +41,7 @@ export default function CompanyPage() {
       await createCompany({ name: v.name.trim(), document: v.document, segment: v.segment || undefined });
       toast.success("Empresa criada.");
       setDone(true);
-      finish("/dashboard");
+      finish("/");
     } catch (e) {
       setFormError(e instanceof AuthError ? e.message : "Não deu para criar a empresa agora. Tente de novo em instantes.");
     }
@@ -52,7 +53,7 @@ export default function CompanyPage() {
     try {
       await acceptInvite(id);
       toast.success("Convite aceito.");
-      finish("/dashboard");
+      finish("/");
     } catch (e) {
       setFormError(e instanceof AuthError ? e.message : "Não deu para aceitar agora. Tente de novo em instantes.");
       setAccepting(null);
@@ -120,9 +121,9 @@ export default function CompanyPage() {
         </motion.div>
         {companies.length > 0 && (
           <motion.p variants={fieldItem} className="text-center text-[14px] text-lav-suave">
-            <a href="/dashboard" className="text-lav-deco underline-offset-4 hover:underline">
+            <Link href="/" className="text-lav-deco underline-offset-4 hover:underline">
               Voltar ao painel
-            </a>
+            </Link>
           </motion.p>
         )}
       </motion.form>

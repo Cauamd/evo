@@ -52,6 +52,8 @@ function Navegacao() {
       <Stack.Protected guard={temEmpresa}>
         <Stack.Screen name="index" />
         <Stack.Screen name="equipe" />
+        <Stack.Screen name="modulos" />
+        <Stack.Screen name="modulo/[key]" />
       </Stack.Protected>
     </Stack>
   );
