@@ -1,0 +1,512 @@
+Evo ERP - Requisitos, Funções e Módulos
+Versão 0.1 · 06/12/2026 · Base: documento "Evo: a dor do MEI e como o Evo resolve"
+
+
+1. Visão do produto
+O Evo é um ERP modular para MEIs e pequenas e médias empresas. Ele resolve um
+problema central: clientes, vendas e estoque ficam espalhados (caderno, planilha,
+WhatsApp, memória). A proposta é registrar uma vez e a informação aparecer em todos os
+lugares.
+
+Princípios de produto (vindos do posicionamento):
+
+     Simples de usar: o dono não é técnico e não tem tempo para treinamento longo.
+     Tudo em um só lugar: os módulos compartilham os mesmos dados (a venda baixa o
+     estoque sozinha).
+     Valor acessível por módulo: o cliente contrata só o que precisa e acrescenta depois.
+
+Segmentos atendidos: comércio, alimentação, beleza e estética, serviços e reparos,
+autônomos e revenda.
+
+
+2. Mapa de módulos
+O documento de contexto define nove módulos. Além deles, proponho uma camada de
+plataforma (obrigatória) e módulos futuros.
+
+
+ #      Módulo                         Dor que resolve               Fase
+
+ 1      Clientes                       Tudo espalhado, cliente sem   MVP
+                                       histórico
+
+ 2      Produtos e insumos             Tudo espalhado, mistura de    MVP
+                                       produto pronto e material
+
+ 3      Estoque                        Estoque no chute              MVP
+
+ 4      Vendas                         Tudo espalhado, venda sem     MVP
+                                       baixa de estoque
+
+ 5      Fornecedores e compras         Não saber o que repor         Fase 2
+
+ 6      Histórico por cliente          Atendimento começa do         MVP (parte do
+                                       zero                          módulo 1 na entrega
+                                                                     inicial)
+
+
+
+
+                                                                                     Page 1 of 10
+ #      Módulo                         Dor que resolve                 Fase
+
+ 7      Resumo de vendas e             Não sabe quanto entrou e        Fase 2
+        compras                        saiu
+
+ 8      Dashboard                      Falta de visão do negócio       Fase 2
+
+ 9      Orçamentos                     Orçamento solto,                Fase 3
+                                       pagamento fora do sistema
+
+ P      Plataforma (contas,            Base técnica                    MVP
+        usuários, módulos,
+        assinatura)
+
+ F      Módulos futuros                Crescimento                     Backlog
+        (Financeiro, Fiscal, Agenda,
+        etc.)
+
+
+
+
+3. Plataforma (base de todos os módulos)
+
+ ID     Requisito                                             Prioridade
+
+ P-01   Cadastro e login de usuário (e-mail e senha,          MVP
+        recuperação de senha)
+
+ P-02   Multi-empresa (tenant): cada cliente do Evo tem       MVP
+        seus dados isolados
+
+ P-03   Ativação e desativação de módulos por empresa         MVP
+        (feature flags por módulo)
+
+ P-04   Perfis e permissões de usuário (dono, funcionário)    MVP
+
+ P-05   Cadastro da empresa: nome, CNPJ/CPF, segmento,        MVP
+        logo, contato
+
+ P-06   Onboarding guiado: escolher segmento e módulos,       MVP
+        importar dados iniciais
+
+ P-07   Importação de dados por planilha (clientes,           MVP
+        produtos, estoque)
+
+ P-08   Exportação de dados (planilha/CSV) e backup           Fase 2
+        acessível ao dono
+
+ P-09   Gestão de assinatura: módulos contratados, valor      Fase 2
+        combinado, vencimento
+
+
+
+
+                                                                                 Page 2 of 10
+ ID       Requisito                                                Prioridade
+
+ P-10     Painel administrativo do Evo (interno): ver contas,      MVP
+          ativar módulos, suporte
+
+ P-11     Log de auditoria (quem alterou o quê e quando)           Fase 2
+
+ P-12     Notificações (alerta de estoque baixo, orçamento         Fase 2
+          aprovado)
+
+ P-13     Integração com WhatsApp (enviar orçamento,               Fase 3
+          comprovante, link)
+
+ P-14     Período de teste ou demo guiada com dados do             Fase 2
+          cliente
+
+
+
+
+4. Requisitos funcionais por módulo
+
+4.1 Clientes
+
+ ID         Requisito                                                Prioridade
+
+ CLI-01     Cadastrar cliente (nome, telefone/WhatsApp, e-           MVP
+            mail, CPF/CNPJ opcional, endereço, aniversário,
+            observações)
+
+ CLI-02     Editar, inativar e buscar cliente por nome, telefone     MVP
+            ou documento
+
+ CLI-03     Cadastro rápido durante a venda (só nome e               MVP
+            telefone)
+
+ CLI-04     Tags ou categorias de cliente (ex.: atacado,             Fase 2
+            recorrente)
+
+ CLI-05     Detecção de duplicidade (mesmo telefone ou               Fase 2
+            documento)
+
+ CLI-06     Botão para abrir conversa no WhatsApp com o              MVP
+            cliente
+
+ CLI-07     Lembrete de aniversário e de cliente sem comprar         Fase 3
+            há X dias
+
+
+
+
+                                                                                  Page 3 of 10
+4.2 Histórico por cliente
+
+ ID       Requisito                                             Prioridade
+
+ HIS-01   Ficha do cliente com lista de tudo que já comprou     MVP
+          (data, itens, valor, forma de pagamento)
+
+ HIS-02   Indicadores do cliente: total gasto, nº de compras,   MVP
+          ticket médio, última compra
+
+ HIS-03   Produtos mais comprados pelo cliente                  Fase 2
+
+ HIS-04   Anotações de atendimento no histórico                 Fase 2
+
+ HIS-05   Orçamentos e pendências do cliente na mesma           Fase 3
+          ficha
+
+
+
+4.3 Produtos e insumos
+
+ ID        Requisito                                             Prioridade
+
+ PRO-01    Cadastrar produto (nome, código/SKU, categoria,       MVP
+           unidade, preço de venda, custo, foto)
+
+ PRO-02    Cadastrar insumo (material usado na produção)         MVP
+           separado do produto pronto
+
+ PRO-03    Cadastrar serviço (sem estoque) para segmentos        MVP
+           de serviço e beleza
+
+ PRO-04    Variações (tamanho, cor)                              Fase 2
+
+ PRO-05    Ficha técnica / receita: produto composto por         Fase 2
+           insumos, com baixa automática dos insumos
+
+ PRO-06    Cálculo de custo e margem por produto                 Fase 2
+
+ PRO-07    Código de barras (leitura por câmera ou leitor)       Fase 3
+
+ PRO-08    Categorias e busca rápida                             MVP
+
+
+
+4.4 Estoque
+
+ ID       Requisito                                             Prioridade
+
+ EST-01   Saldo atual de cada produto e insumo em tempo         MVP
+          real
+
+
+
+                                                                              Page 4 of 10
+ ID       Requisito                                              Prioridade
+
+ EST-02   Baixa automática do estoque ao registrar venda         MVP
+
+ EST-03   Entrada de estoque manual e por compra                 MVP
+
+ EST-04   Ajuste manual com motivo (perda, quebra,               MVP
+          inventário)
+
+ EST-05   Estoque mínimo por item e alerta de "está              MVP
+          acabando"
+
+ EST-06   Lista "o que repor" com sugestão de quantidade         Fase 2
+
+ EST-07   Histórico de movimentações (kardex) por item           MVP
+
+ EST-08   Bloqueio ou aviso de venda sem saldo                   MVP
+          (configurável)
+
+ EST-09   Inventário (contagem) com conciliação                  Fase 3
+
+ EST-10   Estorno de estoque ao cancelar venda                   MVP
+
+
+
+4.5 Vendas
+
+ ID        Requisito                                              Prioridade
+
+ VEN-01    Registrar venda: escolher cliente (opcional),          MVP
+           produtos/serviços, quantidades
+
+ VEN-02    Desconto e acréscimo por item e no total               MVP
+
+ VEN-03    Formas de pagamento (dinheiro, Pix, cartão, fiado)     MVP
+           e pagamento misto
+
+ VEN-04    Venda fiado / a prazo com controle de recebimento      Fase 2
+
+ VEN-05    Cancelar ou editar venda com registro de motivo        MVP
+
+ VEN-06    Lista de vendas com filtro por data, cliente, forma    MVP
+           de pagamento
+
+ VEN-07    Comprovante de venda (PDF ou link para enviar no       Fase 2
+           WhatsApp)
+
+ VEN-08    Tela de venda rápida (balcão), otimizada para          MVP
+           celular e tablet
+
+ VEN-09    Abertura e fechamento de caixa                         Fase 3
+
+
+
+
+                                                                               Page 5 of 10
+ ID       Requisito                                             Prioridade
+
+ VEN-10   Comissão por vendedor                                 Backlog
+
+
+
+4.6 Fornecedores e compras
+
+ ID        Requisito                                             Prioridade
+
+ FOR-01    Cadastrar fornecedor (nome, contato, CNPJ,            Fase 2
+           condições, produtos que fornece)
+
+ COM-01    Registrar compra de produtos e insumos com            Fase 2
+           fornecedor, itens, custo e data
+
+ COM-02    Entrada automática no estoque ao registrar            Fase 2
+           compra
+
+ COM-03    Atualização do custo do produto a partir da última    Fase 2
+           compra
+
+ COM-04    Histórico de preços por fornecedor                    Fase 3
+
+ COM-05    Pedido de compra (lista de reposição enviada ao       Fase 3
+           fornecedor)
+
+ COM-06    Compra a prazo e contas a pagar básicas               Fase 3
+
+
+
+4.7 Resumo de vendas e compras
+
+ ID       Requisito                                             Prioridade
+
+ RES-01   Resumo de entradas e saídas por período (dia,         Fase 2
+          semana, mês, ano)
+
+ RES-02   Faturamento do mês e do ano                           Fase 2
+
+ RES-03   Vendas por forma de pagamento                         Fase 2
+
+ RES-04   Compras por fornecedor                                Fase 2
+
+ RES-05   Exportar relatórios em PDF e planilha                 Fase 2
+
+ RES-06   Lucro bruto estimado (venda menos custo)              Fase 3
+
+
+
+
+                                                                              Page 6 of 10
+4.8 Dashboard
+
+ ID          Requisito                                            Prioridade
+
+ DAS-01      Painel inicial com faturado no mês e no ano          Fase 2
+
+ DAS-02      Gráfico de vendas por mês                            Fase 2
+
+ DAS-03      Produtos mais vendidos                               Fase 2
+
+ DAS-04      Itens com estoque baixo                              Fase 2
+
+ DAS-05      Melhores clientes                                    Fase 3
+
+ DAS-06      Metas de venda mensal                                Backlog
+
+ DAS-07      Dashboard adapta os cards aos módulos                Fase 2
+             contratados
+
+
+
+4.9 Orçamentos
+
+ ID          Requisito                                            Prioridade
+
+ ORC-01      Criar orçamento com cliente, itens, validade,        Fase 3
+             desconto e observações
+
+ ORC-02      Enviar orçamento por link (WhatsApp, e-mail)         Fase 3
+
+ ORC-03      Cliente aprova ou recusa o orçamento pelo link       Fase 3
+
+ ORC-04      Cliente paga direto pelo sistema (Pix e cartão via   Fase 3
+             gateway de pagamento)
+
+ ORC-05      Converter orçamento aprovado em venda (com           Fase 3
+             baixa de estoque)
+
+ ORC-06      Status do orçamento: rascunho, enviado, aprovado,    Fase 3
+             recusado, expirado
+
+ ORC-07      Orçamento com a marca da empresa (logo, cores)       Fase 3
+
+
+
+
+5. Regras de negócio principais
+ 1. Venda confirmada baixa o estoque de cada item; venda cancelada devolve o estoque.
+ 2. Produto pronto e insumo são cadastros distintos. Se houver ficha técnica, vender o
+      produto baixa os insumos.
+
+
+
+
+                                                                                  Page 7 of 10
+ 3. Serviço não movimenta estoque.
+ 4. Compra registrada dá entrada no estoque e pode atualizar o custo.
+ 5. Todo movimento de estoque guarda origem (venda, compra, ajuste, estorno), usuário
+      e data.
+ 6. Os dados de uma empresa nunca são visíveis para outra (isolamento por tenant).
+ 7. Um módulo desativado some do menu, mas os dados já registrados são preservados.
+ 8. Módulos dependem uns dos outros: Estoque e Vendas usam Produtos; Histórico usa
+      Clientes e Vendas; Resumo e Dashboard leem Vendas e Compras.
+ 9. Cadastro excluído é inativado (nunca apagado) se já tiver movimento.
+
+
+6. Dependências entre módulos
+      Produtos e insumos é base de Estoque, Vendas, Compras e Orçamentos.
+      Clientes é base de Histórico, Vendas e Orçamentos.
+      Vendas alimenta Estoque, Histórico, Resumo e Dashboard.
+      Fornecedores e compras alimenta Estoque e Resumo.
+      Ao vender módulos, defina pacotes mínimos válidos: por exemplo, Vendas exige
+      Produtos; Estoque exige Produtos.
+
+
+7. Requisitos não funcionais
+
+ ID             Categoria          Requisito
+
+ RNF-01         Usabilidade        Registrar uma venda em até 3 toques/cliques após
+                                   abrir a tela; interface em português do Brasil,
+                                   linguagem sem jargão
+
+ RNF-02         Acesso móvel       Interface responsiva e uso confortável no celular (o
+                                   dono atende em pé, no balcão); PWA como primeiro
+                                   passo, app nativo depois
+
+ RNF-03         Desempenho         Telas principais abrem em menos de 2 segundos
+                                   em conexão 4G comum
+
+ RNF-04         Disponibilidade    Meta de 99,5% de disponibilidade mensal
+
+ RNF-05         Segurança          Senhas com hash, HTTPS em todo tráfego,
+                                   isolamento de dados por empresa (RLS), proteção
+                                   contra acessos indevidos
+
+
+
+
+                                                                                          Page 8 of 10
+ ID           Categoria                Requisito
+
+ RNF-06       LGPD                     Política de Privacidade e Termos de Uso
+                                       publicados, base legal para dados de clientes
+                                       finais, direito de exportar e excluir dados
+
+ RNF-07       Backup                   Backup automático diário e restauração testada
+
+ RNF-08       Escalabilidade           Arquitetura multi-tenant que suporte crescimento
+                                       de contas sem mudar o código por cliente
+
+ RNF-09       Modularidade             Módulos ativados por configuração; novo módulo
+                                       entra sem quebrar os existentes
+
+ RNF-10       Confiabilidade offline   Tolerar conexão ruim: não perder a venda em
+                                       andamento; offline completo fica como avaliação
+                                       futura
+
+ RNF-11       Observabilidade          Logs de erro e métricas de uso por módulo para
+                                       guiar o produto
+
+ RNF-12       Suporte                  Canal de suporte definido (WhatsApp) com prazo
+                                       de resposta declarado
+
+ RNF-13       Acessibilidade           Contraste e tamanhos de fonte legíveis; navegação
+                                       por teclado nas telas principais
+
+
+
+
+8. Módulos futuros sugeridos (fora dos nove atuais)
+Estes itens não estão no documento de contexto, mas são pedidos comuns de quem
+cresce. Vale validar com clientes antes de construir.
+
+      Financeiro: contas a pagar e receber, fluxo de caixa, conciliação (o "quanto entrou e
+      saiu" evolui para isso).
+      Fiscal: emissão de nota (NFS-e para MEI e serviços, NFC-e e NF-e para comércio),
+      integrando com um emissor em vez de construir do zero.
+      Agenda: agendamentos para beleza, estética, serviços e reparos.
+      Ordem de serviço: para assistência técnica e reparos.
+      Catálogo online e pedidos: link de loja com pedidos pelo WhatsApp.
+      Fidelidade: pontos e cupons.
+      Equipe: comissões e metas por vendedor.
+
+
+
+
+                                                                                           Page 9 of 10
+9. Plano de fases sugerido
+Fase 1 (MVP): Plataforma, Clientes (com histórico básico), Produtos e insumos, Estoque,
+Vendas. Resolve as três dores centrais: tudo espalhado, estoque no chute, cliente sem
+histórico.
+
+Fase 2: Fornecedores e compras, Resumo de vendas e compras, Dashboard, fiado, ficha
+técnica, teste grátis, exportação de dados.
+
+Fase 3: Orçamentos com aprovação e pagamento, integração com WhatsApp, caixa,
+pedido de compra.
+
+Backlog: módulos futuros da seção 8.
+
+Justificativa: a demo do site já mostra venda baixando estoque, então essa é a promessa
+que o MVP precisa entregar primeiro. Dashboard e Resumo dependem de haver vendas
+registradas, por isso vêm depois.
+
+
+10. Lacunas do site a tratar no produto
+O documento de contexto aponta pontos que viram requisitos:
+
+    Política de Privacidade e Termos de Uso estão vazios (RNF-06).
+    Não diz onde os dados ficam guardados (RNF-05, RNF-07).
+    Não informa se há app no celular (RNF-02).
+    Suporte não está descrito (RNF-12).
+    Sem teste grátis (P-14).
+    Preço não aparece; definir modelo de cobrança por módulo (P-09).
+
+
+11. Perguntas em aberto
+ 1. O produto terá app nativo ou será web responsivo (PWA) no início?
+ 2. Qual modelo de preço: mensalidade fixa por módulo, ou por faixa de uso/usuários?
+ 3. Quantos usuários por empresa o plano padrão inclui?
+ 4. Emissão de nota fiscal entra no escopo inicial ou fica para depois?
+ 5. O pagamento no orçamento usará qual gateway (Pix e cartão)?
+ 6. Qual a stack técnica (o histórico do projeto sugere web com Supabase e Vercel)? Isso
+    define como implementar multi-tenant e permissões.
+ 7. Quais segmentos terão telas ou campos específicos (ex.: beleza com agenda,
+    alimentação com ficha técnica)?
+ 8. O cliente final precisa de algum acesso (ex.: link do orçamento)?
+
+
+
+
+                                                                                  Page 10 of 10
+

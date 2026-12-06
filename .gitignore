@@ -1,0 +1,24 @@
+node_modules/
+.turbo/
+.next/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.env
+.env.local
+.env*.local
+*.tsbuildinfo
+.DS_Store
+.vercel
+# Material de consulta (Sobrou e evo-frontend originais), não faz parte do produto.
+referencia/
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+# Segredos e assinatura
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision

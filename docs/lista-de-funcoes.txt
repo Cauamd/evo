@@ -1,0 +1,133 @@
+Evo ERP - Lista de Funções
+Todas as funções do sistema, agrupadas por módulo.
+
+
+Plataforma
+   Cadastro e login de usuário (e-mail e senha)
+   Recuperação de senha
+   Multi-empresa com dados isolados por cliente
+   Ativar e desativar módulos por empresa
+   Perfis e permissões de usuário (dono, funcionário)
+   Cadastro da empresa (nome, CNPJ/CPF, segmento, logo, contato)
+   Onboarding guiado (escolher segmento e módulos)
+   Importar dados por planilha (clientes, produtos, estoque)
+   Exportar dados em planilha/CSV e backup
+   Gestão de assinatura (módulos contratados, valor, vencimento)
+   Painel administrativo interno do Evo
+   Log de auditoria (quem alterou o quê e quando)
+   Notificações (estoque baixo, orçamento aprovado)
+   Integração com WhatsApp
+   Período de teste e demonstração guiada
+
+
+Clientes
+   Cadastrar cliente (nome, telefone/WhatsApp, e-mail, CPF/CNPJ, endereço,
+   aniversário, observações)
+   Editar, inativar e buscar cliente
+   Cadastro rápido durante a venda
+   Tags e categorias de cliente
+   Detecção de cadastro duplicado
+   Abrir conversa no WhatsApp com o cliente
+   Lembrete de aniversário
+   Lembrete de cliente sem comprar há X dias
+
+
+Histórico por cliente
+   Lista de tudo que o cliente já comprou (data, itens, valor, pagamento)
+
+
+                                                                             Page 1 of 4
+  Indicadores: total gasto, número de compras, ticket médio, última compra
+  Produtos mais comprados pelo cliente
+  Anotações de atendimento
+  Orçamentos e pendências do cliente na mesma ficha
+
+
+Produtos e insumos
+  Cadastrar produto (nome, código, categoria, unidade, preço, custo, foto)
+  Cadastrar insumo (material de produção) separado do produto pronto
+  Cadastrar serviço (sem estoque)
+  Categorias e busca rápida
+  Variações (tamanho, cor)
+  Ficha técnica/receita com baixa automática de insumos
+  Cálculo de custo e margem por produto
+  Código de barras (leitor ou câmera)
+
+
+Estoque
+  Saldo atual em tempo real de produtos e insumos
+  Baixa automática ao registrar venda
+  Entrada de estoque manual
+  Entrada automática por compra
+  Ajuste manual com motivo (perda, quebra, inventário)
+  Estoque mínimo por item
+  Alerta de estoque acabando
+  Lista "o que repor" com quantidade sugerida
+  Histórico de movimentações por item
+  Aviso ou bloqueio de venda sem saldo
+  Estorno de estoque ao cancelar venda
+  Inventário (contagem) com conciliação
+
+
+Vendas
+  Registrar venda com cliente (opcional), itens e quantidades
+  Desconto e acréscimo por item e no total
+  Formas de pagamento (dinheiro, Pix, cartão, fiado)
+
+
+
+                                                                             Page 2 of 4
+  Pagamento misto
+  Venda fiado/a prazo com controle de recebimento
+  Cancelar e editar venda com motivo
+  Lista de vendas com filtros (data, cliente, pagamento)
+  Tela de venda rápida para balcão, otimizada para celular e tablet
+  Comprovante de venda em PDF ou link para WhatsApp
+  Abertura e fechamento de caixa
+
+
+Fornecedores e compras
+  Cadastrar fornecedor (nome, contato, CNPJ, condições, produtos que fornece)
+  Registrar compra de produtos e insumos
+  Entrada automática no estoque ao registrar compra
+  Atualizar custo do produto pela última compra
+  Histórico de preços por fornecedor
+  Pedido de compra enviado ao fornecedor
+  Compra a prazo e contas a pagar básicas
+
+
+Resumo de vendas e compras
+  Resumo de entradas e saídas por período (dia, semana, mês, ano)
+  Faturamento do mês e do ano
+  Vendas por forma de pagamento
+  Compras por fornecedor
+  Lucro bruto estimado
+  Exportar relatórios em PDF e planilha
+
+
+Dashboard
+  Faturado no mês e no ano
+  Gráfico de vendas por mês
+  Produtos mais vendidos
+  Itens com estoque baixo
+  Melhores clientes
+  Cards que se adaptam aos módulos contratados
+
+
+
+
+                                                                                Page 3 of 4
+Orçamentos
+  Criar orçamento (cliente, itens, validade, desconto, observações)
+  Enviar orçamento por link (WhatsApp, e-mail)
+  Cliente aprova ou recusa pelo link
+  Cliente paga direto pelo sistema (Pix e cartão)
+  Converter orçamento aprovado em venda com baixa de estoque
+  Status do orçamento (rascunho, enviado, aprovado, recusado, expirado)
+  Orçamento com logo e cores da empresa
+
+
+
+
+                                                                          Page 4 of 4
+

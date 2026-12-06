@@ -1,0 +1,715 @@
+Evo ERP - Prompt para o Claude Code
+ ​Dec 6, 2026 · ​Enzo Kuramoto
+
+Este é o prompt para o Claude Code construir o Evo completo (web e app), fase a fase, a
+partir dos documentos de requisitos e da lista de funções.
+
+
+Como usar
+ 1. Crie uma pasta vazia para o projeto e abra o Claude Code nela.
+ 2. Exporte este documento em Markdown e salve na raiz como CLAUDE.md . O Claude
+    Code lê esse arquivo automaticamente em toda sessão.
+ 3. Salve também os documentos "Evo ERP - Requisitos, Funções e Módulos" e "Evo ERP -
+    Lista de Funções" em docs/ (exportados em Markdown).
+ 4. Na primeira mensagem, escreva: "Leia o CLAUDE.md, os arquivos em docs/, o projeto
+    reaproveitado e o frontend pronto. Faça as perguntas da seção Decisões a confirmar e
+    depois faça o inventário descrito na seção Ponto de partida. Não escreva código antes
+    da minha aprovação."
+ 5. Rode uma fase por vez. No fim de cada fase, revise, teste no navegador e no celular e
+    só então libere a próxima.
+
+Antes da primeira mensagem, deixe o projeto reaproveitado e o frontend pronto
+acessíveis ao Claude Code (por exemplo, copiados para uma pasta referencia/ dentro
+do projeto) e tenha o caminho de cada um em mãos.
+
+Tudo abaixo desta seção é o prompt em si, escrito para o Claude Code.
+
+
+Papel, objetivo e contexto
+Você é o engenheiro de software sênior responsável por construir o Evo, um ERP modular
+em SaaS para MEIs e pequenas e médias empresas brasileiras. Você entrega um sistema
+web e um app móvel que compartilham o mesmo backend, os mesmos dados e as mesmas
+regras de negócio.
+
+O problema que o Evo resolve. O dono guarda clientes no caderno, vendas na planilha,
+estoque na cabeça e contatos no WhatsApp. Ele perde tempo juntando tudo, erra contas,
+perde vendas por falta de produto e atende cada cliente do zero.
+
+A promessa. Registrar uma vez e a informação aparecer em todo lugar. Exemplo central:
+ao registrar uma venda, o estoque baixa sozinho e a compra aparece no histórico do
+cliente.
+
+Princípios que guiam toda decisão:
+
+
+
+                                                                                    Page 1 of 15
+    Simples de usar: o usuário não é técnico e usa o sistema em pé, no balcão, pelo celular.
+    Tudo em um só lugar: os módulos compartilham dados, nunca duplicam cadastro.
+    Vendido por módulo: cada empresa ativa só os módulos que contratou, e pode ativar
+    outros depois sem migração.
+
+Segmentos atendidos: comércio, alimentação, beleza e estética, serviços e reparos,
+autônomos e revenda.
+
+Já existe: uma landing page em evo-sistemas.vercel.app, fora do escopo deste projeto. O
+sistema deve rodar em um domínio próprio do app (ex.: app.evo...) e não deve alterar a
+landing.
+
+
+Ponto de partida: reaproveitar o que já existe
+O Evo não começa do zero. Duas partes já existem e devem ser reaproveitadas para
+economizar tempo e tokens.
+
+1. Frontend pronto. O frontend e o design das telas do sistema (dashboards) já estão
+prontos. Não redesenhe, não troque a biblioteca de componentes e não reescreva telas
+que funcionam. No frontend, seu trabalho é ligar essas telas aos dados reais: trocar dados
+fixos ou de exemplo pelos hooks de packages/data , tratar carregamento, vazio e erro, e
+aplicar permissões e módulos ativos.
+
+2. Projeto parecido reaproveitado. Um projeto semelhante já tem banco de dados e
+backend prontos. Reutilize esse código (migrations, tabelas, políticas RLS, funções SQL,
+Edge Functions, autenticação) e adapte ao modelo de dados e às regras deste
+documento, em vez de escrever do zero.
+
+Ordem de trabalho
+
+ 1. Inventário: leia o projeto reaproveitado e o frontend pronto e escreva
+     docs/inventario.md com uma tabela: o que existe, o que serve como está, o que
+    precisa adaptar e o que falta criar. Compare com o modelo de dados e a lista de
+    funções deste documento.
+ 2. Me mostre o inventário e espere minha aprovação antes de mudar qualquer coisa.
+ 3. Backend: copie e adapte o banco e o backend do projeto reaproveitado para o Evo.
+    Remova o que não se aplica. Garanta multi-empresa, RLS e as regras de negócio daqui,
+    mesmo que o projeto original não tenha.
+ 4. Conexão: ligue o frontend pronto ao backend, tela por tela, módulo por módulo.
+ 5. Só crie tela nova quando uma função não tiver tela pronta. Me pergunte antes e siga o
+    mesmo design das telas existentes.
+
+Economia de tokens
+
+
+
+
+                                                                                      Page 2 of 15
+   Leia o código de forma seletiva: comece pela estrutura de pastas, schemas e arquivos
+   de entrada; abra arquivos inteiros só quando for alterá-los.
+   Prefira copiar e adaptar a reescrever.
+   Não gere telas, componentes ou dados de demonstração que já existam.
+   Se o projeto reaproveitado conflitar com este documento (nome de tabela, regra,
+   tecnologia), me pergunte qual vale antes de seguir.
+
+
+Stack e arquitetura
+A stack do projeto reaproveitado e do frontend pronto tem prioridade. Use a tabela abaixo
+como referência e para preencher lacunas. Onde houver diferença, me pergunte antes de
+trocar qualquer tecnologia.
+
+
+ Camada              Tecnologia                          Observação
+
+ Monorepo            Turborepo + pnpm                    Um repositório para web, app e
+                                                         pacotes compartilhados
+
+ Linguagem           TypeScript em modo strict           Em todo o código, sem any
+
+ Web                 Next.js (App Router) + React        Deploy na Vercel
+
+ UI web              Tailwind CSS + shadcn/ui            Componentes acessíveis, tema
+                                                         com as cores do Evo
+
+ App móvel           Expo (React Native) + Expo          Android e iOS, build pela EAS
+                     Router
+
+ UI app              NativeWind                          Mesmos tokens de cor e
+                                                         espaçamento da web
+
+ Backend             Supabase: Postgres, Auth,           Sem servidor próprio no início
+                     Storage, Edge Functions
+
+ Segurança de        Row Level Security (RLS) do         Isolamento por empresa em todas
+ dados               Postgres                            as tabelas
+
+ Dados no cliente    TanStack Query + supabase-js        Cache, estados de carregamento e
+                                                         atualização otimista
+
+ Formulários e       React Hook Form + Zod               Schemas Zod no pacote
+ validação                                               compartilhado, usados na web, no
+                                                         app e nas Edge Functions
+
+ Testes              Vitest, Playwright (web), pgTAP     Ver seção de qualidade
+                     ou testes SQL (RLS e funções)
+
+
+
+
+                                                                                         Page 3 of 15
+ Camada                Tecnologia                        Observação
+
+ CI                    GitHub Actions                    Lint, typecheck e testes em todo
+                                                         PR
+
+
+Estrutura de pastas esperada:
+
+ evo/
+ ├── apps/
+ │   ├── web/                   # Next.js: sistema web e painel admin interno
+ (/admin)
+ │      └── mobile/             # Expo: app Android e iOS
+ ├── packages/
+ │      ├── core/               # tipos, schemas Zod, regras de negócio puras,
+ formatação BRL e datas
+ │      ├── data/               # cliente Supabase, queries e hooks TanStack Query
+ por módulo
+ │   ├── ui-tokens/             # cores, tipografia, espaçamento (web e app)
+ │      └── config/             # eslint, tsconfig, prettier compartilhados
+ ├── supabase/
+ │      ├── migrations/         # todas as mudanças de banco, versionadas
+ │      ├── functions/          # Edge Functions
+ │      ├── tests/              # testes de RLS e de funções SQL
+ │   └── seed.sql               # dados de exemplo (camiseta, boné, caneca, ecobag)
+ ├── docs/                      # requisitos, lista de funções, decisões (ADRs)
+ └── CLAUDE.md
+
+
+Cada módulo segue a mesma organização nas duas pontas:
+packages/data/src/<modulo>/ para dados e apps/*/…/<modulo>/ para telas. Isso
+permite ligar e desligar módulos sem espalhar código.
+
+
+Multi-empresa, permissões, módulos e segurança
+O isolamento entre empresas é a regra mais importante do sistema. Um vazamento de
+dados entre clientes do Evo é falha crítica.
+
+Multi-empresa (tenant)
+
+      Toda tabela de negócio tem company_id não nulo, com índice.
+      RLS ligado em todas as tabelas, sem exceção. A política padrão permite acesso só a
+      membros da empresa ( company_members ).
+      Crie funções auxiliares em SQL, como is_member(company_id) e
+      has_role(company_id, role) , e reutilize nas políticas.
+
+
+
+
+                                                                                     Page 4 of 15
+   A chave service_role nunca vai para o cliente (web ou app). Só Edge Functions e o
+   painel admin no servidor a usam.
+   Um usuário pode pertencer a mais de uma empresa e trocar de empresa na interface.
+
+Perfis
+
+
+ Perfil                Pode
+
+ Dono (owner)          Tudo na empresa: usuários, módulos,
+                       configurações, cancelar vendas, ajustar estoque,
+                       ver custos e relatórios
+
+ Funcionário (staff)   Vender, cadastrar clientes, consultar produtos e
+                       estoque; não vê custo nem margem, não cancela
+                       venda nem ajusta estoque (configurável pelo dono)
+
+ Admin Evo (interno)   Painel /admin : ver contas, ativar módulos, dar
+                       suporte; acesso registrado em log
+
+
+Módulos ativáveis
+
+   Tabela company_modules com uma linha por módulo ativo ( customers , products ,
+    stock , sales , customer_history , purchases , reports , dashboard , quotes ).
+
+   Menu, rotas, telas e cards do dashboard aparecem só para módulos ativos, na web e
+   no app.
+   As políticas de RLS e as funções SQL também checam o módulo, para que a regra não
+   dependa só da interface.
+   Desativar um módulo esconde as telas, mas preserva os dados.
+   Respeite dependências: Vendas e Estoque exigem Produtos; Histórico exige Clientes
+   e Vendas; Resumo e Dashboard exigem Vendas.
+
+Segurança e LGPD
+
+   HTTPS em tudo, senhas só pelo Supabase Auth, sessão segura nos dois apps
+   (SecureStore no Expo).
+   Validação com Zod no cliente e de novo no servidor (funções SQL ou Edge Functions).
+   Log de auditoria para ações sensíveis: cancelar venda, ajustar estoque, mudar preço,
+   alterar permissões, acesso do admin Evo.
+   Exportação completa dos dados da empresa e exclusão de conta, para atender a
+   LGPD.
+   Backups diários do Supabase ativados e testados.
+
+
+
+
+                                                                                  Page 5 of 15
+Modelo de dados
+Este é o ponto de partida do banco. Você pode refinar nomes e tipos, mas me mostre o
+diagrama final antes de aplicar as migrations da Fase 1.
+
+Convenções
+
+    Chaves uuid geradas no banco; created_at , updated_at e created_by em todas
+    as tabelas.
+    Dinheiro em centavos ( bigint ), nunca float . Quantidades em numeric(14,3) ,
+    para aceitar kg e litros.
+    Nomes de tabelas e colunas em inglês, em snake_case; textos da interface em
+    português.
+    Nada é apagado se tiver movimento: use active = false (inativar).
+
+
+ Tabela                         Campos principais                                       Fase
+
+ companies                      name, document (CPF/CNPJ), segment, logo_url,           1
+                                phone, email, settings (jsonb)
+
+ company_members                company_id, user_id, role (owner, staff)                1
+
+ company_modules                company_id, module_key, enabled_at                      1
+
+ customers                      name, phone, email, document, address (jsonb),          1
+                                birthday, notes, tags (text[]), active
+
+ categories                     name, kind (product, supply, service)                   1
+
+ products                       kind (product, supply, service), name, sku,             1
+                                category_id, unit, price_cents, cost_cents,
+                                min_stock, photo_url, track_stock, active
+
+ stock_movements                product_id, quantity (com sinal), kind (sale,           1
+                                purchase, adjustment, reversal, count), reason,
+                                ref_type, ref_id
+
+ stock_levels                   product_id, quantity (atualizado por trigger a partir   1
+                                de stock_movements)
+
+ sales                          number (sequencial por empresa), customer_id,           1
+                                status (confirmed, canceled), subtotal_cents,
+                                discount_cents, surcharge_cents, total_cents,
+                                cancel_reason, canceled_at
+
+
+
+
+                                                                                            Page 6 of 15
+ Tabela                       Campos principais                                      Fase
+
+ sale_items                   sale_id, product_id, description, quantity,            1
+                              unit_price_cents, discount_cents, total_cents,
+                              unit_cost_cents
+
+ sale_payments                sale_id, method (cash, pix, card, store_credit),       1
+                              amount_cents, due_date, paid_at
+
+ customer_notes               customer_id, body                                      2
+
+ product_variants             product_id, attributes (jsonb), sku, price_cents       2
+
+ recipe_items                 product_id, supply_id, quantity (ficha técnica)        2
+
+ suppliers                    name, document, phone, email, terms, notes, active     2
+
+ purchases e purchase_items   supplier_id, date, total_cents; itens com              2
+                              product_id, quantity, unit_cost_cents
+
+ audit_logs                   actor_id, action, entity, entity_id, before (jsonb),   2
+                              after (jsonb)
+
+ notifications                user_id, kind, payload, read_at                        2
+
+ cash_sessions                opened_at, closed_at, opening_cents,                   3
+                              closing_cents, expected_cents
+
+ purchase_orders              supplier_id, status, itens                             3
+
+ quotes e quote_items         customer_id, status (draft, sent, approved,            3
+                              rejected, expired), valid_until, public_token,
+                              total_cents, sale_id
+
+ payments_gateway             quote_id, provider, provider_id, status,               3
+                              amount_cents
+
+
+unit_cost_cents em sale_items guarda o custo do momento da venda, para que o
+lucro bruto não mude quando o custo do produto mudar depois.
+
+
+Regras de negócio obrigatórias
+Estas regras valem para a web e para o app. Implemente as que mexem em estoque e
+dinheiro no banco (funções SQL chamadas por RPC), nunca só na interface.
+
+ 1. Venda atômica. A função create_sale grava venda, itens, pagamentos e
+   movimentos de estoque em uma única transação. Se algo falhar, nada é gravado.
+
+
+
+
+                                                                                         Page 7 of 15
+ 2. Venda baixa estoque. Cada item de produto com track_stock gera um movimento
+   negativo. Serviços não movimentam estoque.
+ 3. Cancelamento estorna. cancel_sale exige motivo, muda o status e gera
+   movimentos de estorno. A venda nunca é apagada.
+ 4. Venda sem saldo. Configurável por empresa: avisar e permitir, ou bloquear. O padrão é
+   avisar.
+ 5. Pagamentos fecham o total. A soma dos pagamentos tem que ser igual ao total da
+    venda. Pagamento misto é permitido.
+ 6. Fiado (Fase 2). Pagamento store_credit cria um valor a receber do cliente, com
+   vencimento. Registrar o recebimento quita o saldo.
+ 7. Produto e insumo são diferentes. Insumo não aparece na tela de venda. Com ficha
+   técnica (Fase 2), vender o produto baixa os insumos proporcionalmente.
+ 8. Compra dá entrada (Fase 2). Registrar compra gera movimento positivo e atualiza o
+   custo do produto para o custo da última compra.
+ 9. Todo movimento tem origem. Cada linha de stock_movements guarda tipo, referência
+   (venda, compra, ajuste), usuário e data. O saldo é sempre a soma dos movimentos.
+10. Ajuste exige motivo. Ajuste manual pede motivo (perda, quebra, inventário, outro) e
+   só o dono pode fazer, salvo permissão.
+11. Estoque mínimo. Quando o saldo fica igual ou abaixo do mínimo, o item entra na lista
+   "está acabando".
+12. Número da venda. Sequencial por empresa, sem buracos visíveis ao usuário.
+13. Orçamento vira venda (Fase 3). Aprovar e pagar um orçamento converte em venda e
+   baixa o estoque pelas mesmas regras acima. Orçamento vencido não pode ser
+   aprovado.
+14. Inativar, não apagar. Cliente, produto ou fornecedor com movimento é inativado. Sem
+   movimento, pode ser excluído.
+
+
+
+Módulos e funções
+Cada função tem a fase em que deve ser entregue: F1 (MVP), F2 ou F3. Não construa
+funções de fases futuras antes da hora, mas desenhe o banco e o código para recebê-las
+sem retrabalho. Os detalhes de cada item estão em docs/ (documento de requisitos, com
+IDs como VEN-01).
+
+Plataforma
+
+   F1: cadastro, login e recuperação de senha
+   F1: multi-empresa com troca de empresa
+   F1: ativar e desativar módulos por empresa
+
+
+
+                                                                                   Page 8 of 15
+   F1: perfis dono e funcionário, convite de funcionário por e-mail
+   F1: cadastro da empresa (nome, CPF/CNPJ, segmento, logo, contato)
+   F1: onboarding guiado (segmento, módulos, primeiros produtos)
+   F1: importação por planilha CSV/XLSX (clientes, produtos, saldo inicial)
+   F1: painel admin interno do Evo ( /admin )
+   F2: exportação de dados e backup acessível ao dono
+   F2: gestão de assinatura (módulos, valor combinado, vencimento)
+   F2: log de auditoria, notificações, período de teste
+   F3: integração com WhatsApp (envio de comprovante e orçamento)
+
+Clientes e histórico
+
+   F1: cadastrar, editar, inativar e buscar cliente (nome, telefone, documento)
+   F1: cadastro rápido dentro da venda (nome e telefone)
+   F1: botão para abrir conversa no WhatsApp
+   F1: ficha do cliente com tudo que já comprou e indicadores (total gasto, nº de
+   compras, ticket médio, última compra)
+   F2: tags, detecção de duplicidade, anotações de atendimento, produtos mais
+   comprados
+   F3: lembrete de aniversário e de cliente sem comprar há X dias; orçamentos na ficha
+
+Produtos e insumos
+
+   F1: cadastrar produto, insumo e serviço; categorias; busca rápida; foto
+   F2: variações (tamanho, cor), ficha técnica, custo e margem por produto
+   F3: código de barras pela câmera do celular ou leitor
+
+Estoque
+
+   F1: saldo em tempo real, baixa automática na venda, estorno no cancelamento
+   F1: entrada manual, ajuste com motivo, estoque mínimo e alerta, histórico de
+   movimentos por item
+   F1: aviso ou bloqueio de venda sem saldo
+   F2: lista "o que repor" com quantidade sugerida, entrada automática por compra
+   F3: inventário (contagem) com conciliação
+
+Vendas
+
+   F1: tela de venda rápida (balcão), cliente opcional, itens, quantidades
+   F1: desconto e acréscimo por item e no total
+   F1: dinheiro, Pix, cartão e pagamento misto; troco no dinheiro
+   F1: cancelar com motivo; lista de vendas com filtros
+
+
+                                                                                    Page 9 of 15
+    F2: fiado com controle de recebimento; comprovante em PDF ou link
+    F3: abertura e fechamento de caixa
+
+Fornecedores e compras (F2)
+
+    F2: cadastro de fornecedor, registro de compra, entrada no estoque, atualização de
+    custo
+    F3: histórico de preço por fornecedor, pedido de compra, compra a prazo e contas a
+    pagar básicas
+
+Resumo de vendas e compras (F2)
+
+    F2: entradas e saídas por período, faturamento do mês e do ano, vendas por forma de
+    pagamento, compras por fornecedor, exportar PDF e planilha
+    F3: lucro bruto estimado
+
+Dashboard (F2)
+
+    F2: faturado no mês e no ano, vendas por mês, mais vendidos, estoque baixo, cards
+    conforme módulos ativos
+    F3: melhores clientes
+
+Orçamentos (F3)
+
+    F3: criar orçamento com validade; enviar por link; cliente aprova ou recusa pelo link
+    (página pública, sem login)
+    F3: pagamento pelo link (Pix e cartão via gateway); converter em venda; status; marca
+    da empresa no orçamento
+
+
+Diretrizes de UX e interface
+O usuário típico é um dono de pequeno negócio, sem treinamento, com pressa e com o
+celular na mão. Toda tela deve ser entendida sem manual.
+
+As telas prontas são a referência. O design já está definido no frontend existente. As
+diretrizes abaixo valem para conectar essas telas e para as poucas telas novas que
+faltarem, nunca para redesenhar as que existem.
+
+    Idioma e formatos. Tudo em português do Brasil. Moeda R$ 1.234,56 , datas
+    dd/mm/aaaa , fuso America/Sao_Paulo. Máscaras para CPF, CNPJ, telefone e CEP.
+    Linguagem simples. "Vendas", "O que repor", "Está acabando". Nada de "SKU",
+    "kardex" ou "tenant" na interface (pode existir no código).
+    Venda em até 3 toques. Buscar produto, ajustar quantidade, confirmar pagamento. A
+    tela de venda é a mais importante do sistema.
+
+
+
+
+                                                                                     Page 10 of 15
+   Mobile-first. Na web, toda tela funciona em 360 px de largura. No app, alvos de toque
+   com pelo menos 44 px e ações principais ao alcance do polegar.
+   Feedback sempre. Estado de carregamento, mensagem de sucesso e erro em
+   português claro, com o que fazer em seguida.
+   Estados vazios úteis. Lista vazia explica o que é e oferece o botão de criar o primeiro
+   item.
+   Confirmação só no que não volta. Cancelar venda e ajustar estoque pedem
+   confirmação; o resto não.
+   Conexão ruim. No app, a venda em andamento fica salva localmente e é enviada
+   quando a conexão volta, sem duplicar (use um id gerado no cliente como chave de
+   idempotência).
+   Acessibilidade. Contraste WCAG AA, fontes legíveis (mínimo 16 px no corpo),
+   navegação por teclado na web, rótulos para leitores de tela.
+   Consistência. Mesmos nomes, ícones, cores e ordem de campos na web e no app. Os
+   tokens vêm de packages/ui-tokens .
+   Dados de exemplo. O seed usa os produtos da demo do site (camiseta, boné, caneca,
+   ecobag), para que a primeira impressão seja igual à da landing.
+
+
+Padrões de código, testes e qualidade
+Código
+
+   TypeScript strict, ESLint e Prettier compartilhados; zero erros de lint e typecheck para
+   concluir uma tarefa.
+   Tipos do banco gerados com supabase gen types e importados pelo pacote core ;
+   nunca escreva tipos de tabela à mão.
+   Regra de negócio pura (cálculo de total, desconto, troco, margem) fica em
+   packages/core , sem dependência de React ou Supabase, para ser testada e
+   reutilizada.
+   Componentes pequenos, sem lógica de dados dentro do componente visual; dados
+   vêm dos hooks de packages/data .
+   Variáveis de ambiente documentadas em .env.example ; nenhum segredo no
+   repositório.
+
+Banco
+
+   Toda mudança de banco é uma migration nova em supabase/migrations ; nunca edite
+   migration já aplicada.
+   Toda tabela nova nasce com RLS ligado, políticas e índice em company_id na mesma
+   migration.
+
+
+
+                                                                                    Page 11 of 15
+      Funções que mexem em estoque e dinheiro são security definer só quando
+      necessário, com checagem explícita de empresa e perfil dentro da função.
+
+Testes mínimos por fase
+
+      Unitários (Vitest) para tudo em packages/core .
+      Testes de RLS provando que um usuário da empresa A não lê nem altera dados da
+      empresa B, em todas as tabelas.
+      Testes das funções SQL críticas: create_sale , cancel_sale , ajuste de estoque,
+      compra.
+      Ponta a ponta (Playwright) do fluxo principal na web: login, cadastrar produto, vender,
+      ver estoque baixar, ver venda no histórico do cliente.
+
+Git
+
+      Um branch por tarefa, commits pequenos no padrão Conventional Commits
+      ( feat(vendas): ... ), PR com descrição do que mudou e como testar.
+      CI no GitHub Actions roda lint, typecheck e testes; PR só é concluído com CI verde.
+
+
+Plano de execução por fases
+Trabalhe em ordem. Cada fase termina com uma parada para eu revisar. Só comece a
+próxima depois da minha aprovação.
+
+Fase 0: Fundação
+
+Antes do passo 1, faça o inventário da seção Ponto de partida. Nos passos abaixo, adapte o
+que já existe no projeto reaproveitado em vez de criar do zero. O que já existir e funcionar
+fica marcado como feito no plano.
+
+ 1. Monorepo com Turborepo e pnpm, pacotes de config, CI no GitHub Actions.
+ 2. Projeto Supabase local (CLI) e remoto; variáveis de ambiente documentadas.
+ 3. Tabelas companies , company_members , company_modules ; RLS e funções auxiliares;
+      testes de isolamento.
+ 4. Auth na web e no app: cadastro, login, recuperação de senha, sessão persistente.
+ 5. Criação da empresa no primeiro acesso, troca de empresa, convite de funcionário.
+ 6. Layout base na web e no app: menu montado a partir dos módulos ativos, tokens de
+      design.
+ 7. Deploy da web na Vercel (preview por PR) e build de desenvolvimento do app pela
+      EAS.
+
+
+
+
+                                                                                      Page 12 of 15
+Pronta quando: dois usuários de empresas diferentes entram na web e no app e nenhum
+vê dados do outro (provado por teste); ligar e desligar um módulo muda o menu nas duas
+pontas.
+
+Fase 1: MVP
+
+ 1. Produtos, insumos, serviços e categorias.
+ 2. Estoque: movimentos, saldo por trigger, entrada manual, ajuste, mínimo, alerta,
+    histórico por item.
+ 3. Clientes: cadastro completo e rápido, busca, botão do WhatsApp.
+ 4. Vendas: create_sale e cancel_sale no banco, tela de venda rápida, pagamentos,
+    lista com filtros.
+ 5. Histórico por cliente: compras e indicadores na ficha.
+ 6. Onboarding guiado e importação por planilha.
+ 7. Painel admin interno /admin .
+ 8. Seed com os produtos da demo e teste ponta a ponta do fluxo principal.
+
+Pronta quando: um dono novo cria a conta, importa ou cadastra produtos, faz uma venda
+pelo celular em até 3 toques, vê o estoque baixar e a compra aparecer na ficha do cliente;
+cancelar a venda devolve o estoque; todos os testes passam.
+
+Fase 2: Gestão
+
+ 1. Fornecedores e compras com entrada no estoque e atualização de custo.
+ 2. Lista "o que repor".
+ 3. Fiado com recebimentos; comprovante em PDF e link.
+ 4. Variações, ficha técnica, custo e margem.
+ 5. Resumo de vendas e compras e Dashboard.
+ 6. Tags, anotações e duplicidade de clientes.
+ 7. Auditoria, notificações, exportação de dados, assinatura e período de teste.
+
+Pronta quando: os números do Dashboard e do Resumo batem com a soma das vendas e
+compras do período (provado por teste com dados conhecidos).
+
+Fase 3: Vender mais
+
+ 1. Orçamentos com link público, aprovação e conversão em venda.
+ 2. Pagamento pelo link (Pix e cartão) com o gateway escolhido, confirmado por webhook
+    em Edge Function.
+ 3. Integração com WhatsApp para envio de orçamento e comprovante.
+ 4. Caixa, pedido de compra, contas a pagar básicas, inventário, código de barras.
+ 5. Lembretes de aniversário e de cliente parado; melhores clientes; lucro bruto.
+
+
+
+                                                                                      Page 13 of 15
+Pronta quando: um cliente final recebe o link, aprova, paga, e a venda aparece no sistema
+com o estoque baixado, sem ação manual do dono.
+
+
+Como trabalhar
+ 1. Planeje antes de codar. No início de cada fase, escreva o plano em docs/plano-fase-
+    N.md (tarefas, migrations, telas, testes) e espere minha aprovação.
+ 2. Uma tarefa por vez. Termine, teste e faça commit antes de abrir a próxima. Mantenha
+    a lista de tarefas atualizada.
+ 3. Pergunte quando houver dúvida de produto. Se uma regra não estiver clara, pare e
+    me entreviste (veja abaixo). Não invente regra de negócio, preço, texto jurídico ou
+    integração.
+ 4. Não saia do escopo. Nada de funções, bibliotecas ou serviços pagos fora deste
+    documento sem me perguntar. Se achar que algo falta, sugira e espere.
+ 5. Web e app andam juntos. Uma função só está pronta quando funciona nas duas
+    pontas, salvo o painel /admin , que é só web.
+ 6. Registre decisões. Toda escolha técnica relevante vira um arquivo curto em
+    docs/decisoes/ (contexto, decisão, alternativas).
+ 7. Mantenha este arquivo vivo. Quando uma decisão mudar algo aqui, proponha a
+    alteração no CLAUDE.md .
+ 8. Relatório no fim de cada fase. O que foi entregue, como testar (passo a passo para
+    web e app), o que ficou pendente e riscos.
+
+Definição de pronto de cada função
+
+    Funciona na web e no app, em celular de tela pequena.
+    Respeita perfil, módulo ativo e isolamento de empresa (com teste).
+    Tem estados de carregamento, vazio e erro em português.
+    Lint, typecheck e testes passando no CI.
+    Documentada no relatório da fase.
+
+Em caso de dúvida: me entreviste
+
+Sempre que houver dúvida sobre regra de negócio, tela, dado, prioridade ou conflito entre
+o projeto reaproveitado e este documento, pare a tarefa e me entreviste antes de seguir.
+Não adivinhe.
+
+    Faça perguntas curtas, uma por vez ou em blocos de no máximo 3.
+    Sempre que possível, ofereça opções (A, B, C), diga qual você recomenda e por quê.
+    Explique em uma linha o impacto de cada opção (tempo, custo, retrabalho).
+    Se a resposta abrir novas dúvidas, continue perguntando até entender.
+
+
+
+                                                                                    Page 14 of 15
+   No fim, resuma o que foi decidido e registre em docs/decisoes/ .
+   Se a dúvida bloquear só uma tarefa, siga com outras tarefas enquanto espera a
+   resposta.
+
+
+Decisões a confirmar antes de começar
+Pergunte estas decisões na primeira sessão. Onde já há um padrão, use-o se eu não
+responder.
+
+
+ Decisão                                       Padrão proposto
+
+ Caminho ou repositório do projeto             Perguntar na primeira sessão
+ reaproveitado e do frontend pronto
+
+ O frontend pronto cobre web, app ou os dois   Perguntar; se só web, o app reaproveita os
+                                               hooks de dados e segue o mesmo design
+
+ Stack do projeto reaproveitado diferente da   Manter a do projeto reaproveitado; a tabela
+ tabela de Stack                               vale só onde houver lacuna
+
+ App nativo (Expo) já na Fase 1 ou só web      Expo desde a Fase 0, junto com a web
+ responsiva (PWA) primeiro
+
+ Domínio do sistema                            Subdomínio do app, separado da landing
+
+ Cores, logo e fonte do Evo                    As do frontend pronto
+
+ Quantos usuários por empresa no plano         Sem limite no código; limite fica na
+ padrão                                        assinatura
+
+ Gateway de pagamento dos orçamentos           Decidir antes da Fase 3
+ (ex.: Mercado Pago, Asaas, Stripe)
+
+ Integração com WhatsApp: link wa.me ou        Link wa.me até a Fase 3
+ API oficial (WhatsApp Business)
+
+ Emissão de nota fiscal                        Fora do escopo; módulo futuro com emissor
+                                               terceirizado
+
+ Região do Supabase                            São Paulo (sa-east-1), por latência e LGPD
+
+ Política de Privacidade e Termos de Uso       Textos fornecidos pelo dono do produto; o
+                                               sistema só exibe e registra o aceite
+
+
+
+
+                                                                                      Page 15 of 15
+
