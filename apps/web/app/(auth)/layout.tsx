@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { FluidField, FluidProvider } from "@/components/brand/FluidField";
 import { AuthShell } from "@/components/features/auth/AuthShell";
 import { ToneProvider } from "@/components/ui/tone";
@@ -13,10 +13,14 @@ import { sessionIsValid, useAuth } from "@/lib/store/auth";
  */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  // só redireciona quem já chega logado; depois do login o próprio card faz a saída animada
+  const pathname = usePathname();
+  const ready = useAuth((s) => s.ready);
+  // só redireciona quem já chega logado; depois do login o próprio card faz a saída animada.
+  // /nova-senha precisa abrir logado: o link do e-mail entra com uma sessão de recuperação.
   useEffect(() => {
+    if (!ready || pathname === "/nova-senha") return;
     if (sessionIsValid(useAuth.getState().session)) router.replace("/dashboard");
-  }, [router]);
+  }, [router, ready, pathname]);
 
   return (
     <ToneProvider value="dark">

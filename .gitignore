@@ -22,3 +22,7 @@ supabase/.temp/
 *.p12
 *.key
 *.mobileprovision
+# Playwright
+test-results/
+playwright-report/
+next-env.d.ts

@@ -26,6 +26,10 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm --filter @evo/web build
+        env:
+          # Valores de mentira só para compilar; o app real recebe as variáveis na Vercel.
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
 
   banco:
     name: Banco (migrations e pgTAP)
@@ -42,3 +46,34 @@ jobs:
       - name: Testes de RLS e funções (pgTAP)
         run: |
           if ls supabase/tests/*.sql >/dev/null 2>&1; then supabase test db; else echo "Sem testes de banco ainda."; fi
+
+  e2e:
+    name: Ponta a ponta (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Sobe o Supabase local (com Mailpit para ler os e-mails)
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime
+      - name: Variáveis do Supabase local
+        run: |
+          eval "$(supabase status -o env)"
+          echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: pnpm test:e2e
+        working-directory: apps/web
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-resultados
+          path: apps/web/test-results

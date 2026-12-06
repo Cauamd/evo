@@ -4,18 +4,18 @@ import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "framer-motion";
-import { Eye, EyeOff, Mail, Lock, Info, Check } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, Check } from "lucide-react";
 import { toast } from "sonner";
 import { ShellLink, fieldItem, fieldStagger, useAuthShell } from "@/components/features/auth/AuthShell";
 import { Button } from "@/components/ui/Button";
 import { Checkbox, Field, Input } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
-import { AuthError, DEMO, useAuth } from "@/lib/store/auth";
+import { AuthError, useAuth } from "@/lib/store/auth";
 import { loginSchema, type LoginValues } from "@/lib/validators";
-import { delay } from "@/lib/store/db";
 import { useUI } from "@/lib/store/ui";
 
 function ForgotModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const resetPassword = useAuth((s) => s.resetPassword);
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -44,9 +44,14 @@ function ForgotModal({ open, onClose }: { open: boolean; onClose: () => void }) 
             if (!/^\S+@\S+\.\S+$/.test(email)) return setError("Digite um e-mail válido, ex.: voce@email.com");
             setError("");
             setLoading(true);
-            await delay(800);
-            setLoading(false);
-            setSent(true);
+            try {
+              await resetPassword(email);
+              setSent(true);
+            } catch (err) {
+              setError(err instanceof AuthError ? err.message : "Não deu para enviar agora. Tente de novo em instantes.");
+            } finally {
+              setLoading(false);
+            }
           }}
         >
           <Field label="E-mail" htmlFor="forgot-email" error={error}>
@@ -55,7 +60,6 @@ function ForgotModal({ open, onClose }: { open: boolean; onClose: () => void }) 
           <Button type="submit" variant="secondary" className="w-full" loading={loading}>
             Enviar link
           </Button>
-          <p className="t-caption text-lav-suave/70">Simulação: nenhum e-mail é enviado de verdade.</p>
         </form>
       )}
     </Modal>
@@ -73,7 +77,6 @@ export default function LoginPage() {
     register,
     handleSubmit,
     control,
-    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({ resolver: zodResolver(loginSchema), defaultValues: { email: "", password: "", remember: true } });
 
@@ -136,22 +139,6 @@ export default function LoginPage() {
           </Button>
         </motion.div>
 
-        <motion.div variants={fieldItem} className="flex items-start gap-2.5 rounded-ctl border border-info/25 bg-info/[0.07] px-3.5 py-3 text-[13px] leading-5 text-lav-suave">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-info" strokeWidth={1.75} aria-hidden />
-          <span>
-            Conta de demonstração: <span className="t-data text-lav-clara">{DEMO.email}</span> · <span className="t-data text-lav-clara">{DEMO.password}</span>{" "}
-            <button
-              type="button"
-              className="text-lav-deco underline-offset-4 hover:underline"
-              onClick={() => {
-                setValue("email", DEMO.email, { shouldValidate: true });
-                setValue("password", DEMO.password, { shouldValidate: true });
-              }}
-            >
-              Preencher
-            </button>
-          </span>
-        </motion.div>
       </motion.form>
       <ForgotModal open={forgot} onClose={() => setForgot(false)} />
       <p className="mt-6 border-t border-[rgba(234,237,254,0.12)] pt-5 text-center text-[14px] text-lav-suave">

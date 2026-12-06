@@ -24,6 +24,7 @@ export default function SignupPage() {
   const setUI = useUI((s) => s.set);
   const [show, setShow] = useState(false);
   const [formError, setFormError] = useState("");
+  const [confirmEmail, setConfirmEmail] = useState("");
   const {
     register,
     handleSubmit,
@@ -40,7 +41,12 @@ export default function SignupPage() {
   const onSubmit = async (v: SignupValues) => {
     setFormError("");
     try {
-      await signup({ name: v.name.trim(), business: v.business.trim(), email: v.email, phone: v.phone, password: v.password });
+      const session = await signup({ name: v.name.trim(), business: v.business.trim(), email: v.email, phone: v.phone, password: v.password });
+      if (!session) {
+        // Conta criada, mas o e-mail precisa ser confirmado antes do primeiro acesso.
+        setConfirmEmail(v.email.trim().toLowerCase());
+        return;
+      }
       // conta nova: começa com dados de exemplo, teste grátis, tour e checklist zerados
       db.resetToSample();
       setUI({
@@ -146,6 +152,11 @@ export default function SignupPage() {
           {errors.terms && <p role="alert" className={cn("t-caption mt-1.5 text-erro")}>{errors.terms.message}</p>}
         </motion.div>
 
+        {confirmEmail && (
+          <motion.p role="status" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="rounded-ctl border border-sucesso/40 bg-sucesso/10 px-3.5 py-2.5 text-[14px] leading-5 text-lav-clara">
+            Conta criada. Enviamos um link para {confirmEmail}. Abra a mensagem, confirme o e-mail e depois entre.
+          </motion.p>
+        )}
         {formError && (
           <p role="alert" className="animate-shake rounded-ctl border border-erro/40 bg-erro/10 px-3.5 py-2.5 text-[14px] leading-5 text-lav-clara">
             {formError}

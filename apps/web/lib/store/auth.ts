@@ -1,33 +1,38 @@
 "use client";
 
+import type { Session as SupabaseSession, User } from "@supabase/supabase-js";
+import { mensagemErroAuth } from "@evo/core";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
-import { delay } from "./db";
+import { supabase } from "../supabase";
 
+/** Dados do usuário que as telas usam (nome, negócio, contato). Vêm do Supabase Auth. */
 export interface Session {
   name: string;
   business: string;
   email: string;
   phone: string;
-  ephemeral: boolean; // "Lembrar de mim" desmarcado: some ao fechar o navegador
+  ephemeral: boolean;
   createdAt: string;
 }
 
-interface Account {
+interface SignupInput {
   name: string;
   business: string;
   email: string;
   phone: string;
-  password: string; // só front: em produção isso fica no servidor, nunca no navegador
+  password: string;
 }
-
-export const DEMO = { email: "demo@evo.com.br", password: "evo12345", name: "Cauã Delarco", business: "Delarco Embalagens", phone: "(14) 99112-1573" };
 
 interface AuthState {
   session: Session | null;
-  accounts: Account[];
+  /** false até o Supabase responder se há sessão guardada; os guardas esperam isso. */
+  ready: boolean;
+  init: () => () => void;
   login: (email: string, password: string, remember: boolean) => Promise<Session>;
-  signup: (a: Account) => Promise<Session>;
+  /** Devolve null quando a conta exige confirmar o e-mail antes de entrar. */
+  signup: (a: SignupInput) => Promise<Session | null>;
+  resetPassword: (email: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
   updateProfile: (patch: Partial<Pick<Session, "name" | "business" | "phone" | "email">>) => void;
   logout: () => void;
 }
@@ -35,76 +40,107 @@ interface AuthState {
 export class AuthError extends Error {}
 
 const TAB_KEY = "evo-tab";
+const REMEMBER_KEY = "evo-remember";
 
-export const useAuth = create<AuthState>()(
-  persist(
-    (set, get) => ({
-      session: null,
-      accounts: [],
-      async login(email, password, remember) {
-        await delay(900);
-        const e = email.trim().toLowerCase();
-        const acc =
-          e === DEMO.email && password === DEMO.password
-            ? DEMO
-            : get().accounts.find((a) => a.email === e && a.password === password);
-        if (!acc) {
-          const exists = e === DEMO.email || get().accounts.some((a) => a.email === e);
-          throw new AuthError(
-            exists ? "Senha incorreta. Confira e tente de novo, ou use “Esqueci a senha”." : "Não achamos uma conta com esse e-mail. Confira ou crie sua conta.",
-          );
-        }
-        const session: Session = {
-          name: acc.name,
-          business: acc.business,
-          email: acc.email,
-          phone: acc.phone,
-          ephemeral: !remember,
-          createdAt: new Date().toISOString(),
-        };
-        sessionStorage.setItem(TAB_KEY, "1");
-        set({ session });
-        return session;
-      },
-      async signup(a) {
-        await delay(900);
-        const email = a.email.trim().toLowerCase();
-        if (email === DEMO.email || get().accounts.some((x) => x.email === email)) {
-          throw new AuthError("Esse e-mail já tem conta. Entre com ele ou use outro.");
-        }
-        const account = { ...a, email };
-        const session: Session = {
-          name: a.name,
-          business: a.business,
-          email,
-          phone: a.phone,
-          ephemeral: false,
-          createdAt: new Date().toISOString(),
-        };
-        sessionStorage.setItem(TAB_KEY, "1");
-        set((s) => ({ accounts: [...s.accounts, account], session }));
-        return session;
-      },
-      updateProfile(patch) {
-        const s = get().session;
-        if (!s) return;
-        set({
-          session: { ...s, ...patch },
-          accounts: get().accounts.map((a) => (a.email === s.email ? { ...a, ...patch } : a)),
-        });
-      },
-      logout() {
-        sessionStorage.removeItem(TAB_KEY);
-        set({ session: null });
-      },
-    }),
-    { name: "evo-auth", storage: createJSONStorage(() => localStorage) },
-  ),
-);
+function toSession(user: User | undefined | null): Session | null {
+  if (!user) return null;
+  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const text = (v: unknown) => (typeof v === "string" ? v : "");
+  return {
+    name: text(meta.name) || (user.email ?? "").split("@")[0] || "",
+    business: text(meta.business),
+    email: user.email ?? "",
+    phone: text(meta.phone),
+    ephemeral: false,
+    createdAt: user.created_at,
+  };
+}
 
-/** Sessão sem "lembrar de mim" só vale enquanto o navegador estiver aberto */
+function fail(error: unknown): never {
+  throw new AuthError(mensagemErroAuth(error as { message?: string; code?: string; status?: number }));
+}
+
+export const useAuth = create<AuthState>()((set, get) => ({
+  session: null,
+  ready: false,
+
+  init() {
+    const apply = (s: SupabaseSession | null) => set({ session: toSession(s?.user), ready: true });
+
+    void supabase.auth.getSession().then(async ({ data }) => {
+      // "Lembrar de mim" desmarcado: a sessão só vale enquanto o navegador estiver aberto.
+      const esquecer = localStorage.getItem(REMEMBER_KEY) === "0" && !sessionStorage.getItem(TAB_KEY);
+      if (data.session && esquecer) {
+        await supabase.auth.signOut();
+        apply(null);
+        return;
+      }
+      apply(data.session);
+    });
+
+    const { data } = supabase.auth.onAuthStateChange((_event, s) => apply(s));
+    return () => data.subscription.unsubscribe();
+  },
+
+  async login(email, password, remember) {
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    if (error) fail(error);
+    localStorage.setItem(REMEMBER_KEY, remember ? "1" : "0");
+    sessionStorage.setItem(TAB_KEY, "1");
+    const session = toSession(data.user)!;
+    set({ session, ready: true });
+    return session;
+  },
+
+  async signup(a) {
+    const { data, error } = await supabase.auth.signUp({
+      email: a.email.trim().toLowerCase(),
+      password: a.password,
+      options: {
+        data: { name: a.name, business: a.business, phone: a.phone },
+        emailRedirectTo: `${window.location.origin}/login`,
+      },
+    });
+    if (error) fail(error);
+    // E-mail já cadastrado com confirmação ligada: o Supabase responde sem erro e sem identidades.
+    if (data.user && data.user.identities?.length === 0) {
+      throw new AuthError("Esse e-mail já tem conta. Entre com ele ou use outro.");
+    }
+    if (!data.session) return null;
+    localStorage.setItem(REMEMBER_KEY, "1");
+    sessionStorage.setItem(TAB_KEY, "1");
+    const session = toSession(data.user)!;
+    set({ session, ready: true });
+    return session;
+  },
+
+  async resetPassword(email) {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      redirectTo: `${window.location.origin}/nova-senha`,
+    });
+    if (error) fail(error);
+  },
+
+  async updatePassword(password) {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) fail(error);
+  },
+
+  updateProfile(patch) {
+    const atual = get().session;
+    if (!atual) return;
+    set({ session: { ...atual, ...patch } });
+    const { email, ...dados } = patch;
+    void supabase.auth.updateUser({ ...(email && email !== atual.email ? { email } : {}), data: dados });
+  },
+
+  logout() {
+    sessionStorage.removeItem(TAB_KEY);
+    set({ session: null });
+    void supabase.auth.signOut();
+  },
+}));
+
 export function sessionIsValid(s: Session | null) {
-  if (!s) return false;
-  if (s.ephemeral && typeof window !== "undefined" && !sessionStorage.getItem(TAB_KEY)) return false;
-  return true;
+  return !!s;
 }

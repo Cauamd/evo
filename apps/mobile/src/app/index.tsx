@@ -1,13 +1,20 @@
 import { formatBRL } from '@evo/core';
-import { colors } from '@evo/ui-tokens';
+import { useAuth } from '@evo/data';
 import { Text, View } from 'react-native';
 
-// Tela provisória da Fase 0 (T1). Login e menu por módulos chegam nas tarefas T5 e T7.
+import { Botao } from '@/ui/primitives';
+
+// Tela provisória da Fase 0: o menu por módulos e a troca de empresa chegam nas tarefas T6 e T7.
 export default function Inicio() {
+  const { user, signOut } = useAuth();
+  const nome = typeof user?.user_metadata?.name === 'string' ? user.user_metadata.name : (user?.email ?? '');
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.base }}>
-      <Text style={{ color: colors.lavClara, fontSize: 28, fontWeight: '700' }}>Evo</Text>
-      <Text style={{ color: colors.lavSuave, fontSize: 16, marginTop: 8 }}>Exemplo: {formatBRL(123456)}</Text>
+    <View className="flex-1 justify-center gap-4 bg-base px-6">
+      <Text accessibilityRole="header" className="text-[28px] font-bold text-lav-clara">
+        Olá, {nome.split(' ')[0]}
+      </Text>
+      <Text className="text-[16px] text-lav-suave">Você entrou no Evo. Exemplo de valor: {formatBRL(123456)}</Text>
+      <Botao titulo="Sair" variante="secundario" onPress={() => void signOut()} />
     </View>
   );
 }
