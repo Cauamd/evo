@@ -220,6 +220,8 @@ export interface NewSale {
   discountCents?: number;
   surchargeCents?: number;
   notes?: string | null;
+  /** Hora em que a venda foi feita (fila offline). */
+  soldAt?: string;
   lines: (SaleLineInput & { productId: string })[];
   payments: PaymentInput[];
 }
