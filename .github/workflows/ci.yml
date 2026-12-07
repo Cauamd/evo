@@ -1,0 +1,44 @@
+# Em todo PR: lint, typecheck, testes e build; e o banco (migrations + pgTAP) no Supabase local.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Lint, typecheck, testes e build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm --filter @evo/web build
+
+  banco:
+    name: Banco (migrations e pgTAP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Sobe o Supabase local (só o necessário)
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit,realtime
+      - name: Aplica todas as migrations do zero
+        run: supabase db reset
+      - name: Testes de RLS e funções (pgTAP)
+        run: |
+          if ls supabase/tests/*.sql >/dev/null 2>&1; then supabase test db; else echo "Sem testes de banco ainda."; fi
