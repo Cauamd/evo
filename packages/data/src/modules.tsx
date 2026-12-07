@@ -1,4 +1,10 @@
-import { activeDependents, isModuleKey, missingDependencies, moduleInfo, type ModuleKey } from '@evo/core';
+import {
+  activeDependents,
+  isModuleKey,
+  missingDependencies,
+  moduleInfo,
+  type ModuleKey,
+} from '@evo/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { AuthError } from './auth';
@@ -12,8 +18,12 @@ export function useModules() {
     queryKey: ['modules', companyId],
     enabled: !!companyId,
     queryFn: async (): Promise<ModuleKey[]> => {
-      const { data, error } = await client.from('company_modules').select('module_key').eq('company_id', companyId!);
-      if (error) throw new AuthError('Não deu para carregar os módulos agora. Tente de novo em instantes.');
+      const { data, error } = await client
+        .from('company_modules')
+        .select('module_key')
+        .eq('company_id', companyId!);
+      if (error)
+        throw new AuthError('Não deu para carregar os módulos agora. Tente de novo em instantes.');
       return (data ?? []).map((r) => r.module_key).filter(isModuleKey);
     },
   });
@@ -43,14 +53,25 @@ export function useSetModule() {
       // Avisa em português antes de ir ao banco (que também recusa).
       if (enabled) {
         const falta = missingDependencies(key, modules);
-        if (falta.length) throw new AuthError(`Ligue antes: ${nomes(falta)}. ${moduleInfo(key)?.label} depende disso.`);
+        if (falta.length)
+          throw new AuthError(
+            `Ligue antes: ${nomes(falta)}. ${moduleInfo(key)?.label} depende disso.`,
+          );
       } else {
         const dependentes = activeDependents(key, modules);
-        if (dependentes.length) throw new AuthError(`Desligue antes: ${nomes(dependentes)}. Dependem de ${moduleInfo(key)?.label}.`);
+        if (dependentes.length)
+          throw new AuthError(
+            `Desligue antes: ${nomes(dependentes)}. Dependem de ${moduleInfo(key)?.label}.`,
+          );
       }
-      const { error } = await client.rpc('set_company_module', { p_company: companyId, p_key: key, p_enabled: enabled });
+      const { error } = await client.rpc('set_company_module', {
+        p_company: companyId,
+        p_key: key,
+        p_enabled: enabled,
+      });
       if (error) {
-        if (error.code === '42501') throw new AuthError('Só o dono da empresa pode ligar ou desligar módulos.');
+        if (error.code === '42501')
+          throw new AuthError('Só o dono da empresa pode ligar ou desligar módulos.');
         throw new AuthError('Não deu para mudar o módulo agora. Tente de novo em instantes.');
       }
     },

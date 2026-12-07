@@ -1,0 +1,56 @@
+/** Erro com mensagem já em português, pronta para a tela. */
+export class DataError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string,
+  ) {
+    super(message);
+  }
+}
+
+interface PgErro {
+  message?: string;
+  code?: string;
+  details?: string;
+}
+
+const INGLES =
+  /row-level security|permission denied|violates|duplicate key|null value|invalid input|syntax|relation|column|function/i;
+
+/** Traduz o erro do Supabase. As funções do Evo já levantam mensagens em português. */
+export function dataMessage(
+  erro: PgErro,
+  contexto?: { duplicate?: string; inUse?: string },
+): string {
+  const msg = erro.message ?? '';
+  switch (erro.code) {
+    case '42501':
+      return INGLES.test(msg) || !msg ? 'Você não tem permissão para fazer isso.' : msg;
+    case '23505':
+      return contexto?.duplicate ?? 'Já existe um cadastro igual.';
+    case '23503':
+      if (/violates foreign key/i.test(msg))
+        return contexto?.inUse ?? 'Este cadastro tem histórico. Inative em vez de excluir.';
+      return INGLES.test(msg) ? 'Cadastro relacionado não encontrado.' : msg;
+    case '23514':
+    case '22023':
+    case 'P0001':
+      return INGLES.test(msg) || !msg ? 'Confira os dados e tente de novo.' : msg;
+    case 'PGRST116':
+      return 'Não encontrado.';
+    default:
+      if (/fetch|network|Failed to fetch|Network request failed/i.test(msg))
+        return 'Sem conexão. Confira a internet e tente de novo.';
+      return 'Não deu certo agora. Tente de novo em instantes.';
+  }
+}
+
+export function fail(erro: PgErro, contexto?: { duplicate?: string; inUse?: string }): never {
+  throw new DataError(dataMessage(erro, contexto), erro.code);
+}
+
+/** Erro de rede (para a fila offline do app decidir se tenta de novo). */
+export function isNetworkError(e: unknown): boolean {
+  const msg = e instanceof Error ? e.message : String(e);
+  return /fetch|network|timeout|Sem conexão/i.test(msg);
+}

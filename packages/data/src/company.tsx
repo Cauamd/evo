@@ -1,5 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import { AuthError, useAuth } from './auth';
 import type { EvoClient } from './client';
@@ -109,7 +117,11 @@ export function CompanyProvider({
         .eq('active', true);
       if (error) falhar(error);
       return (data ?? [])
-        .flatMap((m) => (m.companies ? [{ id: m.companies.id, name: m.companies.name, role: m.role as CompanyRole }] : []))
+        .flatMap((m) =>
+          m.companies
+            ? [{ id: m.companies.id, name: m.companies.name, role: m.role as CompanyRole }]
+            : [],
+        )
         .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
     },
   });
@@ -166,7 +178,17 @@ export function CompanyProvider({
       createCompany,
       acceptInvite,
     }),
-    [client, userId, empresas.isLoading, lembrado, companies, active, setActive, createCompany, acceptInvite],
+    [
+      client,
+      userId,
+      empresas.isLoading,
+      lembrado,
+      companies,
+      active,
+      setActive,
+      createCompany,
+      acceptInvite,
+    ],
   );
 
   return <CompanyContext.Provider value={api}>{children}</CompanyContext.Provider>;
@@ -248,7 +270,13 @@ export function useInviteStaff(companyId: string | null) {
   const { client } = useCompany();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ email, redirectTo }: { email: string; redirectTo: string }): Promise<InviteResult> => {
+    mutationFn: async ({
+      email,
+      redirectTo,
+    }: {
+      email: string;
+      redirectTo: string;
+    }): Promise<InviteResult> => {
       const { data, error } = await client.functions.invoke<{
         email_sent: boolean;
         existing_account: boolean;
@@ -257,8 +285,12 @@ export function useInviteStaff(companyId: string | null) {
       if (error) {
         // Resposta de erro da função: traz a mensagem em português no corpo.
         const resposta = (error as { context?: Response }).context;
-        const corpo = resposta ? ((await resposta.json().catch(() => null)) as { error?: string } | null) : null;
-        throw new AuthError(corpo?.error ?? 'Não deu para enviar o convite agora. Tente de novo em instantes.');
+        const corpo = resposta
+          ? ((await resposta.json().catch(() => null)) as { error?: string } | null)
+          : null;
+        throw new AuthError(
+          corpo?.error ?? 'Não deu para enviar o convite agora. Tente de novo em instantes.',
+        );
       }
       return { emailSent: !!data?.email_sent, existingAccount: !!data?.existing_account };
     },
@@ -293,4 +325,3 @@ export function useRemoveMember(companyId: string | null) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['team', companyId] }),
   });
 }
-

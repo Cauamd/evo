@@ -38,7 +38,10 @@ export const newPasswordSchema = z
     password: z.string().min(8, 'Use pelo menos 8 caracteres'),
     confirm: z.string().min(1, 'Repita a senha nova'),
   })
-  .refine((v) => v.password === v.confirm, { path: ['confirm'], message: 'As senhas não são iguais' });
+  .refine((v) => v.password === v.confirm, {
+    path: ['confirm'],
+    message: 'As senhas não são iguais',
+  });
 export type NewPasswordValues = z.input<typeof newPasswordSchema>;
 
 /** Força da senha para o medidor da tela de cadastro (0 a 4). */
@@ -55,7 +58,9 @@ export function passwordStrength(p: string) {
 }
 
 /** Traduz erros do Supabase Auth para português claro, com o que fazer em seguida. */
-export function mensagemErroAuth(erro: { message?: string; code?: string; status?: number } | null | undefined): string {
+export function mensagemErroAuth(
+  erro: { message?: string; code?: string; status?: number } | null | undefined,
+): string {
   const code = erro?.code ?? '';
   const msg = (erro?.message ?? '').toLowerCase();
   if (code === 'invalid_credentials' || msg.includes('invalid login credentials')) {
@@ -70,7 +75,11 @@ export function mensagemErroAuth(erro: { message?: string; code?: string; status
   if (code === 'weak_password' || msg.includes('password should')) {
     return 'Essa senha é fraca. Use pelo menos 8 caracteres, misturando letras e números.';
   }
-  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || erro?.status === 429) {
+  if (
+    code === 'over_email_send_rate_limit' ||
+    code === 'over_request_rate_limit' ||
+    erro?.status === 429
+  ) {
     return 'Muitas tentativas seguidas. Espere um minuto e tente de novo.';
   }
   if (code === 'same_password' || msg.includes('different from the old password')) {

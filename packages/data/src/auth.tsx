@@ -2,12 +2,22 @@ import { mensagemErroAuth } from '@evo/core';
 import type { Session, User } from '@supabase/supabase-js';
 
 import type { EvoClient } from './client';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 
 export class AuthError extends Error {}
 
 function falhar(erro: unknown): never {
-  throw new AuthError(mensagemErroAuth(erro as { message?: string; code?: string; status?: number }));
+  throw new AuthError(
+    mensagemErroAuth(erro as { message?: string; code?: string; status?: number }),
+  );
 }
 
 export interface SignUpInput {
@@ -58,7 +68,10 @@ export function AuthProvider({ client, children }: { client: EvoClient; children
 
   const signIn = useCallback<AuthApi['signIn']>(
     async (email, password) => {
-      const { error } = await client.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+      const { error } = await client.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+      });
       if (error) falhar(error);
     },
     [client],
@@ -89,7 +102,9 @@ export function AuthProvider({ client, children }: { client: EvoClient; children
 
   const resetPassword = useCallback<AuthApi['resetPassword']>(
     async (email, redirectTo) => {
-      const { error } = await client.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo });
+      const { error } = await client.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+        redirectTo,
+      });
       if (error) falhar(error);
     },
     [client],
@@ -105,7 +120,10 @@ export function AuthProvider({ client, children }: { client: EvoClient; children
 
   const setSessionFromLink = useCallback<AuthApi['setSessionFromLink']>(
     async (accessToken, refreshToken) => {
-      const { error } = await client.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+      const { error } = await client.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+      });
       if (error) falhar(error);
     },
     [client],

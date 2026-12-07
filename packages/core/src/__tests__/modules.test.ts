@@ -12,7 +12,12 @@ describe('módulos', () => {
   });
 
   it('menu mostra só os ativos, na ordem do catálogo', () => {
-    expect(activeModules(['funnel', 'customers', 'sales', 'products']).map((m) => m.key)).toEqual(['sales', 'customers', 'products', 'funnel']);
+    expect(activeModules(['funnel', 'customers', 'sales', 'products']).map((m) => m.key)).toEqual([
+      'sales',
+      'customers',
+      'products',
+      'funnel',
+    ]);
   });
 
   it('ligar e desligar um módulo muda o menu', () => {
@@ -28,11 +33,15 @@ describe('módulos', () => {
   it('aponta o que falta ligar', () => {
     expect(missingDependencies('sales', ['customers']).map((m) => m.key)).toEqual(['products']);
     expect(missingDependencies('sales', ['products'])).toEqual([]);
-    expect(missingDependencies('customer_history', ['customers']).map((m) => m.key)).toEqual(['sales']);
+    expect(missingDependencies('customer_history', ['customers']).map((m) => m.key)).toEqual([
+      'sales',
+    ]);
   });
 
   it('aponta quem depende antes de desligar', () => {
-    expect(activeDependents('products', ['products', 'sales', 'dashboard']).map((m) => m.key)).toEqual(['sales']);
+    expect(
+      activeDependents('products', ['products', 'sales', 'dashboard']).map((m) => m.key),
+    ).toEqual(['sales']);
     expect(activeDependents('funnel', ['funnel', 'customers'])).toEqual([]);
   });
 });
