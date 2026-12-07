@@ -10,6 +10,7 @@ import { useFluid } from "@/components/brand/FluidField";
 const TITLES: Record<string, [string, string]> = {
   "/login": ["Bem-vindo de volta.", "Entre para ver suas vendas."],
   "/cadastro": ["Crie sua conta.", "Comece a organizar seu negócio."],
+  "/nova-senha": ["Crie uma senha nova.", "Só mais um passo para voltar."],
 };
 
 const PHRASES = ["Controle de caixa sem planilha", "Veja o que está acabando antes de faltar", "Cada cliente com seu histórico"];

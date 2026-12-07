@@ -1,10 +1,14 @@
 "use client";
 
+import { useEffect } from "react";
 import { MotionConfig } from "framer-motion";
 import { Toaster } from "sonner";
 import { ConfettiLayer } from "@/components/ui/Confetti";
+import { useAuth } from "@/lib/store/auth";
 
 export function Providers({ children }: { children: React.ReactNode }) {
+  // Liga o Supabase Auth: recupera a sessão guardada e acompanha entrar/sair.
+  useEffect(() => useAuth.getState().init(), []);
   return (
     <MotionConfig reducedMotion="user">
       {children}

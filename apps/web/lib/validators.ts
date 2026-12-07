@@ -49,38 +49,8 @@ export function completeCNPJ(base12: string) {
   return d.join("");
 }
 
-const phoneRule = z
-  .string()
-  .refine((v) => onlyDigits(v).length >= 10, "Digite o telefone com DDD, ex.: (14) 99112-1573");
-
-export const loginSchema = z.object({
-  email: z.string().min(1, "Digite seu e-mail").email("Esse e-mail parece incompleto. Confira o @ e o domínio"),
-  password: z.string().min(6, "A senha tem pelo menos 6 caracteres"),
-  remember: z.boolean(),
-});
-export type LoginValues = z.infer<typeof loginSchema>;
-
-export const signupSchema = z.object({
-  name: z.string().min(3, "Digite seu nome completo"),
-  business: z.string().min(2, "Digite o nome do seu negócio"),
-  email: z.string().min(1, "Digite seu e-mail").email("Esse e-mail parece incompleto. Confira o @ e o domínio"),
-  phone: phoneRule,
-  password: z.string().min(8, "Use pelo menos 8 caracteres"),
-  terms: z.boolean().refine((v) => v, "Aceite os termos para criar a conta"),
-});
-export type SignupValues = z.infer<typeof signupSchema>;
-
-export function passwordStrength(p: string) {
-  let s = 0;
-  if (p.length >= 8) s++;
-  if (p.length >= 12) s++;
-  if (/[A-Z]/.test(p) && /[a-z]/.test(p)) s++;
-  if (/\d/.test(p)) s++;
-  if (/[^A-Za-z0-9]/.test(p)) s++;
-  const level = Math.min(4, s);
-  const labels = ["Muito fraca", "Fraca", "Razoável", "Boa", "Forte"];
-  return { level, label: labels[level] };
-}
+export { loginSchema, signupSchema, passwordStrength } from "@evo/core";
+export type { LoginValues, SignupValues } from "@evo/core";
 
 export const customerSchema = z
   .object({

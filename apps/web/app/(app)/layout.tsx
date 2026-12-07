@@ -20,7 +20,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const session = useAuth((s) => s.session);
-  const logout = useAuth((s) => s.logout);
+  const ready = useAuth((s) => s.ready);
   const plan = useUI((s) => s.plan);
   const toggleSidebar = useUI((s) => s.toggleSidebar);
   const [mounted, setMounted] = useState(false);
@@ -30,12 +30,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   // Guard: sem sessão válida, volta para o login
   useEffect(() => {
-    if (!mounted) return;
+    if (!mounted || !ready) return;
     if (!sessionIsValid(session)) {
-      if (session) logout();
       router.replace(`/login?voltar=${encodeURIComponent(pathname)}`);
     }
-  }, [mounted, session, logout, router, pathname]);
+  }, [mounted, ready, session, router, pathname]);
 
   // Atalho [ para recolher/expandir a sidebar
   useEffect(() => {
@@ -55,7 +54,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (t) document.title = `${t} · Evo`;
   }, [pathname]);
 
-  if (!mounted || !sessionIsValid(session)) {
+  if (!mounted || !ready || !sessionIsValid(session)) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-base" role="status" aria-label="Carregando">
         <Cube size={44} className="animate-pulse" />
