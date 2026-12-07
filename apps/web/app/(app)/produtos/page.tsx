@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Archive, ArchiveRestore, Package, Pencil, Plus, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, FileSpreadsheet, Package, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PRODUCT_KINDS, profitOf, stockStatus, type ProductKind } from "@evo/core";
 import { useDeleteProduct, useModules, usePermissions, useProducts, useSetProductActive, type Product } from "@evo/data";
@@ -24,6 +25,7 @@ const isLow = (p: Product) => p.trackStock && stockStatus(p.stock, p.minStock) =
 const isOut = (p: Product) => p.trackStock && stockStatus(p.stock, p.minStock) === "out";
 
 function ProductsInner() {
+  const router = useRouter();
   const { data: products = [], isLoading, isError, refetch } = useProducts();
   const { has } = useModules();
   const { can, isOwner } = usePermissions();
@@ -133,9 +135,14 @@ function ProductsInner() {
         second="Preço e estoque sempre em dia."
         actions={
           canEdit && (
-            <Button variant="primary" icon={<Plus className="h-4 w-4" strokeWidth={2} />} onClick={openNew}>
-              Novo cadastro
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" icon={<FileSpreadsheet className="h-4 w-4" strokeWidth={1.75} />} onClick={() => router.push("/importar?tipo=produtos")}>
+                Importar planilha
+              </Button>
+              <Button variant="primary" icon={<Plus className="h-4 w-4" strokeWidth={2} />} onClick={openNew}>
+                Novo cadastro
+              </Button>
+            </div>
           )
         }
       />

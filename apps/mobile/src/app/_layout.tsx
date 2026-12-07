@@ -56,6 +56,7 @@ function Navegacao() {
         <Stack.Screen name="index" />
         <Stack.Screen name="equipe" />
         <Stack.Screen name="modulos" />
+        <Stack.Screen name="comecar" />
         <Stack.Screen name="modulo/[key]" />
         <Stack.Screen name="produtos/index" />
         <Stack.Screen name="produtos/form" />

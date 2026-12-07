@@ -10,3 +10,4 @@ export * from './sales';
 export * from './catalog';
 export * from './customers';
 export * from './dates';
+export * from './importacao';

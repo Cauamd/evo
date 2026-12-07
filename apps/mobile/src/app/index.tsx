@@ -1,5 +1,5 @@
 import { activeModules } from '@evo/core';
-import { useAuth, useCompany, useModules } from '@evo/data';
+import { useAuth, useCompany, useCompanyProfile, useModules } from '@evo/data';
 import { Link, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,6 +22,8 @@ export default function Inicio() {
   const { modules, loading, error, refetch } = useModules();
   const menu = activeModules(modules).filter((m) => m.key !== 'customer_history');
   const { pendentes } = useFilaVendas();
+  const perfil = useCompanyProfile();
+  const falta = active?.role === 'owner' && !!perfil.data && !perfil.data.settings.onboardedAt;
   const vende = menu.some((m) => m.key === 'sales');
   const nome = typeof user?.user_metadata?.name === 'string' ? user.user_metadata.name : (user?.email ?? '');
 
@@ -37,6 +39,13 @@ export default function Inicio() {
             {active?.role === 'owner' ? ' · você é o dono' : ' · funcionário'}
           </Text>
         </View>
+
+        {falta ? (
+          <Secao titulo="Começar">
+            <Text className="text-[15px] leading-6 text-lav-suave">Faltam poucos passos: dados da empresa, módulos e primeiros produtos.</Text>
+            <Botao titulo="Configurar minha empresa" onPress={() => router.push('/comecar')} />
+          </Secao>
+        ) : null}
 
         {vende ? <Botao titulo="Nova venda" onPress={() => router.push('/vendas/nova')} /> : null}
         {pendentes.length ? (
