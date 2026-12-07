@@ -2,14 +2,17 @@
   "name": "evo",
   "private": true,
   "packageManager": "pnpm@12.8.1",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,sql}\" --ignore-path .gitignore"
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,sql}\" --ignore-path .gitignore",
+    "gen:types": "supabase gen types typescript --local --schema public > packages/core/src/database.types.ts && prettier --write packages/core/src/database.types.ts"
   },
   "devDependencies": {
     "prettier": "^3.6.2",

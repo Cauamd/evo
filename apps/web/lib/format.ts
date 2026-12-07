@@ -138,3 +138,8 @@ export function downloadCSV(filename: string, header: string[], rows: (string | 
   a.click();
   URL.revokeObjectURL(a.href);
 }
+
+/** CPF (até 11 números) ou CNPJ (14) com máscara enquanto digita. */
+export function maskDocument(v: string) {
+  return onlyDigits(v).length <= 11 ? maskCPF(v) : maskCNPJ(v);
+}

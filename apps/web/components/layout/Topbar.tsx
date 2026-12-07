@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Crown, LogOut, Menu, Search, Settings, CheckCircle2, AlertTriangle, Info, XCircle, X } from "lucide-react";
+import { Bell, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Crown, LogOut, Menu, Plus, Search, Settings, CheckCircle2, AlertTriangle, Info, XCircle, X } from "lucide-react";
 import { Popover } from "@/components/ui/Popover";
 import { Avatar } from "@/components/ui/primitives";
 import { useCommand } from "./CommandMenu";
 import { usePeriod, useAlerts } from "@/lib/insights";
 import { toast } from "sonner";
+import { useCompany } from "@evo/data";
 import { useAuth } from "@/lib/store/auth";
 import { useUI } from "@/lib/store/ui";
 import { PLAN_LABEL } from "@/lib/plans";
@@ -168,6 +169,7 @@ function UserMenu() {
   const logout = useAuth((s) => s.logout);
   const plan = useUI((s) => s.plan);
   const router = useRouter();
+  const { companies, active, setActive } = useCompany();
   if (!session) return null;
   return (
     <Popover
@@ -188,9 +190,34 @@ function UserMenu() {
         <div className="w-[260px] p-2">
           <div className="px-3 py-2.5">
             <p className="truncate text-[14px] font-semibold">{session.name}</p>
-            <p className="truncate text-[13px] text-lav-suave/80">{session.business}</p>
+            <p className="truncate text-[13px] text-lav-suave/80">{active?.name ?? session.business}</p>
             <p className="t-data mt-1 truncate text-[12px] text-lav-suave/60">{session.email}</p>
           </div>
+          <div className="my-1 h-px bg-[var(--line)]" />
+          <p className="t-tag px-3 pb-1 pt-2 text-lav-suave/60">Suas empresas</p>
+          <ul className="max-h-[200px] overflow-y-auto" aria-label="Trocar de empresa">
+            {companies.map((c) => (
+              <li key={c.id}>
+                <button
+                  onClick={() => {
+                    if (c.id !== active?.id) {
+                      setActive(c.id);
+                      toast.success(`Agora você está em ${c.name}`);
+                    }
+                    close();
+                  }}
+                  aria-current={c.id === active?.id}
+                  className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left text-[14px] text-lav-suave hover:bg-surface-2 hover:text-lav-clara"
+                >
+                  <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                  {c.id === active?.id && <Check className="h-4 w-4 shrink-0 text-sucesso" strokeWidth={2} aria-hidden />}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Link href="/empresa" onClick={close} className="flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[14px] text-lav-suave hover:bg-surface-2 hover:text-lav-clara">
+            <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden /> Nova empresa ou convites
+          </Link>
           <div className="my-1 h-px bg-[var(--line)]" />
           <Link href="/configuracoes" onClick={close} className="flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[14px] text-lav-suave hover:bg-surface-2 hover:text-lav-clara">
             <Settings className="h-4 w-4" strokeWidth={1.75} aria-hidden /> Configurações

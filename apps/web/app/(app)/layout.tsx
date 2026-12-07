@@ -11,6 +11,7 @@ import { Tour } from "@/components/features/onboarding/Tour";
 import { Drawer } from "@/components/ui/Modal";
 import { ToneProvider } from "@/components/ui/tone";
 import { Cube } from "@/components/brand/Logo";
+import { useCompany } from "@evo/data";
 import { sessionIsValid, useAuth } from "@/lib/store/auth";
 import { useUI } from "@/lib/store/ui";
 import { moduleForPath, PAGE_TITLES } from "@/lib/nav";
@@ -21,6 +22,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const session = useAuth((s) => s.session);
   const ready = useAuth((s) => s.ready);
+  const { loading: loadingCompany, companies } = useCompany();
   const plan = useUI((s) => s.plan);
   const toggleSidebar = useUI((s) => s.toggleSidebar);
   const [mounted, setMounted] = useState(false);
@@ -35,6 +37,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       router.replace(`/login?voltar=${encodeURIComponent(pathname)}`);
     }
   }, [mounted, ready, session, router, pathname]);
+
+  // Primeiro acesso: sem empresa ainda, vai criar a sua ou aceitar um convite
+  useEffect(() => {
+    if (!mounted || !ready || !sessionIsValid(session) || loadingCompany) return;
+    if (companies.length === 0) router.replace("/empresa");
+  }, [mounted, ready, session, loadingCompany, companies.length, router]);
 
   // Atalho [ para recolher/expandir a sidebar
   useEffect(() => {
@@ -54,7 +62,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (t) document.title = `${t} · Evo`;
   }, [pathname]);
 
-  if (!mounted || !ready || !sessionIsValid(session)) {
+  if (!mounted || !ready || !sessionIsValid(session) || loadingCompany || companies.length === 0) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-base" role="status" aria-label="Carregando">
         <Cube size={44} className="animate-pulse" />

@@ -1,4 +1,8 @@
+import type { Database } from '@evo/core';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+
+/** Cliente Supabase tipado com o banco do Evo (tipos gerados por `pnpm gen:types`). */
+export type EvoClient = SupabaseClient<Database>;
 
 export interface ClientConfig {
   url: string;
@@ -14,8 +18,8 @@ export interface ClientConfig {
 }
 
 /** Cria o cliente Supabase. Web e app chamam uma vez e guardam o resultado. */
-export function createEvoClient(config: ClientConfig): SupabaseClient {
-  return createClient(config.url, config.anonKey, {
+export function createEvoClient(config: ClientConfig): EvoClient {
+  return createClient<Database>(config.url, config.anonKey, {
     auth: {
       persistSession: true,
       autoRefreshToken: true,

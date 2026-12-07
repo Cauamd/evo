@@ -54,3 +54,22 @@ describe('link de autenticação do e-mail', () => {
     expect(parseAuthLink('evo://vendas')).toBeNull();
   });
 });
+
+import { inviteStaffSchema, newCompanySchema } from '..';
+
+describe('empresa e convite', () => {
+  it('empresa aceita CNPJ válido ou vazio e recusa inválido', () => {
+    const base = { name: 'Loja da Ana', segment: '' as const };
+    expect(newCompanySchema.safeParse({ ...base, document: '' }).success).toBe(true);
+    expect(newCompanySchema.safeParse({ ...base, document: '11.222.333/0001-81' }).success).toBe(true);
+    expect(newCompanySchema.safeParse({ ...base, document: '11.222.333/0001-82' }).success).toBe(false);
+  });
+  it('empresa recusa segmento desconhecido e nome curto', () => {
+    expect(newCompanySchema.safeParse({ name: 'Loja', document: '', segment: 'xyz' }).success).toBe(false);
+    expect(newCompanySchema.safeParse({ name: 'A', document: '', segment: '' }).success).toBe(false);
+  });
+  it('convite normaliza o e-mail', () => {
+    expect(inviteStaffSchema.parse({ email: ' Sara@Teste.dev ' }).email).toBe('sara@teste.dev');
+    expect(inviteStaffSchema.safeParse({ email: 'sara' }).success).toBe(false);
+  });
+});

@@ -1,5 +1,7 @@
 import { mensagemErroAuth } from '@evo/core';
-import type { Session, SupabaseClient, User } from '@supabase/supabase-js';
+import type { Session, User } from '@supabase/supabase-js';
+
+import type { EvoClient } from './client';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 export class AuthError extends Error {}
@@ -33,7 +35,7 @@ export interface AuthApi {
 
 const AuthContext = createContext<AuthApi | null>(null);
 
-export function AuthProvider({ client, children }: { client: SupabaseClient; children: ReactNode }) {
+export function AuthProvider({ client, children }: { client: EvoClient; children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
 

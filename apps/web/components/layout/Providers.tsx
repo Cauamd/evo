@@ -1,17 +1,36 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { MotionConfig } from "framer-motion";
 import { Toaster } from "sonner";
 import { ConfettiLayer } from "@/components/ui/Confetti";
+import { AuthProvider, CompanyProvider, type ActiveCompanyStorage } from "@evo/data";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useAuth } from "@/lib/store/auth";
+import { supabase } from "@/lib/supabase";
+
+const ACTIVE_COMPANY_KEY = "evo-empresa";
+const activeCompanyStorage: ActiveCompanyStorage = {
+  get: async () => localStorage.getItem(ACTIVE_COMPANY_KEY),
+  set: async (id) => {
+    if (id) localStorage.setItem(ACTIVE_COMPANY_KEY, id);
+    else localStorage.removeItem(ACTIVE_COMPANY_KEY);
+  },
+};
 
 export function Providers({ children }: { children: React.ReactNode }) {
   // Liga o Supabase Auth: recupera a sessão guardada e acompanha entrar/sair.
   useEffect(() => useAuth.getState().init(), []);
+  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } }));
   return (
     <MotionConfig reducedMotion="user">
-      {children}
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider client={supabase}>
+          <CompanyProvider client={supabase} storage={activeCompanyStorage}>
+            {children}
+          </CompanyProvider>
+        </AuthProvider>
+      </QueryClientProvider>
       <ConfettiLayer />
       <Toaster
         position="bottom-right"

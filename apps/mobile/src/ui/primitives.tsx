@@ -85,3 +85,27 @@ export function Carregando() {
     </View>
   );
 }
+
+/** Opção em forma de pílula (tipo de negócio, empresa ativa). Alvo de toque de 44 px. */
+export function Pilula({ texto, ativo, onPress }: { texto: string; ativo: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: ativo }}
+      onPress={onPress}
+      className={`min-h-touch justify-center rounded-full border px-4 ${ativo ? 'border-coral bg-coral/15' : 'border-border-strong'}`}>
+      <Text className={`text-[15px] ${ativo ? 'font-semibold text-lav-clara' : 'text-lav-suave'}`}>{texto}</Text>
+    </Pressable>
+  );
+}
+
+export function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <View className="gap-3">
+      <Text accessibilityRole="header" className="text-[13px] font-semibold uppercase tracking-wide text-lav-suave/70">
+        {titulo}
+      </Text>
+      {children}
+    </View>
+  );
+}

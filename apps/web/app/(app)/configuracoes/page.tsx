@@ -12,6 +12,7 @@ import { PLAN_LABEL, modulesForPlan } from "@/lib/plans";
 import { maskPhone, onlyDigits, cn } from "@/lib/format";
 import type { PlanId } from "@/lib/types";
 import { NAV } from "@/lib/nav";
+import { TeamCard } from "@/components/features/team/TeamCard";
 import { ListsManager } from "@/components/features/settings/ListsManager";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
@@ -156,6 +157,9 @@ export default function SettingsPage() {
               <dd className="text-ink-soft">Fechar janelas</dd>
             </dl>
           </Card>
+        </StaggerItem>
+        <StaggerItem className="xl:col-span-2">
+          <TeamCard />
         </StaggerItem>
         <StaggerItem className="xl:col-span-2">
           <ListsManager />
