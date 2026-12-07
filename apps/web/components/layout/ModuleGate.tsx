@@ -7,7 +7,7 @@ import { useCompany, useModules } from "@evo/data";
 import { Skeleton } from "@/components/ui/primitives";
 
 /** Módulos cujas telas já leem os dados reais da empresa. Os outros mostram "em breve". */
-export const READY_MODULES: readonly ModuleKey[] = ["products", "stock", "customers", "sales", "customer_history", "funnel"];
+export const READY_MODULES: readonly ModuleKey[] = ["products", "stock", "customers", "sales", "customer_history", "funnel", "purchases"];
 
 /**
  * Porta de cada módulo. Módulo desligado: explica e leva a Configurações (dono).

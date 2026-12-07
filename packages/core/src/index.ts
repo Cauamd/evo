@@ -11,3 +11,4 @@ export * from './catalog';
 export * from './customers';
 export * from './dates';
 export * from './importacao';
+export * from './purchases';

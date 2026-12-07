@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowDownLeft, ArrowUpRight, PackagePlus, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { ADJUSTMENT_REASONS, adjustStockSchema, formatDateTime, formatQuantity, movementLabel, stockStatus, unitAllowsFraction, type AdjustStockValues } from "@evo/core";
-import { usePermissions, useProducts, useStockMovements, useAdjustStock, type Product } from "@evo/data";
+import { usePermissions, useProducts, useRestockList, useStockMovements, useAdjustStock, type Product } from "@evo/data";
 import { useQueryParam } from "@/lib/useQuery";
 import { cn } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
@@ -16,6 +16,7 @@ import { Card, EmptyState, PageHeader, PageSkeleton, SectionTag, Skeleton, Tabs 
 import { FilterChips, SearchInput, SortHeader, TableShell, Th, matches, tdClass, trClass, useSort } from "@/components/ui/Table";
 import { StockBadge } from "@/components/features/products/StockBadge";
 import { LoadError, errorText } from "@/components/ui/LoadError";
+import { RestockPanel } from "@/components/features/stock/RestockPanel";
 
 type Filter = "todos" | "acabando" | "sem";
 
@@ -192,6 +193,9 @@ function StockInner() {
   const canAdjust = can("adjust_stock");
   const [produtoParam, clearProduto] = useQueryParam("produto");
   const [filtroParam] = useQueryParam("filtro");
+  const [abaParam] = useQueryParam("aba");
+  const [aba, setAba] = useState<"saldo" | "repor">(abaParam === "repor" ? "repor" : "saldo");
+  const { data: repor = [] } = useRestockList();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>(filtroParam === "acabando" ? "acabando" : "todos");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -222,7 +226,21 @@ function StockInner() {
   return (
     <div className="space-y-5">
       <PageHeader tag={<SectionTag n={7}>Estoque</SectionTag>} first="Meu estoque." second="Saldo em tempo real, item por item." />
+      <Tabs
+        id="estoque-aba"
+        value={aba}
+        onChange={setAba}
+        items={[
+          { value: "saldo", label: "Saldo" },
+          { value: "repor", label: repor.length ? `O que repor · ${repor.length}` : "O que repor" },
+        ]}
+      />
 
+      {aba === "repor" ? (
+        <Card className="overflow-hidden pt-4 sm:pt-5">
+          <RestockPanel />
+        </Card>
+      ) : (
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-3 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
           <SearchInput value={q} onChange={setQ} placeholder="Buscar item" />
@@ -299,6 +317,7 @@ function StockInner() {
           </TableShell>
         )}
       </Card>
+      )}
 
       <History product={opened} onClose={() => setOpenId(null)} canAdjust={canAdjust} onAdjust={(mode) => opened && setAdjust({ id: opened.id, mode })} />
       <AdjustModal product={adjusting} mode={adjust?.mode ?? "entry"} onClose={() => setAdjust(null)} />

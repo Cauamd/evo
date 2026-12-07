@@ -72,6 +72,7 @@ export function useAdjustStock() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['products', companyId] }),
         queryClient.invalidateQueries({ queryKey: ['stock-movements', companyId] }),
+        queryClient.invalidateQueries({ queryKey: ['restock', companyId] }),
       ]),
   });
 }

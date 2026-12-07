@@ -1,96 +1,120 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { PURCHASE_PAYMENTS, addDays, checkPurchase, formatQuantity, isoDay, purchaseTotal, unitInfo, weightedAverageCost, type PurchaseLineInput } from "@evo/core";
+import { useCreatePurchase, useModules, useProducts, useSuppliers, type Product } from "@evo/data";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Checkbox, Field, Input, Select } from "@/components/ui/Field";
 import { Combobox } from "@/components/ui/Combobox";
-import { MoneyInput } from "@/components/ui/MoneyInput";
-import { useSuppliers } from "@/lib/store/suppliers";
-import { useProducts } from "@/lib/store/products";
-import { purchasesApi } from "@/lib/store/purchases";
-import { usePaymentMethods } from "@/lib/store/lists";
+import { CentsInput } from "@/components/ui/CentsInput";
 import { CreatableSelect } from "@/components/ui/CreatableSelect";
-import { fromInputDate, money, toInputDate, uid } from "@/lib/format";
-import type { PurchaseStatus } from "@/lib/types";
+import { errorText } from "@/components/ui/LoadError";
+import { brl } from "@/lib/format";
 
-interface Line {
+interface Line extends PurchaseLineInput {
   key: string;
-  name: string;
-  productId: string;
-  qty: number;
-  unitPrice: number;
 }
-const newLine = (): Line => ({ key: uid("pl"), name: "", productId: "", qty: 1, unitPrice: 0 });
+let seq = 0;
+const newLine = (p?: Partial<PurchaseLineInput>): Line => ({ key: `pl-${++seq}`, productId: null, description: "", quantity: 1, unitCostCents: 0, ...p });
 
-export function PurchaseForm({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const suppliers = useSuppliers();
-  const products = useProducts();
+export interface PurchasePrefill {
+  supplierId?: string;
+  lines?: Partial<PurchaseLineInput>[];
+}
+
+/** Produtos cujo custo muda se a compra atualizar o custo (custo médio). */
+export function costChanges(lines: PurchaseLineInput[], products: Product[]) {
+  const out: { product: Product; from: number; to: number }[] = [];
+  const custo = new Map<string, number>();
+  const saldo = new Map<string, number>();
+  for (const l of lines) {
+    const p = products.find((x) => x.id === l.productId);
+    if (!p || p.costCents === null || !(l.quantity > 0) || l.unitCostCents <= 0) continue;
+    const antes = custo.get(p.id) ?? p.costCents;
+    const qtd = saldo.get(p.id) ?? (p.trackStock ? p.stock : 0);
+    const depois = weightedAverageCost(qtd, antes, l.quantity, l.unitCostCents);
+    custo.set(p.id, depois);
+    saldo.set(p.id, Math.max(qtd, 0) + l.quantity);
+  }
+  for (const [id, to] of custo) {
+    const product = products.find((x) => x.id === id)!;
+    if (to !== product.costCents) out.push({ product, from: product.costCents ?? 0, to });
+  }
+  return out;
+}
+
+export function PurchaseForm({ open, onClose, prefill }: { open: boolean; onClose: () => void; prefill?: PurchasePrefill | null }) {
+  const { data: suppliers = [] } = useSuppliers();
+  const { data: products = [] } = useProducts();
+  const { has } = useModules();
+  const stockOn = has("stock");
+  const create = useCreatePurchase();
+  const [purchaseId, setPurchaseId] = useState("");
   const [supplierId, setSupplierId] = useState("");
   const [lines, setLines] = useState<Line[]>([newLine()]);
-  const [date, setDate] = useState(toInputDate(new Date().toISOString()));
-  const [due, setDue] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 30);
-    return toInputDate(d.toISOString());
-  });
-  const [status, setStatus] = useState<PurchaseStatus>("pendente");
+  const [date, setDate] = useState(isoDay());
+  const [due, setDue] = useState(addDays(isoDay(), 30));
+  const [paid, setPaid] = useState(false);
   const [received, setReceived] = useState(false);
   const [updateCost, setUpdateCost] = useState(true);
-  const paymentMethods = usePaymentMethods();
   const [payment, setPayment] = useState("Pix");
   const [installments, setInstallments] = useState(1);
-  const [err, setErr] = useState<{ supplier?: string; lines?: string; due?: string; payment?: string; installments?: string }>({});
+  const [err, setErr] = useState<ReturnType<typeof checkPurchase>>({});
 
-  useEffect(() => {
-    if (!open) return;
-    setSupplierId("");
-    setLines([newLine()]);
-    setStatus("pendente");
-    setReceived(false);
-    setUpdateCost(true);
-    setPayment("Pix");
-    setInstallments(1);
-    setErr({});
-  }, [open]);
+  // Ao abrir, começa uma compra nova (padrão do React para reiniciar estado quando a prop muda).
+  const [aberto, setAberto] = useState<{ open: boolean; prefill?: PurchasePrefill | null }>({ open: false });
+  if (aberto.open !== open || aberto.prefill !== prefill) {
+    setAberto({ open, prefill });
+    if (open) {
+      setPurchaseId(crypto.randomUUID());
+      setSupplierId(prefill?.supplierId ?? "");
+      setLines(prefill?.lines?.length ? prefill.lines.map((l) => newLine(l)) : [newLine()]);
+      setDate(isoDay());
+      setDue(addDays(isoDay(), 30));
+      setPaid(false);
+      setReceived(false);
+      setUpdateCost(true);
+      setPayment("Pix");
+      setInstallments(1);
+      setErr({});
+    }
+  }
 
   const isCredit = payment === "Cartão de crédito";
-  // itens ligados a produto com valor pago diferente do custo cadastrado
-  const costChanges = lines.filter((l) => {
-    const p = products.find((x) => x.id === l.productId);
-    return p && l.unitPrice > 0 && Math.abs(p.cost - l.unitPrice) >= 0.005;
-  });
-
-  const total = useMemo(() => lines.reduce((s, l) => s + (l.qty || 0) * l.unitPrice, 0), [lines]);
+  const vendaveis = useMemo(() => products.filter((p) => p.active && p.kind !== "service"), [products]);
+  const total = useMemo(() => purchaseTotal(lines), [lines]);
+  const changes = useMemo(() => costChanges(lines, products), [lines, products]);
   const update = (key: string, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
-  const submit = () => {
-    const e: typeof err = {};
-    if (!supplierId) e.supplier = "Escolha o fornecedor";
-    const valid = lines.filter((l) => l.name.trim() && l.qty > 0 && l.unitPrice > 0);
-    if (!valid.length) e.lines = "Adicione pelo menos um item com quantidade e valor";
-    if (due < date) e.due = "O vencimento não pode ser antes da compra";
-    if (!payment.trim()) e.payment = "Escolha ou escreva a forma de pagamento";
-    if (isCredit && (!Number.isInteger(installments) || installments < 1 || installments > 24)) e.installments = "De 1 a 24 parcelas";
+  const submit = async () => {
+    const e = checkPurchase({ supplierId, lines, purchasedAt: date, dueDate: due, payment, installments: isCredit ? installments : null });
     setErr(e);
     if (Object.keys(e).length) return;
-    const p = purchasesApi.create({
-      supplierId,
-      items: valid.map((l) => ({ name: l.name.trim(), qty: Math.round(l.qty), unitPrice: l.unitPrice, productId: l.productId || undefined })),
-      date: fromInputDate(date),
-      dueDate: fromInputDate(due),
-      status,
-      received,
-      payment,
-      installments: isCredit ? installments : undefined,
-    }, received && updateCost && costChanges.length > 0);
-    toast.success("Compra registrada", {
-      description: `${money(p.total)} · ${p.payment}${received ? " · estoque atualizado" : ""}${received && updateCost && costChanges.length ? " · custo atualizado" : ""}`,
-    });
-    onClose();
+    try {
+      await create.mutateAsync({
+        id: purchaseId,
+        supplierId,
+        purchasedAt: date,
+        dueDate: due || null,
+        payment,
+        installments: isCredit ? installments : null,
+        paid,
+        receive: received,
+        updateCost: received && updateCost,
+        lines: lines.filter((l) => (l.productId || l.description.trim()) && l.quantity > 0 && l.unitCostCents > 0),
+      });
+      const partes = [brl(total), payment];
+      if (received) partes.push("estoque atualizado");
+      if (received && updateCost && changes.length) partes.push("custo médio atualizado");
+      toast.success("Compra registrada", { description: partes.join(" · ") });
+      onClose();
+    } catch (er) {
+      toast.error(errorText(er));
+    }
   };
 
   return (
@@ -102,12 +126,12 @@ export function PurchaseForm({ open, onClose }: { open: boolean; onClose: () => 
       description="O que você comprou, de quem e quando vence."
       footer={
         <div className="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <span className="t-data text-[18px] font-medium text-ink">Total: {money(total)}</span>
+          <span className="t-data text-[18px] font-medium text-ink">Total: {brl(total)}</span>
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
             <Button variant="secondary" onClick={onClose}>
               Cancelar
             </Button>
-            <Button variant="primary" onClick={submit}>
+            <Button variant="primary" onClick={() => void submit()} loading={create.isPending}>
               Registrar compra
             </Button>
           </div>
@@ -120,7 +144,7 @@ export function PurchaseForm({ open, onClose }: { open: boolean; onClose: () => 
             id="pf-supplier"
             value={supplierId}
             onChange={setSupplierId}
-            options={suppliers.map((s) => ({ value: s.id, label: s.name, hint: s.phone, keywords: s.items.map((i) => i.name).join(" ") }))}
+            options={suppliers.filter((s) => s.active || s.id === supplierId).map((s) => ({ value: s.id, label: s.name, hint: s.phone ?? undefined, keywords: s.links.map((i) => i.name).join(" ") }))}
             placeholder="Escolha o fornecedor"
             searchPlaceholder="Buscar fornecedor ou item"
             emptyText="Nenhum fornecedor. Cadastre em Fornecedores."
@@ -132,37 +156,50 @@ export function PurchaseForm({ open, onClose }: { open: boolean; onClose: () => 
           <p className="mb-2 text-[14px] font-medium text-ink">Itens</p>
           <ul className="space-y-3">
             <AnimatePresence initial={false}>
-              {lines.map((l, i) => (
-                <motion.li key={l.key} layout initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="rounded-[14px] border border-[var(--line-light)] p-3">
-                  <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_90px_140px_36px]">
-                    <Input aria-label={`Nome do item ${i + 1}`} placeholder="Ex.: Caixa de papelão M" value={l.name} onChange={(e) => update(l.key, { name: e.target.value })} />
-                    <Input aria-label={`Quantidade do item ${i + 1}`} type="number" min={1} className="t-data" value={Number.isNaN(l.qty) ? "" : l.qty} onChange={(e) => update(l.key, { qty: e.target.valueAsNumber })} />
-                    <MoneyInput aria-label={`Valor unitário do item ${i + 1}`} value={l.unitPrice} onChange={(v) => update(l.key, { unitPrice: v })} />
-                    <Button variant="ghost" size="icon-sm" className="self-center justify-self-end hover:text-erro-ink" aria-label={`Remover item ${i + 1}`} disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>
-                      <Trash2 className="h-4 w-4" strokeWidth={1.75} />
-                    </Button>
-                  </div>
-                  <div className="mt-2 flex flex-col gap-1.5 sm:flex-row sm:items-center">
-                    <span className="t-caption shrink-0 text-ink-soft">Somar no estoque de</span>
-                    <Select
-                      aria-label={`Produto do estoque para o item ${i + 1}`}
-                      value={l.productId}
-                      onChange={(e) => {
-                        const p = products.find((x) => x.id === e.target.value);
-                        update(l.key, { productId: e.target.value, name: l.name || p?.name || "" });
-                      }}
-                      className="h-9 text-[14px]"
-                    >
-                      <option value="">Nenhum (não é produto de venda)</option>
-                      {products.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                </motion.li>
-              ))}
+              {lines.map((l, i) => {
+                const prod = products.find((p) => p.id === l.productId);
+                const decimais = prod ? unitInfo(prod.unit).decimals : 3;
+                return (
+                  <motion.li key={l.key} layout initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="rounded-[14px] border border-[var(--line-light)] p-3">
+                    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_90px_140px_36px]">
+                      <Input aria-label={`Nome do item ${i + 1}`} placeholder={prod ? prod.name : "Ex.: Caixa de papelão M"} value={l.description} onChange={(e) => update(l.key, { description: e.target.value })} />
+                      <Input
+                        aria-label={`Quantidade do item ${i + 1}`}
+                        type="number"
+                        min={0}
+                        step={decimais ? 1 / 10 ** decimais : 1}
+                        className="t-data"
+                        value={Number.isNaN(l.quantity) ? "" : l.quantity}
+                        onChange={(e) => update(l.key, { quantity: e.target.valueAsNumber })}
+                      />
+                      <CentsInput aria-label={`Valor unitário do item ${i + 1}`} value={l.unitCostCents} onChange={(v) => update(l.key, { unitCostCents: v })} />
+                      <Button variant="ghost" size="icon-sm" className="self-center justify-self-end hover:text-erro-ink" aria-label={`Remover item ${i + 1}`} disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>
+                        <Trash2 className="h-4 w-4" strokeWidth={1.75} />
+                      </Button>
+                    </div>
+                    <div className="mt-2 flex flex-col gap-1.5 sm:flex-row sm:items-center">
+                      <span className="t-caption shrink-0 text-ink-soft">Somar no estoque de</span>
+                      <Select
+                        aria-label={`Produto do estoque para o item ${i + 1}`}
+                        value={l.productId ?? ""}
+                        onChange={(e) => {
+                          const p = products.find((x) => x.id === e.target.value);
+                          update(l.key, { productId: e.target.value || null, unitCostCents: l.unitCostCents || p?.costCents || 0 });
+                        }}
+                        className="h-9 text-[14px]"
+                      >
+                        <option value="">Nenhum (não é produto de venda)</option>
+                        {vendaveis.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                            {p.trackStock ? ` · tem ${formatQuantity(p.stock, p.unit)}` : ""}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  </motion.li>
+                );
+              })}
             </AnimatePresence>
           </ul>
           <Button variant="ghost" size="sm" className="mt-2" icon={<Plus className="h-4 w-4" strokeWidth={1.75} />} onClick={() => setLines((ls) => [...ls, newLine()])}>
@@ -177,32 +214,13 @@ export function PurchaseForm({ open, onClose }: { open: boolean; onClose: () => 
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Forma de pagamento" htmlFor="pf-pay" error={err.payment}>
-            <CreatableSelect
-              key={String(open)}
-              id="pf-pay"
-              value={payment}
-              onChange={setPayment}
-              options={paymentMethods}
-              invalid={!!err.payment}
-              writeLabel="Nome da forma de pagamento"
-              writePlaceholder="Ex.: Crediário da loja"
-            />
+            <CreatableSelect key={String(open)} id="pf-pay" value={payment} onChange={setPayment} options={[...PURCHASE_PAYMENTS]} invalid={!!err.payment} writeLabel="Nome da forma de pagamento" writePlaceholder="Ex.: Crediário da loja" />
           </Field>
           <AnimatePresence initial={false}>
             {isCredit && (
               <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-                <Field label="Nº de parcelas" htmlFor="pf-inst" error={err.installments} hint={installments > 1 && total > 0 ? `${installments}× de ${money(total / installments)}` : undefined}>
-                  <Input
-                    id="pf-inst"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={24}
-                    className="t-data"
-                    value={Number.isNaN(installments) ? "" : installments}
-                    onChange={(e) => setInstallments(e.target.valueAsNumber)}
-                    invalid={!!err.installments}
-                  />
+                <Field label="Nº de parcelas" htmlFor="pf-inst" error={err.installments} hint={installments > 1 && total > 0 ? `${installments}× de ${brl(Math.round(total / installments))}` : undefined}>
+                  <Input id="pf-inst" type="number" inputMode="numeric" min={1} max={48} className="t-data" value={Number.isNaN(installments) ? "" : installments} onChange={(e) => setInstallments(e.target.valueAsNumber)} invalid={!!err.installments} />
                 </Field>
               </motion.div>
             )}
@@ -213,30 +231,45 @@ export function PurchaseForm({ open, onClose }: { open: boolean; onClose: () => 
           <Field label="Data da compra" htmlFor="pf-date">
             <Input id="pf-date" type="date" className="t-data" value={date} onChange={(e) => setDate(e.target.value)} />
           </Field>
-          <Field label="Vencimento" htmlFor="pf-due" error={err.due}>
+          <Field label="Vencimento" htmlFor="pf-due" error={err.due} optional>
             <Input id="pf-due" type="date" className="t-data" value={due} onChange={(e) => setDue(e.target.value)} invalid={!!err.due} />
           </Field>
           <Field label="Status" htmlFor="pf-status">
-            <Select id="pf-status" value={status} onChange={(e) => setStatus(e.target.value as PurchaseStatus)}>
-              <option value="pendente">Pendente</option>
+            <Select id="pf-status" value={paid ? "pago" : "pendente"} onChange={(e) => setPaid(e.target.value === "pago")}>
+              <option value="pendente">A pagar</option>
               <option value="pago">Pago</option>
             </Select>
           </Field>
         </div>
-        <div className="space-y-2.5">
-          <Checkbox checked={received} onChange={setReceived} label="Já recebi a mercadoria: dar entrada no estoque agora" />
-          {received && costChanges.length > 0 && (
-            <div className="ml-7">
-              <Checkbox
-                checked={updateCost}
-                onChange={setUpdateCost}
-                label={`Atualizar o preço de compra para o valor pago (${costChanges.length === 1 ? products.find((p) => p.id === costChanges[0].productId)!.name : `${costChanges.length} produtos`})`}
-              />
-              <p className="t-caption mt-1 pl-7 text-ink-soft">As próximas vendas usam o novo custo no lucro. As vendas antigas não mudam.</p>
-            </div>
-          )}
-        </div>
+        {stockOn && (
+          <div className="space-y-2.5">
+            <Checkbox checked={received} onChange={setReceived} label="Já recebi a mercadoria: dar entrada no estoque agora" />
+            {received && changes.length > 0 && <CostUpdate changes={changes} checked={updateCost} onChange={setUpdateCost} />}
+          </div>
+        )}
       </div>
     </Modal>
+  );
+}
+
+export function CostUpdate({ changes, checked, onChange }: { changes: ReturnType<typeof costChanges>; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="rounded-[14px] border border-[var(--line-light)] bg-lav-clara/50 p-3.5">
+      <p className="text-[14px] font-medium text-ink">Atualizar o custo do produto com o custo médio?</p>
+      <ul className="mt-2 space-y-1">
+        {changes.map((c) => (
+          <li key={c.product.id} className="flex justify-between gap-3 text-[13px]">
+            <span className="truncate text-ink-soft">{c.product.name}</span>
+            <span className="t-data shrink-0 text-ink">
+              {brl(c.from)} → {brl(c.to)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3">
+        <Checkbox checked={checked} onChange={onChange} label="Sim, usar o custo médio como novo custo" />
+      </div>
+      <p className="t-caption mt-1.5 text-ink-soft">Custo médio: o que você já tinha no estoque com o custo antigo, mais o que chegou com o valor pago. O lucro das próximas vendas usa o novo custo; as vendas antigas não mudam.</p>
+    </div>
   );
 }
