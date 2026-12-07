@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Archive, ArchiveRestore, ChevronRight, MessageCircle, Pencil, Plus, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronRight, FileSpreadsheet, MessageCircle, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { FUNNEL_STAGES, formatDocument, mascararTelefone, whatsappLink, type FunnelStage } from "@evo/core";
 import { useCustomerStats, useCustomers, useDeleteCustomer, useModules, usePermissions, useSetCustomerActive, type Customer } from "@evo/data";
@@ -112,9 +112,14 @@ function ClientsInner() {
         first="Meus clientes."
         second="Cada um com seu histórico."
         actions={
-          <Button variant="primary" icon={<Plus className="h-4 w-4" strokeWidth={2} />} onClick={() => (setEditing(null), setFormOpen(true))}>
-            Novo cliente
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" icon={<FileSpreadsheet className="h-4 w-4" strokeWidth={1.75} />} onClick={() => router.push("/importar?tipo=clientes")}>
+              Importar planilha
+            </Button>
+            <Button variant="primary" icon={<Plus className="h-4 w-4" strokeWidth={2} />} onClick={() => (setEditing(null), setFormOpen(true))}>
+              Novo cliente
+            </Button>
+          </div>
         }
       />
 

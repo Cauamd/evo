@@ -47,6 +47,8 @@ export const PAGE_TITLES: Record<string, string> = {
   "/relatorio-compras": "Relatório de Compras",
   "/planos": "Planos",
   "/configuracoes": "Configurações",
+  "/importar": "Importar planilha",
+  "/comecar": "Começar",
 };
 
 /** Rotas que pertencem a um módulo, mas não são itens do menu. */

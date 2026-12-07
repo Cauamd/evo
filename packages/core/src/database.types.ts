@@ -754,7 +754,9 @@ export type Database = {
           total_cents: number;
         }[];
       };
+      finish_onboarding: { Args: { p_company: string }; Returns: string };
       has_role: { Args: { p_company: string; p_role: string }; Returns: boolean };
+      import_rows: { Args: { p_company: string; p_kind: string; p_rows: Json }; Returns: Json };
       is_member: { Args: { p_company: string }; Returns: boolean };
       module_dependencies: { Args: { p_key: string }; Returns: string[] };
       module_enabled: { Args: { p_company: string; p_key: string }; Returns: boolean };

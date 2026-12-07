@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Compass, ListChecks, LogOut, User } from "lucide-react";
+import { Compass, FileSpreadsheet, ListChecks, LogOut, Rocket, User } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/store/auth";
 import { useUI } from "@/lib/store/ui";
@@ -11,6 +11,7 @@ import { ModulesCard } from "@/components/features/team/ModulesCard";
 import { TeamCard } from "@/components/features/team/TeamCard";
 import { CategoriesManager } from "@/components/features/settings/CategoriesManager";
 import { CompanyRulesCard } from "@/components/features/settings/CompanyRulesCard";
+import { CompanyProfileCard } from "@/components/features/settings/CompanyProfileCard";
 import { useModules, usePermissions } from "@evo/data";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
@@ -21,7 +22,6 @@ function Profile() {
   const updateProfile = useAuth((s) => s.updateProfile);
   const [v, setV] = useState({
     name: session.name,
-    business: session.business,
     email: session.email,
     phone: session.phone,
   });
@@ -31,26 +31,22 @@ function Profile() {
     e.preventDefault();
     const er: Record<string, string> = {};
     if (v.name.trim().length < 3) er.name = "Digite seu nome completo";
-    if (v.business.trim().length < 2) er.business = "Digite o nome do negócio";
     if (!/^\S+@\S+\.\S+$/.test(v.email)) er.email = "Esse e-mail parece incompleto";
     if (v.phone && onlyDigits(v.phone).length < 10) er.phone = "Telefone com DDD";
     setErr(er);
     if (Object.keys(er).length) return;
     setSaving(true);
     await new Promise((r) => setTimeout(r, 400));
-    updateProfile({ ...v, name: v.name.trim(), business: v.business.trim() });
+    updateProfile({ ...v, name: v.name.trim() });
     setSaving(false);
     toast.success("Dados salvos");
   };
   return (
     <Card className="p-5 sm:p-6">
-      <CardHeader icon={<User className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Perfil e empresa" subtitle="Aparecem na saudação e nos relatórios." />
+      <CardHeader icon={<User className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Seu perfil" subtitle="Seus dados de acesso. Os da empresa ficam logo abaixo." />
       <form onSubmit={save} className="mt-5 grid gap-4 sm:grid-cols-2" noValidate>
         <Field label="Seu nome" htmlFor="cfg-name" error={err.name}>
           <Input id="cfg-name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} invalid={!!err.name} />
-        </Field>
-        <Field label="Nome do negócio" htmlFor="cfg-biz" error={err.business}>
-          <Input id="cfg-biz" value={v.business} onChange={(e) => setV({ ...v, business: e.target.value })} invalid={!!err.business} />
         </Field>
         <Field label="E-mail" htmlFor="cfg-email" error={err.email}>
           <Input id="cfg-email" type="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} invalid={!!err.email} />
@@ -108,6 +104,16 @@ export default function SettingsPage() {
               >
                 Mostrar primeiros passos
               </Button>
+              {(has("products") || has("customers")) && (
+                <Button variant="secondary" icon={<FileSpreadsheet className="h-4 w-4" strokeWidth={1.75} />} onClick={() => router.push("/importar")}>
+                  Importar planilha
+                </Button>
+              )}
+              {isOwner && (
+                <Button variant="secondary" icon={<Rocket className="h-4 w-4" strokeWidth={1.75} />} onClick={() => router.push("/comecar")}>
+                  Abrir início guiado
+                </Button>
+              )}
             </div>
             <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[14px]">
               <dt>
@@ -124,6 +130,9 @@ export default function SettingsPage() {
               <dd className="text-ink-soft">Fechar janelas</dd>
             </dl>
           </Card>
+        </StaggerItem>
+        <StaggerItem className="xl:col-span-2">
+          <CompanyProfileCard />
         </StaggerItem>
         <StaggerItem className="xl:col-span-2">
           <ModulesCard />
