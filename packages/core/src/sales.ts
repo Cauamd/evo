@@ -149,6 +149,8 @@ export interface CreateSalePayload {
   discount_cents: number;
   surcharge_cents: number;
   notes: string | null;
+  /** Hora da venda no aparelho (fila offline). Sem ela, vale a hora do servidor. */
+  sold_at?: string;
   items: {
     product_id: string;
     quantity: number;
@@ -170,11 +172,13 @@ export function buildSalePayload(input: {
   discountCents?: Cents;
   surchargeCents?: Cents;
   notes?: string | null;
+  soldAt?: string;
   lines: (SaleLineInput & { productId: string })[];
   payments: PaymentInput[];
 }): CreateSalePayload {
   return {
     id: input.id,
+    ...(input.soldAt ? { sold_at: input.soldAt } : {}),
     customer_id: input.customerId || null,
     discount_cents: input.discountCents ?? 0,
     surcharge_cents: input.surchargeCents ?? 0,

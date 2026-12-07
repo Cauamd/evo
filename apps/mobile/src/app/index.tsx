@@ -4,15 +4,25 @@ import { Link, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useFilaVendas } from '@/lib/fila-vendas';
 import { Aviso, Botao, LinkTexto, Pilula, Secao } from '@/ui/primitives';
 
-// Tela provisória da Fase 0: o menu por módulos chega na T7.
+/** Telas prontas no app; os outros módulos abrem "em breve". customer_history vive dentro de Clientes. */
+const ROTAS: Partial<Record<string, '/produtos' | '/estoque' | '/clientes' | '/vendas'>> = {
+  products: '/produtos',
+  stock: '/estoque',
+  customers: '/clientes',
+  sales: '/vendas',
+};
+
 export default function Inicio() {
   const { user, signOut } = useAuth();
   const { companies, active, setActive } = useCompany();
   const router = useRouter();
   const { modules, loading, error, refetch } = useModules();
-  const menu = activeModules(modules);
+  const menu = activeModules(modules).filter((m) => m.key !== 'customer_history');
+  const { pendentes } = useFilaVendas();
+  const vende = menu.some((m) => m.key === 'sales');
   const nome = typeof user?.user_metadata?.name === 'string' ? user.user_metadata.name : (user?.email ?? '');
 
   return (
@@ -28,6 +38,11 @@ export default function Inicio() {
           </Text>
         </View>
 
+        {vende ? <Botao titulo="Nova venda" onPress={() => router.push('/vendas/nova')} /> : null}
+        {pendentes.length ? (
+          <Aviso tom="erro" texto={`${pendentes.length} ${pendentes.length === 1 ? 'venda esperando' : 'vendas esperando'} internet. Sobem sozinhas; veja em Vendas.`} />
+        ) : null}
+
         <Secao titulo="Menu">
           {loading ? <Text className="text-[15px] text-lav-suave">Carregando módulos…</Text> : null}
           {error ? (
@@ -42,7 +57,7 @@ export default function Inicio() {
             </Text>
           ) : null}
           {menu.map((m) => (
-            <Botao key={m.key} titulo={m.label} variante="secundario" onPress={() => router.push(`/modulo/${m.key}`)} />
+            <Botao key={m.key} titulo={m.label} variante="secundario" onPress={() => router.push(ROTAS[m.key] ?? `/modulo/${m.key}`)} />
           ))}
         </Secao>
 
