@@ -84,7 +84,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             id="conteudo"
             className="print-area relative min-w-0 flex-1 rounded-t-panel bg-lav-clara px-4 pb-24 pt-6 text-ink shadow-[var(--shadow-lg)] sm:px-6 sm:pt-8 lg:rounded-panel lg:px-8 lg:pb-10 xl:px-10"
           >
-            {mod ? <ModuleGate module={mod} /> : children}
+            {mod ? <ModuleGate module={mod}>{children}</ModuleGate> : children}
           </main>
         </ToneProvider>
       </div>

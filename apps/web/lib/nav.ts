@@ -1,4 +1,5 @@
 import {
+  Boxes,
   FileBarChart,
   FileSpreadsheet,
   KanbanSquare,
@@ -27,6 +28,7 @@ export const NAV: NavItem[] = [
   { href: "/relatorio-vendas", label: "Relatório de Vendas", icon: FileBarChart, module: "reports" },
   { href: "/clientes", label: "Clientes", icon: Users, module: "customers" },
   { href: "/produtos", label: "Produtos", icon: Package, module: "products" },
+  { href: "/estoque", label: "Estoque", icon: Boxes, module: "stock" },
   { href: "/fornecedores", label: "Fornecedores", icon: Truck, module: "purchases" },
   { href: "/compras", label: "Compras", icon: Receipt, module: "purchases" },
   { href: "/relatorio-compras", label: "Relatório de Compras", icon: FileSpreadsheet, module: "reports" },
@@ -39,6 +41,7 @@ export const PAGE_TITLES: Record<string, string> = {
   "/relatorio-vendas": "Relatório de Vendas",
   "/clientes": "Clientes",
   "/produtos": "Produtos",
+  "/estoque": "Estoque",
   "/fornecedores": "Fornecedores",
   "/compras": "Compras",
   "/relatorio-compras": "Relatório de Compras",

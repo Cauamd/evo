@@ -126,10 +126,13 @@ export function useSaveProduct() {
       id,
       values,
       photoUrl,
+      withCost = true,
     }: {
       id?: string;
       values: ProductValues;
       photoUrl?: string | null;
+      /** false quando a pessoa não vê custo: o custo gravado não é tocado. */
+      withCost?: boolean;
     }) => {
       if (!companyId) throw new DataError('Escolha uma empresa primeiro.');
       let categoryId: string | null = null;
@@ -160,7 +163,7 @@ export function useSaveProduct() {
         category_id: categoryId,
         unit: values.unit,
         price_cents: values.priceCents,
-        cost_cents: values.costCents,
+        ...(withCost ? { cost_cents: values.costCents } : {}),
         min_stock: values.minStock,
         description: values.description.trim() || null,
         track_stock: trackStock,
