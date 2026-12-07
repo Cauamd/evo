@@ -1,0 +1,252 @@
+@import "tailwindcss";
+
+/* ───────────── Tokens Evo (brand book: 03 Cores, 04 Tipografia) ───────────── */
+@theme {
+  --color-base: #0a0b1e;
+  --color-surface-1: #12143a;
+  --color-surface-2: #1b1e4a;
+  --color-border-strong: #2b3062;
+  --color-indigo: #363b6c;
+  --color-lav-clara: #eaedfe;
+  --color-lav-suave: #c6c9e7;
+  --color-lav-deco: #a8a3e3;
+  --color-brand: #5f63f2;
+  --color-coral: #ff8a4c;
+  --color-coral-hover: #ff9d68;
+  --color-coral-press: #e8733a;
+  --color-sucesso: #5fd3a0;
+  --color-sucesso-ink: #1f9d6b;
+  --color-aviso: #f5c451;
+  --color-aviso-ink: #8a6100;
+  --color-erro: #ff6b7a;
+  --color-erro-ink: #d93a4c;
+  --color-info: #8fa8ff;
+  --color-info-ink: #3d55c4;
+  --color-ink: #0a0b1e;
+  --color-ink-soft: #4a4f7d;
+
+  --radius-tag: 6px;
+  --radius-ctl: 10px;
+  --radius-dd: 14px;
+  --radius-card: 20px;
+  --radius-panel: 28px;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --shadow-soft-sm: 0 1px 2px rgba(54, 59, 108, 0.06);
+  --shadow-soft-md: 0 8px 24px rgba(54, 59, 108, 0.1);
+  --shadow-soft-lg: 0 24px 60px rgba(54, 59, 108, 0.16);
+
+  --font-sans: var(--font-evo), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-shake: shake 0.36s ease-in-out;
+  --animate-float: float 6s ease-in-out infinite;
+
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-5px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(3px); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-14px); }
+  }
+}
+
+:root {
+  --line: rgba(168, 163, 227, 0.16);
+  --line-hover: rgba(168, 163, 227, 0.32);
+  --line-light: rgba(54, 59, 108, 0.1);
+  --line-light-hover: rgba(54, 59, 108, 0.22);
+  --grad-brand: linear-gradient(135deg, #5f63f2 0%, #a39fff 55%, #f1efff 100%);
+  --grad-surface: linear-gradient(180deg, #1b1e4a 0%, #12143a 100%);
+  --glow: 0 0 24px rgba(105, 109, 255, 0.55), 0 0 64px rgba(105, 109, 255, 0.35);
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--color-base);
+  color: var(--color-lav-clara);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 26px;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(168, 163, 227, 0.35);
+}
+
+/* Foco: 2px lavanda decorativa + anel de 3px a 25% */
+:focus-visible {
+  outline: 2px solid var(--color-lav-deco);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(168, 163, 227, 0.25);
+  border-radius: 6px;
+}
+.focus-ring-inset:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ───────────── Tipografia ───────────── */
+@layer components {
+  .t-num { font-size: 56px; line-height: 56px; font-weight: 400; letter-spacing: -0.04em; }
+  .t-h1 { font-size: 56px; line-height: 58px; font-weight: 400; letter-spacing: -0.04em; }
+  .t-h2 { font-size: 40px; line-height: 44px; font-weight: 400; letter-spacing: -0.035em; }
+  .t-h3 { font-size: 28px; line-height: 34px; font-weight: 500; letter-spacing: -0.02em; }
+  .t-h4 { font-size: 22px; line-height: 29px; font-weight: 500; letter-spacing: -0.015em; }
+  .t-h5 { font-size: 18px; line-height: 25px; font-weight: 600; letter-spacing: -0.01em; }
+  .t-h6 { font-size: 14px; line-height: 20px; font-weight: 600; }
+  .t-body-lg { font-size: 20px; line-height: 32px; }
+  .t-body { font-size: 16px; line-height: 26px; }
+  .t-caption { font-size: 13px; line-height: 19px; letter-spacing: 0.01em; }
+  .t-btn { font-size: 15px; line-height: 15px; font-weight: 500; letter-spacing: 0.01em; }
+  .t-tag {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.02em;
+  }
+  .t-data { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 640px) {
+    .t-num { font-size: 45px; line-height: 46px; }
+    .t-h1 { font-size: 45px; line-height: 47px; }
+    .t-h2 { font-size: 32px; line-height: 36px; }
+  }
+
+  /* KPI e dados de destaque: número de leitura rápida */
+  .t-kpi { font-size: 32px; line-height: 36px; font-weight: 400; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+
+  /* Padrões de fundo (05 Elementos gráficos) */
+  .bg-dots {
+    background-image: radial-gradient(rgba(168, 163, 227, 0.22) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  .bg-lines {
+    background-image:
+      linear-gradient(rgba(168, 163, 227, 0.1) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(168, 163, 227, 0.1) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  .bg-iso {
+    background-image:
+      linear-gradient(30deg, rgba(168, 163, 227, 0.1) 1px, transparent 1px),
+      linear-gradient(150deg, rgba(168, 163, 227, 0.1) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(168, 163, 227, 0.06) 1px, transparent 1px);
+    background-size: 56px 32px;
+  }
+  .bg-aurora {
+    background:
+      radial-gradient(120% 55% at 50% 0%, rgba(54, 59, 108, 0.55) 0%, rgba(54, 59, 108, 0.18) 45%, transparent 75%),
+      var(--color-base);
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, rgba(54, 59, 108, 0.07) 0%, rgba(54, 59, 108, 0.14) 50%, rgba(54, 59, 108, 0.07) 100%);
+    background-size: 200% 100%;
+    animation: var(--animate-shimmer);
+  }
+  .skeleton-dark {
+    background: linear-gradient(90deg, rgba(168, 163, 227, 0.06) 0%, rgba(168, 163, 227, 0.14) 50%, rgba(168, 163, 227, 0.06) 100%);
+    background-size: 200% 100%;
+    animation: var(--animate-shimmer);
+  }
+
+  .scroll-thin { scrollbar-width: thin; scrollbar-color: rgba(54, 59, 108, 0.25) transparent; }
+  .scroll-thin-dark { scrollbar-width: thin; scrollbar-color: rgba(168, 163, 227, 0.25) transparent; }
+}
+
+/* Recharts: sem contorno de foco feio no SVG */
+.recharts-wrapper *:focus { outline: none; box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ───────────── Impressão (relatórios) ───────────── */
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff !important; color: #0a0b1e !important; }
+  .no-print, [data-sonner-toaster] { display: none !important; }
+  .print-area { position: static !important; box-shadow: none !important; border: 0 !important; background: #fff !important; padding: 0 !important; margin: 0 !important; border-radius: 0 !important; }
+  .print-only { display: block !important; }
+  table { font-size: 11px; }
+}
+.print-only { display: none; }
+
+/* cmdk: títulos de grupo em mono */
+[cmdk-group-heading] {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(198, 201, 231, 0.6);
+  padding: 10px 12px 6px;
+}
+
+/* ===== Telas de acesso: card liquid glass ===== */
+.glass {
+  position: relative;
+  border-radius: 28px;
+  background: linear-gradient(135deg, rgba(234, 237, 254, 0.14), rgba(168, 163, 227, 0.05));
+  backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  border: 1px solid rgba(234, 237, 254, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(168, 163, 227, 0.18),
+    inset 0 0 40px rgba(168, 163, 227, 0.08),
+    0 24px 60px rgba(0, 0, 0, 0.55);
+}
+/* refração líquida (só Chromium; a classe é posta via JS depois de checar suporte) */
+.glass.glass-liquid {
+  backdrop-filter: url(#liquid) blur(22px) saturate(1.6);
+}
+/* aresta luminosa */
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(168, 163, 227, 0.05) 40%, rgba(168, 163, 227, 0.25));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+/* campos legíveis sobre o vidro */
+.glass input:not([type="checkbox"]):not([type="radio"]) {
+  background-color: rgba(18, 20, 58, 0.55);
+}
+.glass input:not([type="checkbox"]):not([type="radio"]):not([aria-invalid="true"]) {
+  border-color: rgba(168, 163, 227, 0.16);
+}
+.glass input:not([type="checkbox"]):not([type="radio"]):not([aria-invalid="true"]):hover {
+  border-color: rgba(168, 163, 227, 0.32);
+}
+.glass input:not([type="checkbox"]):not([type="radio"]):not([aria-invalid="true"]):focus {
+  border-color: #a8a3e3;
+  box-shadow:
+    0 0 0 1px #a8a3e3,
+    0 0 0 4px rgba(168, 163, 227, 0.25);
+}
