@@ -92,3 +92,34 @@ export async function novaPagina(browser: Browser) {
 export async function abrirMenuDaConta(page: Page) {
   await page.getByRole("button", { name: /menu da conta/i }).click();
 }
+
+// Chave de serviço do Supabase LOCAL (a padrão da CLI; no CI vem de `supabase status`). Nunca a de produção.
+const SERVICE_LOCAL =
+  process.env.E2E_SERVICE_ROLE_KEY ??
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU";
+const API_LOCAL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321";
+
+/** Cria um usuário da equipe do Evo (app_metadata.role = evo_admin), já confirmado. */
+export async function criarAdminEvo(email: string) {
+  const r = await fetch(`${API_LOCAL}/auth/v1/admin/users`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: SERVICE_LOCAL, Authorization: `Bearer ${SERVICE_LOCAL}` },
+    body: JSON.stringify({ email, password: SENHA, email_confirm: true, app_metadata: { role: "evo_admin" }, user_metadata: { name: "Equipe Evo" } }),
+  });
+  if (!r.ok) throw new Error(`Não criou o admin: ${r.status} ${await r.text()}`);
+}
+
+/** Código TOTP (RFC 6238, SHA-1, 6 dígitos, 30 s) a partir da chave base32 que o app autenticador leria. */
+export function codigoTotp(segredo: string, agora = Date.now()): string {
+  const alfabeto = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const ch of segredo.replace(/=+$/, "").toUpperCase()) bits += alfabeto.indexOf(ch).toString(2).padStart(5, "0");
+  const chave = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
+  const contador = Buffer.alloc(8);
+  contador.writeBigUInt64BE(BigInt(Math.floor(agora / 30_000)));
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const hmac = (require("node:crypto") as typeof import("node:crypto")).createHmac("sha1", chave).update(contador).digest();
+  const o = hmac[hmac.length - 1]! & 0xf;
+  const n = ((hmac[o]! & 0x7f) << 24) | (hmac[o + 1]! << 16) | (hmac[o + 2]! << 8) | hmac[o + 3]!;
+  return String(n % 1_000_000).padStart(6, "0");
+}

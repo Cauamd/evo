@@ -3,6 +3,42 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      admin_access_logs: {
+        Row: {
+          action: string;
+          admin_id: string | null;
+          company_id: string | null;
+          created_at: string;
+          detail: NonNullable<Json>;
+          id: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          admin_id?: string | null;
+          company_id?: string | null;
+          created_at?: string;
+          detail?: NonNullable<Json>;
+          id?: never;
+        };
+        Update: {
+          action?: string;
+          admin_id?: string | null;
+          company_id?: string | null;
+          created_at?: string;
+          detail?: NonNullable<Json>;
+          id?: never;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'admin_access_logs_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       categories: {
         Row: {
           active: boolean;
@@ -726,6 +762,45 @@ export type Database = {
         };
         Returns: number;
       };
+      admin_access_log: {
+        Args: { p_company?: string; p_limit?: number };
+        Returns: {
+          action: string;
+          admin_email: string;
+          company_id: string;
+          company_name: string;
+          created_at: string;
+          detail: Json;
+          id: number;
+        }[];
+      };
+      admin_company_detail: { Args: { p_company: string }; Returns: Json };
+      admin_list_companies: {
+        Args: { p_search?: string };
+        Returns: {
+          created_at: string;
+          customers: number;
+          document: string;
+          id: string;
+          last_sale_at: string;
+          members: number;
+          modules: string[];
+          name: string;
+          onboarded: boolean;
+          owner_email: string;
+          products: number;
+          sales: number;
+          segment: string;
+        }[];
+      };
+      admin_set_module: {
+        Args: { p_company: string; p_enabled: boolean; p_key: string };
+        Returns: undefined;
+      };
+      apply_company_module: {
+        Args: { p_company: string; p_enabled: boolean; p_key: string };
+        Returns: undefined;
+      };
       can: { Args: { p_company: string; p_perm: string }; Returns: boolean };
       can_write: { Args: { p_company: string }; Returns: boolean };
       cancel_sale: { Args: { p_reason: string; p_sale: string }; Returns: undefined };
@@ -757,7 +832,12 @@ export type Database = {
       finish_onboarding: { Args: { p_company: string }; Returns: string };
       has_role: { Args: { p_company: string; p_role: string }; Returns: boolean };
       import_rows: { Args: { p_company: string; p_kind: string; p_rows: Json }; Returns: Json };
+      is_evo_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_member: { Args: { p_company: string }; Returns: boolean };
+      log_admin_access: {
+        Args: { p_action: string; p_company: string; p_detail?: Json };
+        Returns: undefined;
+      };
       module_dependencies: { Args: { p_key: string }; Returns: string[] };
       module_enabled: { Args: { p_company: string; p_key: string }; Returns: boolean };
       my_pending_invites: {
@@ -779,6 +859,7 @@ export type Database = {
         }[];
       };
       product_has_history: { Args: { p_product: string }; Returns: boolean };
+      require_evo_admin: { Args: Record<PropertyKey, never>; Returns: undefined };
       sale_costs: {
         Args: { p_company: string; p_sales: string[] };
         Returns: {
