@@ -1,8 +1,5 @@
 "use client";
 
-import { useDB } from "@/lib/store/db";
-import { sumSalesProfit } from "@/lib/profit";
-import { ProfitLine } from "@/components/ui/Profit";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -24,14 +21,14 @@ import {
 } from "@dnd-kit/core";
 import { Clock, GripVertical, MapPin, Phone, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { customersApi, STAGES, stageLabel, useCustomers } from "@/lib/store/customers";
-import { useSales } from "@/lib/store/sales";
-import { daysBetween, money, maskPhone, onlyDigits, cn } from "@/lib/format";
-import type { Customer, FunnelStage } from "@/lib/types";
+import { mascararTelefone, type FunnelStage } from "@evo/core";
+import { useCustomerStats, useCustomers, useModules, useSetCustomerStage, type Customer } from "@evo/data";
+import { brl, cn, daysBetween } from "@/lib/format";
+import { STAGE_COLUMNS as STAGES, stageLabel } from "@/lib/stages";
 import { Button } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
-import { Field, Input } from "@/components/ui/Field";
-import { Card, EmptyState, PageHeader, PageSkeleton, SectionTag, useSimulatedLoading } from "@/components/ui/primitives";
+import { Card, EmptyState, PageHeader, PageSkeleton, SectionTag } from "@/components/ui/primitives";
+import { CustomerForm } from "@/components/features/customers/CustomerForm";
+import { LoadError, errorText } from "@/components/ui/LoadError";
 import { FilterChips, SearchInput, matches } from "@/components/ui/Table";
 import { confetti } from "@/components/ui/Confetti";
 
@@ -54,13 +51,16 @@ const columnJump: KeyboardCoordinateGetter = (event, { context: { droppableRects
 
 const stageName = (id: unknown) => STAGES.find((s) => s.id === id)?.label ?? "";
 
-function CardBody({ c, total, lifted }: { c: Customer; total: number; lifted?: boolean }) {
-  const sales = useDB((st) => st.sales);
-  const profit = useMemo(() => sumSalesProfit(sales.filter((x) => x.customerId === c.id)), [sales, c.id]);
+function CardBody({ c, total, lifted }: { c: Customer; total: number | null; lifted?: boolean }) {
   const days = daysBetween(c.stageSince, new Date());
-  const stale = c.stage === "conversando" && days >= 5;
+  const stale = c.stage === "talking" && days >= 5;
   return (
-    <div className={cn("rounded-[16px] border bg-white p-3.5 transition-[box-shadow,border-color]", lifted ? "rotate-[1.5deg] border-lav-deco shadow-[var(--shadow-soft-lg)]" : "border-[var(--line-light)] shadow-[var(--shadow-soft-sm)] hover:border-[var(--line-light-hover)]")}>
+    <div
+      className={cn(
+        "rounded-[16px] border bg-white p-3.5 transition-[box-shadow,border-color]",
+        lifted ? "rotate-[1.5deg] border-lav-deco shadow-[var(--shadow-soft-lg)]" : "border-[var(--line-light)] shadow-[var(--shadow-soft-sm)] hover:border-[var(--line-light-hover)]",
+      )}
+    >
       <div className="flex items-start justify-between gap-2">
         <Link href={`/clientes/${c.id}`} className="min-w-0 rounded-[6px] text-[15px] font-medium leading-5 text-ink hover:underline">
           {c.name}
@@ -70,20 +70,17 @@ function CardBody({ c, total, lifted }: { c: Customer; total: number; lifted?: b
       <div className="mt-2 space-y-1 text-[13px] text-ink-soft">
         {c.phone && (
           <p className="t-data flex items-center gap-1.5 text-[12px]">
-            <Phone className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden /> {c.phone}
+            <Phone className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden /> {mascararTelefone(c.phone)}
           </p>
         )}
-        {c.city && (
+        {c.address.city && (
           <p className="flex items-center gap-1.5">
-            <MapPin className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden /> {c.city}
+            <MapPin className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden /> {c.address.city}
           </p>
         )}
       </div>
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--line-light)] pt-2.5">
-        <span className="flex min-w-0 flex-col">
-          <span className="t-data text-[13px] text-ink">{money(total)}</span>
-          {total > 0 && <ProfitLine profit={profit.profit} percent={profit.percent} className="text-[11px]" />}
-        </span>
+        <span className="t-data text-[13px] text-ink">{total == null ? "" : brl(total)}</span>
         <span className={cn("t-caption inline-flex items-center gap-1", stale ? "text-aviso-ink" : "text-ink-soft")}>
           <Clock className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
           {days === 0 ? "hoje" : `${days} d`}
@@ -93,11 +90,28 @@ function CardBody({ c, total, lifted }: { c: Customer; total: number; lifted?: b
   );
 }
 
-function DraggableCard({ c, total, onMove }: { c: Customer; total: number; onMove: (c: Customer, to: FunnelStage) => void }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: c.id, data: { stage: c.stage } });
+function DraggableCard({ c, total, onMove }: { c: Customer; total: number | null; onMove: (c: Customer, to: FunnelStage) => void }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: c.id,
+    data: { stage: c.stage },
+  });
   return (
-    <motion.li layout layoutId={`card-${c.id}`} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: isDragging ? 0.35 : 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ type: "spring", stiffness: 420, damping: 34 }}>
-      <div ref={setNodeRef} {...listeners} {...attributes} aria-roledescription="cartão arrastável" aria-label={`${c.name}, etapa ${stageLabel(c.stage)}. Espaço para pegar, setas para mover.`} className="cursor-grab touch-manipulation rounded-[16px] active:cursor-grabbing">
+    <motion.li
+      layout
+      layoutId={`card-${c.id}`}
+      initial={{ opacity: 0, scale: 0.96 }}
+      animate={{ opacity: isDragging ? 0.35 : 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.96 }}
+      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+    >
+      <div
+        ref={setNodeRef}
+        {...listeners}
+        {...attributes}
+        aria-roledescription="cartão arrastável"
+        aria-label={`${c.name}, etapa ${stageLabel(c.stage)}. Espaço para pegar, setas para mover.`}
+        className="cursor-grab touch-manipulation rounded-[16px] active:cursor-grabbing"
+      >
         <CardBody c={c} total={total} />
       </div>
       <label className="mt-1.5 flex items-center justify-end gap-1.5 text-[12px] text-ink-soft">
@@ -119,7 +133,7 @@ function DraggableCard({ c, total, onMove }: { c: Customer; total: number; onMov
   );
 }
 
-function Column({ stage, items, totals, onMove }: { stage: (typeof STAGES)[number]; items: Customer[]; totals: Map<string, number>; onMove: (c: Customer, to: FunnelStage) => void }) {
+function Column({ stage, items, totals, onMove }: { stage: (typeof STAGES)[number]; items: Customer[]; totals: Map<string, number> | null; onMove: (c: Customer, to: FunnelStage) => void }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage.id });
   return (
     <section aria-label={`Coluna ${stage.label}`} className="flex min-w-[280px] flex-1 flex-col">
@@ -135,71 +149,17 @@ function Column({ stage, items, totals, onMove }: { stage: (typeof STAGES)[numbe
           </motion.span>
         </div>
       </div>
-      <div
-        ref={setNodeRef}
-        className={cn(
-          "flex-1 rounded-b-card border border-t-0 p-3 transition-colors duration-150",
-          isOver ? "border-lav-deco bg-lav-deco/[0.14]" : "border-[var(--line-light)] bg-white/50",
-        )}
-      >
+      <div ref={setNodeRef} className={cn("flex-1 rounded-b-card border border-t-0 p-3 transition-colors duration-150", isOver ? "border-lav-deco bg-lav-deco/[0.14]" : "border-[var(--line-light)] bg-white/50")}>
         <ul className="min-h-[200px] space-y-3">
           <AnimatePresence initial={false}>
             {items.map((c) => (
-              <DraggableCard key={c.id} c={c} total={totals.get(c.id) ?? 0} onMove={onMove} />
+              <DraggableCard key={c.id} c={c} total={totals ? (totals.get(c.id) ?? 0) : null} onMove={onMove} />
             ))}
           </AnimatePresence>
-          {items.length === 0 && (
-            <li className="flex h-[160px] items-center justify-center rounded-[16px] border border-dashed border-indigo/20 px-4 text-center text-[13px] text-ink-soft">Arraste um cliente para cá</li>
-          )}
+          {items.length === 0 && <li className="flex h-[160px] items-center justify-center rounded-[16px] border border-dashed border-indigo/20 px-4 text-center text-[13px] text-ink-soft">Arraste um cliente para cá</li>}
         </ul>
       </div>
     </section>
-  );
-}
-
-function QuickCustomer({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [err, setErr] = useState<{ name?: string; phone?: string }>({});
-  const close = () => (setName(""), setPhone(""), setErr({}), onClose());
-  const save = (e: React.FormEvent) => {
-    e.preventDefault();
-    const er: typeof err = {};
-    if (name.trim().length < 2) er.name = "Digite o nome do cliente";
-    if (phone && onlyDigits(phone).length < 10) er.phone = "Telefone com DDD, ex.: (14) 99112-1573";
-    setErr(er);
-    if (Object.keys(er).length) return;
-    const c = customersApi.create({ name: name.trim(), phone, email: "", cpf: "", cnpj: "", cep: "", street: "", number: "", district: "", city: "", stage: "conversando" });
-    toast.success("Cliente cadastrado", { description: `${c.name} entrou em Conversando.` });
-    close();
-  };
-  return (
-    <Modal
-      open={open}
-      onClose={close}
-      size="sm"
-      title="Novo cliente"
-      description="Só nome e telefone. O resto você completa depois."
-      footer={
-        <>
-          <Button variant="secondary" onClick={close}>
-            Cancelar
-          </Button>
-          <Button variant="primary" type="submit" form="quick-customer">
-            Cadastrar cliente
-          </Button>
-        </>
-      }
-    >
-      <form id="quick-customer" onSubmit={save} className="space-y-4" noValidate>
-        <Field label="Nome" htmlFor="q-name" error={err.name}>
-          <Input id="q-name" data-autofocus value={name} onChange={(e) => setName(e.target.value)} invalid={!!err.name} />
-        </Field>
-        <Field label="Telefone" htmlFor="q-phone" error={err.phone} optional>
-          <Input id="q-phone" type="tel" className="t-data" placeholder="(14) 99112-1573" value={phone} onChange={(e) => setPhone(maskPhone(e.target.value))} invalid={!!err.phone} />
-        </Field>
-      </form>
-    </Modal>
   );
 }
 
@@ -211,10 +171,12 @@ const announcements: Announcements = {
 };
 
 export default function FunnelPage() {
-  const loading = useSimulatedLoading();
   const router = useRouter();
-  const customers = useCustomers();
-  const sales = useSales();
+  const { data: all = [], isLoading, isError, refetch } = useCustomers();
+  const { has } = useModules();
+  const history = has("customer_history") && has("sales");
+  const stats = useCustomerStats();
+  const setStage = useSetCustomerStage();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<"todos" | "parados" | "compraram">("todos");
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -226,33 +188,52 @@ export default function FunnelPage() {
     useSensor(KeyboardSensor, { coordinateGetter: columnJump }),
   );
 
+  const customers = useMemo(() => all.filter((c) => c.active), [all]);
   const totals = useMemo(() => {
+    if (!history || !stats.data) return null;
     const m = new Map<string, number>();
-    for (const s of sales) m.set(s.customerId, (m.get(s.customerId) ?? 0) + s.total);
+    for (const [id, st] of stats.data) m.set(id, st.totalCents);
     return m;
-  }, [sales]);
+  }, [history, stats.data]);
 
   const visible = useMemo(
     () =>
       customers
-        .filter((c) => matches(q, c.name, c.phone, c.city))
-        .filter((c) => (filter === "parados" ? daysBetween(c.stageSince, new Date()) >= 5 && c.stage !== "finalizado" : filter === "compraram" ? (totals.get(c.id) ?? 0) > 0 : true))
+        .filter((c) => matches(q, c.name, c.phone ?? "", mascararTelefone(c.phone ?? ""), c.address.city ?? ""))
+        .filter((c) => (filter === "parados" ? daysBetween(c.stageSince, new Date()) >= 5 && c.stage !== "done" : filter === "compraram" ? (totals?.get(c.id) ?? 0) > 0 : true))
         .sort((a, b) => b.stageSince.localeCompare(a.stageSince)),
     [customers, q, filter, totals],
   );
 
-  const move = (c: Customer, to: FunnelStage, point?: { x: number; y: number }) => {
+  const persist = async (id: string, to: FunnelStage) => {
+    try {
+      await setStage.mutateAsync({ id, stage: to });
+      return true;
+    } catch (e) {
+      toast.error(errorText(e));
+      return false;
+    }
+  };
+
+  const move = async (c: Customer, to: FunnelStage, point?: { x: number; y: number }) => {
     if (c.stage === to) return;
     const from = c.stage;
-    customersApi.moveStage(c.id, to);
-    if (to === "finalizado") {
+    if (!(await persist(c.id, to))) return;
+    if (to === "done") {
       confetti(point?.x, point?.y);
       toast.success("Cliente finalizado. Que tal registrar a venda?", {
         description: `${c.name} · para voltar, use “Mover para”.`,
-        action: { label: "Registrar venda", onClick: () => router.push(`/vendas?nova=1&cliente=${c.id}`) },
+        action: has("sales")
+          ? {
+              label: "Registrar venda",
+              onClick: () => router.push(`/vendas?nova=1&cliente=${c.id}`),
+            }
+          : undefined,
       });
     } else {
-      toast(`${c.name} foi para ${stageLabel(to)}`, { action: { label: "Desfazer", onClick: () => customersApi.moveStage(c.id, from) } });
+      toast(`${c.name} foi para ${stageLabel(to)}`, {
+        action: { label: "Desfazer", onClick: () => void persist(c.id, from) },
+      });
     }
   };
 
@@ -262,10 +243,11 @@ export default function FunnelPage() {
     const c = customers.find((x) => x.id === e.active.id);
     if (!c || !e.over) return;
     const rect = e.active.rect.current.translated;
-    move(c, e.over.id as FunnelStage, rect ? { x: rect.left + rect.width / 2, y: rect.top + 20 } : undefined);
+    void move(c, e.over.id as FunnelStage, rect ? { x: rect.left + rect.width / 2, y: rect.top + 20 } : undefined);
   };
 
-  if (loading) return <PageSkeleton variant="grid" />;
+  if (isLoading) return <PageSkeleton variant="grid" />;
+  if (isError) return <LoadError message="Não deu para carregar o funil." onRetry={() => void refetch()} />;
   const active = customers.find((c) => c.id === activeId);
 
   return (
@@ -287,36 +269,52 @@ export default function FunnelPage() {
           label="Filtrar cartões"
           value={filter}
           onChange={setFilter}
-          items={[
-            { value: "todos", label: "Todos" },
-            { value: "parados", label: "Parados há 5+ dias" },
-            { value: "compraram", label: "Já compraram" },
-          ]}
+          items={[{ value: "todos", label: "Todos" }, { value: "parados", label: "Parados há 5+ dias" }, ...(totals ? [{ value: "compraram" as const, label: "Já compraram" }] : [])]}
         />
       </Card>
 
       {customers.length === 0 ? (
         <Card>
-          <EmptyState illustration="people" title="Seu funil está vazio" description="Cadastre um cliente e acompanhe a conversa até a venda." action={<Button variant="secondary" onClick={() => setQuick(true)}>Cadastrar cliente</Button>} />
+          <EmptyState
+            illustration="people"
+            title="Seu funil está vazio"
+            description="Cadastre um cliente e acompanhe a conversa até a venda."
+            action={
+              <Button variant="secondary" onClick={() => setQuick(true)}>
+                Cadastrar cliente
+              </Button>
+            }
+          />
         </Card>
       ) : (
-        <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)} accessibility={{ announcements, screenReaderInstructions: { draggable: "Para pegar um cartão, aperte espaço ou Enter. Use as setas para mudar de coluna e espaço para soltar. Esc cancela." } }}>
+        <DndContext
+          sensors={sensors}
+          onDragStart={onDragStart}
+          onDragEnd={onDragEnd}
+          onDragCancel={() => setActiveId(null)}
+          accessibility={{
+            announcements,
+            screenReaderInstructions: {
+              draggable: "Para pegar um cartão, aperte espaço ou Enter. Use as setas para mudar de coluna e espaço para soltar. Esc cancela.",
+            },
+          }}
+        >
           <div className="scroll-thin -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
             {STAGES.map((s) => (
-              <Column key={s.id} stage={s} items={visible.filter((c) => c.stage === s.id)} totals={totals} onMove={(c, to) => move(c, to)} />
+              <Column key={s.id} stage={s} items={visible.filter((c) => c.stage === s.id)} totals={totals} onMove={(c, to) => void move(c, to)} />
             ))}
           </div>
           <DragOverlay dropAnimation={{ duration: 220, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }}>
             {active ? (
               <div className="scale-[1.03]">
-                <CardBody c={active} total={totals.get(active.id) ?? 0} lifted />
+                <CardBody c={active} total={totals ? (totals.get(active.id) ?? 0) : null} lifted />
               </div>
             ) : null}
           </DragOverlay>
         </DndContext>
       )}
 
-      <QuickCustomer open={quick} onClose={() => setQuick(false)} />
+      <CustomerForm open={quick} onClose={() => setQuick(false)} quick />
     </div>
   );
 }

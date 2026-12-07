@@ -5,7 +5,7 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const brlFmt = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const brlCompact = new Intl.NumberFormat("pt-BR", {
   style: "currency",
   currency: "BRL",
@@ -15,7 +15,7 @@ const brlCompact = new Intl.NumberFormat("pt-BR", {
 const intFmt = new Intl.NumberFormat("pt-BR");
 
 /** R$ 1.234,56 (com espaço normal, não o NBSP do Intl, para CSV e leitura) */
-export const money = (v: number) => brl.format(v).replace(/ /g, " ");
+export const money = (v: number) => brlFmt.format(v).replace(/ /g, " ");
 export const moneyCompact = (v: number) => brlCompact.format(v).replace(/ /g, " ");
 export const int = (v: number) => intFmt.format(v);
 export const pct = (v: number, digits = 1) =>
@@ -143,3 +143,8 @@ export function downloadCSV(filename: string, header: string[], rows: (string | 
 export function maskDocument(v: string) {
   return onlyDigits(v).length <= 11 ? maskCPF(v) : maskCNPJ(v);
 }
+
+/** Centavos -> "R$ 1.234,56" (banco guarda dinheiro em centavos). */
+export const brl = (cents: number) => money(cents / 100);
+/** Reais (campo de valor) -> centavos inteiros. */
+export const toCents = (reais: number) => Math.round((Number.isFinite(reais) ? reais : 0) * 100);
