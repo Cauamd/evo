@@ -1,14 +1,18 @@
-import { useAuth, useCompany } from '@evo/data';
-import { Link } from 'expo-router';
+import { activeModules } from '@evo/core';
+import { useAuth, useCompany, useModules } from '@evo/data';
+import { Link, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Botao, LinkTexto, Pilula, Secao } from '@/ui/primitives';
+import { Aviso, Botao, LinkTexto, Pilula, Secao } from '@/ui/primitives';
 
 // Tela provisória da Fase 0: o menu por módulos chega na T7.
 export default function Inicio() {
   const { user, signOut } = useAuth();
   const { companies, active, setActive } = useCompany();
+  const router = useRouter();
+  const { modules, loading, error, refetch } = useModules();
+  const menu = activeModules(modules);
   const nome = typeof user?.user_metadata?.name === 'string' ? user.user_metadata.name : (user?.email ?? '');
 
   return (
@@ -24,6 +28,24 @@ export default function Inicio() {
           </Text>
         </View>
 
+        <Secao titulo="Menu">
+          {loading ? <Text className="text-[15px] text-lav-suave">Carregando módulos…</Text> : null}
+          {error ? (
+            <>
+              <Aviso tom="erro" texto="Não deu para carregar os módulos agora." />
+              <LinkTexto texto="Tentar de novo" onPress={refetch} />
+            </>
+          ) : null}
+          {!loading && !error && menu.length === 0 ? (
+            <Text className="text-[15px] text-lav-suave">
+              Nenhum módulo ligado. {active?.role === 'owner' ? 'Ligue em Módulos.' : 'Peça ao dono da empresa.'}
+            </Text>
+          ) : null}
+          {menu.map((m) => (
+            <Botao key={m.key} titulo={m.label} variante="secundario" onPress={() => router.push(`/modulo/${m.key}`)} />
+          ))}
+        </Secao>
+
         <Secao titulo="Suas empresas">
           <View className="flex-row flex-wrap gap-2">
             {companies.map((c) => (
@@ -36,9 +58,14 @@ export default function Inicio() {
         </Secao>
 
         {active?.role === 'owner' ? (
-          <Link href="/equipe" asChild>
-            <Botao titulo="Equipe e convites" variante="secundario" onPress={() => {}} />
-          </Link>
+          <>
+            <Link href="/modulos" asChild>
+              <Botao titulo="Módulos" variante="secundario" onPress={() => {}} />
+            </Link>
+            <Link href="/equipe" asChild>
+              <Botao titulo="Equipe e convites" variante="secundario" onPress={() => {}} />
+            </Link>
+          </>
         ) : null}
 
         <Botao titulo="Sair" variante="secundario" onPress={() => void signOut()} />

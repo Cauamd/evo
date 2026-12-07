@@ -10,26 +10,26 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import type { ModuleId } from "./types";
+import type { ModuleKey } from "@evo/core";
 
 export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
-  module: ModuleId;
+  module: ModuleKey;
   tour?: string;
 }
 
 export const NAV: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, module: "dashboard" },
-  { href: "/funil", label: "Funil de clientes", icon: KanbanSquare, module: "funil", tour: "nav-funil" },
-  { href: "/vendas", label: "Vendas", icon: ShoppingBag, module: "vendas", tour: "nav-vendas" },
-  { href: "/relatorio-vendas", label: "Relatório de Vendas", icon: FileBarChart, module: "relatorio-vendas" },
-  { href: "/clientes", label: "Clientes", icon: Users, module: "clientes" },
-  { href: "/produtos", label: "Produtos", icon: Package, module: "produtos" },
-  { href: "/fornecedores", label: "Fornecedores", icon: Truck, module: "fornecedores" },
-  { href: "/compras", label: "Compras", icon: Receipt, module: "compras" },
-  { href: "/relatorio-compras", label: "Relatório de Compras", icon: FileSpreadsheet, module: "relatorio-compras" },
+  { href: "/funil", label: "Funil de clientes", icon: KanbanSquare, module: "funnel", tour: "nav-funil" },
+  { href: "/vendas", label: "Vendas", icon: ShoppingBag, module: "sales", tour: "nav-vendas" },
+  { href: "/relatorio-vendas", label: "Relatório de Vendas", icon: FileBarChart, module: "reports" },
+  { href: "/clientes", label: "Clientes", icon: Users, module: "customers" },
+  { href: "/produtos", label: "Produtos", icon: Package, module: "products" },
+  { href: "/fornecedores", label: "Fornecedores", icon: Truck, module: "purchases" },
+  { href: "/compras", label: "Compras", icon: Receipt, module: "purchases" },
+  { href: "/relatorio-compras", label: "Relatório de Compras", icon: FileSpreadsheet, module: "reports" },
 ];
 
 export const PAGE_TITLES: Record<string, string> = {
@@ -46,4 +46,10 @@ export const PAGE_TITLES: Record<string, string> = {
   "/configuracoes": "Configurações",
 };
 
+/** Rotas que pertencem a um módulo, mas não são itens do menu. */
 export const moduleForPath = (path: string) => NAV.find((n) => path === n.href || path.startsWith(n.href + "/"))?.module;
+
+/** Primeira tela de quem entra: o primeiro item do menu entre os módulos ligados. */
+export function homeHref(activeModules: readonly string[]): string {
+  return NAV.find((n) => activeModules.includes(n.module))?.href ?? "/configuracoes";
+}

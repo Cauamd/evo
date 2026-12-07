@@ -3,15 +3,14 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Lock, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { NAV } from "@/lib/nav";
 import { useUI } from "@/lib/store/ui";
 import { useAuth } from "@/lib/store/auth";
-import { modulesForPlan } from "@/lib/plans";
 import { cn } from "@/lib/format";
 import { Cube, LogoHorizontal } from "@/components/brand/Logo";
+import { useCompany, useModules } from "@evo/data";
 import { UpgradeCard } from "./UpgradeCard";
-import { useLockModal } from "./LockedModuleModal";
 
 function Tip({ show, label }: { show: boolean; label: string }) {
   if (!show) return null;
@@ -28,17 +27,17 @@ function Tip({ show, label }: { show: boolean; label: string }) {
 export function SidebarContent({ collapsed, onNavigate, mobile }: { collapsed: boolean; onNavigate?: () => void; mobile?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
-  const plan = useUI((s) => s.plan);
   const toggle = useUI((s) => s.toggleSidebar);
   const logout = useAuth((s) => s.logout);
-  const openLock = useLockModal((s) => s.open);
-  const allowed = modulesForPlan(plan);
+  const { active: company } = useCompany();
+  const { modules, loading, error, refetch } = useModules();
+  const items = NAV.filter((n) => modules.includes(n.module));
   const pillId = mobile ? "nav-pill-mobile" : "nav-pill";
 
   return (
     <div className="flex h-full flex-col">
       <div className={cn("flex h-[72px] shrink-0 items-center", collapsed ? "justify-center px-0" : "justify-between pl-6 pr-3")}>
-        <Link href="/dashboard" onClick={onNavigate} aria-label="Evo, ir para o Dashboard" className="rounded-ctl p-1">
+        <Link href="/" onClick={onNavigate} aria-label="Evo, ir para o início" className="rounded-ctl p-1">
           {collapsed ? <Cube size={32} priority /> : <LogoHorizontal height={30} />}
         </Link>
         {!collapsed && !mobile && (
@@ -67,10 +66,34 @@ export function SidebarContent({ collapsed, onNavigate, mobile }: { collapsed: b
       )}
 
       <nav aria-label="Menu principal" className={cn("scroll-thin-dark flex-1 py-2", collapsed ? "overflow-visible px-3" : "overflow-y-auto px-4")}>
+        {loading ? (
+          <div role="status" aria-label="Carregando menu" className="space-y-2">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-11 animate-pulse rounded-ctl bg-surface-1" />
+            ))}
+          </div>
+        ) : error ? (
+          <div role="alert" className={cn("rounded-ctl border border-erro/30 bg-erro/10 p-3 text-[13px] text-lav-clara", collapsed && "hidden")}>
+            Não deu para carregar o menu.{" "}
+            <button onClick={refetch} className="underline underline-offset-4">
+              Tentar de novo
+            </button>
+          </div>
+        ) : items.length === 0 ? (
+          <p className={cn("px-3 py-2 text-[13px] leading-5 text-lav-suave/80", collapsed && "hidden")}>
+            Nenhum módulo ligado.{" "}
+            {company?.role === "owner" ? (
+              <Link href="/configuracoes" onClick={onNavigate} className="text-lav-clara underline underline-offset-4">
+                Ligar módulos
+              </Link>
+            ) : (
+              "Peça ao dono da empresa."
+            )}
+          </p>
+        ) : null}
         <ul className="space-y-1">
-          {NAV.map((item) => {
+          {items.map((item) => {
             const active = pathname === item.href || pathname.startsWith(item.href + "/");
-            const locked = !allowed.includes(item.module);
             const Icon = item.icon;
             return (
               <li key={item.href} className="group relative">
@@ -79,11 +102,6 @@ export function SidebarContent({ collapsed, onNavigate, mobile }: { collapsed: b
                   data-tour={item.tour}
                   aria-current={active ? "page" : undefined}
                   onClick={(e) => {
-                    if (locked) {
-                      e.preventDefault();
-                      openLock(item.module);
-                      return;
-                    }
                     onNavigate?.();
                     if (active) e.preventDefault();
                     else router.prefetch(item.href);
@@ -109,15 +127,8 @@ export function SidebarContent({ collapsed, onNavigate, mobile }: { collapsed: b
                     <Icon className={cn("h-5 w-5", active && "text-lav-clara")} strokeWidth={1.75} aria-hidden />
                   </motion.span>
                   {!collapsed && <span className="relative flex-1 truncate">{item.label}</span>}
-                  {locked && (
-                    <Lock
-                      className={cn("relative h-3.5 w-3.5 text-lav-suave/70", collapsed && "absolute right-1.5 top-1.5 h-3 w-3")}
-                      strokeWidth={1.75}
-                      aria-label="Fora do seu plano"
-                    />
-                  )}
                 </Link>
-                <Tip show={collapsed} label={locked ? `${item.label} · plano Pro` : item.label} />
+                <Tip show={collapsed} label={item.label} />
               </li>
             );
           })}

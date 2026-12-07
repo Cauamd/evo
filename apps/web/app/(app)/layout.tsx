@@ -6,7 +6,7 @@ import { Sidebar, SidebarContent } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
 import { CommandMenu } from "@/components/layout/CommandMenu";
 import { RouteProgress } from "@/components/layout/RouteProgress";
-import { LockedModuleModal, LockedScreen } from "@/components/layout/LockedModuleModal";
+import { ModuleGate } from "@/components/layout/ModuleGate";
 import { Tour } from "@/components/features/onboarding/Tour";
 import { Drawer } from "@/components/ui/Modal";
 import { ToneProvider } from "@/components/ui/tone";
@@ -15,7 +15,6 @@ import { useCompany } from "@evo/data";
 import { sessionIsValid, useAuth } from "@/lib/store/auth";
 import { useUI } from "@/lib/store/ui";
 import { moduleForPath, PAGE_TITLES } from "@/lib/nav";
-import { modulesForPlan } from "@/lib/plans";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -23,7 +22,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const session = useAuth((s) => s.session);
   const ready = useAuth((s) => s.ready);
   const { loading: loadingCompany, companies } = useCompany();
-  const plan = useUI((s) => s.plan);
   const toggleSidebar = useUI((s) => s.toggleSidebar);
   const [mounted, setMounted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -71,7 +69,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   const mod = moduleForPath(pathname);
-  const locked = mod && !modulesForPlan(plan).includes(mod);
 
   return (
     <div className="flex min-h-dvh bg-base">
@@ -87,7 +84,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             id="conteudo"
             className="print-area relative min-w-0 flex-1 rounded-t-panel bg-lav-clara px-4 pb-24 pt-6 text-ink shadow-[var(--shadow-lg)] sm:px-6 sm:pt-8 lg:rounded-panel lg:px-8 lg:pb-10 xl:px-10"
           >
-            {locked ? <LockedScreen module={mod} /> : children}
+            {mod ? <ModuleGate module={mod} /> : children}
           </main>
         </ToneProvider>
       </div>
@@ -97,7 +94,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </Drawer>
 
       <CommandMenu />
-      <LockedModuleModal />
       <Tour />
     </div>
   );

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { abrirMenuDaConta, contaComEmpresa, entrar, limparSessao, linkDoEmail, novaPagina, SENHA, unique } from "./helpers";
+import { abrirMenuDaConta, contaComEmpresa, entrar, limparSessao, linkDoEmail, novaPagina, SENHA, unique, APP_URL } from "./helpers";
 
 test("duas empresas não enxergam uma à outra", async ({ browser }) => {
   const ana = await novaPagina(browser);
@@ -44,7 +44,7 @@ test("dono convida um funcionário novo por e-mail: ele define a senha, aceita e
   await expect(staff).toHaveURL(/\/empresa/, { timeout: 20_000 });
   await expect(staff.getByText("Loja do Dono")).toBeVisible();
   await staff.getByRole("button", { name: /^entrar$/i }).click();
-  await expect(staff).toHaveURL(/\/dashboard/, { timeout: 20_000 });
+  await expect(staff).toHaveURL(APP_URL, { timeout: 20_000 });
 
   // funcionário não vê a equipe
   await staff.goto("/configuracoes");
@@ -69,11 +69,11 @@ test("convite para quem já tem conta aparece ao entrar e a pessoa passa a ter d
 
   await limparSessao(outro);
   await entrar(outro, outroEmail);
-  await expect(outro).toHaveURL(/\/dashboard/, { timeout: 20_000 });
+  await expect(outro).toHaveURL(APP_URL, { timeout: 20_000 });
   await outro.goto("/empresa");
   await expect(outro.getByText("Loja do Dono")).toBeVisible({ timeout: 20_000 });
   await outro.getByRole("button", { name: /^entrar$/i }).click();
-  await expect(outro).toHaveURL(/\/dashboard/, { timeout: 20_000 });
+  await expect(outro).toHaveURL(APP_URL, { timeout: 20_000 });
 
   await abrirMenuDaConta(outro);
   const lista = outro.getByRole("list", { name: /trocar de empresa/i });

@@ -20,7 +20,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   // /nova-senha precisa abrir logado: o link do e-mail entra com uma sessão de recuperação.
   useEffect(() => {
     if (!ready || pathname === "/nova-senha" || pathname === "/empresa") return;
-    if (sessionIsValid(useAuth.getState().session)) router.replace("/dashboard");
+    if (sessionIsValid(useAuth.getState().session)) router.replace("/");
   }, [router, ready, pathname]);
 
   return (

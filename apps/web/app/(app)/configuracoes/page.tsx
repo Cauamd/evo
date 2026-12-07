@@ -2,23 +2,18 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { Compass, Database, ListChecks, LogOut, RotateCcw, Sparkle, Trash2, User } from "lucide-react";
+import { Compass, Database, ListChecks, LogOut, RotateCcw, Trash2, User } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/store/auth";
 import { useUI } from "@/lib/store/ui";
 import { db } from "@/lib/store/db";
-import { PLAN_LABEL, modulesForPlan } from "@/lib/plans";
-import { maskPhone, onlyDigits, cn } from "@/lib/format";
-import type { PlanId } from "@/lib/types";
-import { NAV } from "@/lib/nav";
+import { maskPhone, onlyDigits } from "@/lib/format";
+import { ModulesCard } from "@/components/features/team/ModulesCard";
 import { TeamCard } from "@/components/features/team/TeamCard";
 import { ListsManager } from "@/components/features/settings/ListsManager";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { Card, CardHeader, ConfirmDialog, PageHeader, SectionTag, Stagger, StaggerItem } from "@/components/ui/primitives";
-
-const PLAN_IDS: PlanId[] = ["teste", "essencial", "pro", "completo"];
 
 function Profile() {
   const session = useAuth((s) => s.session)!;
@@ -67,40 +62,6 @@ function Profile() {
   );
 }
 
-function PlanSwitcher() {
-  const plan = useUI((s) => s.plan);
-  const setPlan = useUI((s) => s.setPlan);
-  const allowed = modulesForPlan(plan);
-  return (
-    <Card className="p-5 sm:p-6">
-      <CardHeader icon={<Sparkle className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Plano (demonstração)" subtitle="Só no front: troque para ver os módulos liberando e travando na barra lateral." />
-      <div role="radiogroup" aria-label="Plano de demonstração" className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {PLAN_IDS.map((p) => (
-          <button
-            key={p}
-            role="radio"
-            aria-checked={plan === p}
-            onClick={() => {
-              setPlan(p);
-              toast(`Plano trocado para ${PLAN_LABEL[p]}`);
-            }}
-            className={cn(
-              "relative h-11 rounded-ctl border text-[14px] font-medium transition-colors",
-              plan === p ? "border-ink text-lav-clara" : "border-[var(--line-light)] bg-white text-ink hover:border-[var(--line-light-hover)]",
-            )}
-          >
-            {plan === p && <motion.span layoutId="plan-switch" className="absolute inset-0 rounded-[9px] bg-ink" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
-            <span className="relative">{PLAN_LABEL[p]}</span>
-          </button>
-        ))}
-      </div>
-      <p className="t-caption mt-4 text-ink-soft">
-        Liberados agora: <span className="text-ink">{NAV.filter((n) => allowed.includes(n.module)).map((n) => n.label).join(", ")}</span>.
-      </p>
-    </Card>
-  );
-}
-
 export default function SettingsPage() {
   const router = useRouter();
   const set = useUI((s) => s.set);
@@ -117,7 +78,6 @@ export default function SettingsPage() {
           <Profile />
         </StaggerItem>
         <StaggerItem className="space-y-5">
-          <PlanSwitcher />
           <Card className="p-5 sm:p-6">
             <CardHeader icon={<Compass className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Ajuda" subtitle="Reveja o passo a passo quando quiser." />
             <div className="mt-5 flex flex-wrap gap-2">
@@ -157,6 +117,9 @@ export default function SettingsPage() {
               <dd className="text-ink-soft">Fechar janelas</dd>
             </dl>
           </Card>
+        </StaggerItem>
+        <StaggerItem className="xl:col-span-2">
+          <ModulesCard />
         </StaggerItem>
         <StaggerItem className="xl:col-span-2">
           <TeamCard />
