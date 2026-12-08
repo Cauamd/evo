@@ -40,7 +40,7 @@ test("compras: fornecedor, o que repor, compra recebida com custo médio e cance
   const compra = page.getByRole("dialog", { name: "Registrar compra" });
   await compra.locator("#pf-supplier").click();
   await page.getByRole("listbox").getByRole("option", { name: /Atacado Central/ }).click();
-  await compra.getByLabel("Produto do estoque para o item 1").selectOption({ label: "Caneca azul · tem 2 un" });
+  await compra.getByLabel("Produto do estoque para o item 1").selectOption({ label: "Caneca azul · tem 2 un." });
   await compra.getByLabel("Quantidade do item 1").fill("8");
   await compra.getByLabel("Valor unitário do item 1").fill("16");
   await compra.getByText("Já recebi a mercadoria").click();
