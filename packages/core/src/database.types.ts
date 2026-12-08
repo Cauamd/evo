@@ -368,12 +368,14 @@ export type Database = {
           kind: string;
           min_stock: number;
           name: string;
+          parent_id: string | null;
           photo_url: string | null;
           price_cents: number;
           sku: string | null;
           track_stock: boolean;
           unit: string;
           updated_at: string;
+          variant: Json | null;
         };
         ComputedFields: never;
         Insert: {
@@ -388,12 +390,14 @@ export type Database = {
           kind?: string;
           min_stock?: number;
           name: string;
+          parent_id?: string | null;
           photo_url?: string | null;
           price_cents?: number;
           sku?: string | null;
           track_stock?: boolean;
           unit?: string;
           updated_at?: string;
+          variant?: Json | null;
         };
         Update: {
           active?: boolean;
@@ -407,12 +411,14 @@ export type Database = {
           kind?: string;
           min_stock?: number;
           name?: string;
+          parent_id?: string | null;
           photo_url?: string | null;
           price_cents?: number;
           sku?: string | null;
           track_stock?: boolean;
           unit?: string;
           updated_at?: string;
+          variant?: Json | null;
         };
         Relationships: [
           {
@@ -427,6 +433,13 @@ export type Database = {
             columns: ['company_id'];
             isOneToOne: false;
             referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'products_parent_id_fkey';
+            columns: ['parent_id'];
+            isOneToOne: false;
+            referencedRelation: 'products';
             referencedColumns: ['id'];
           },
         ];
@@ -629,6 +642,62 @@ export type Database = {
             columns: ['sale_payment_id'];
             isOneToOne: false;
             referencedRelation: 'sale_payments';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      recipe_items: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          product_id: string;
+          quantity: number;
+          supply_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          product_id: string;
+          quantity: number;
+          supply_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          product_id?: string;
+          quantity?: number;
+          supply_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'recipe_items_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'recipe_items_product_id_fkey';
+            columns: ['product_id'];
+            isOneToOne: false;
+            referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'recipe_items_supply_id_fkey';
+            columns: ['supply_id'];
+            isOneToOne: false;
+            referencedRelation: 'products';
             referencedColumns: ['id'];
           },
         ];
@@ -1151,6 +1220,7 @@ export type Database = {
         Args: { p_purchase: string; p_update_cost?: boolean };
         Returns: undefined;
       };
+      recipe_cost: { Args: { p_product: string }; Returns: number };
       require_evo_admin: { Args: Record<PropertyKey, never>; Returns: undefined };
       restock_list: {
         Args: { p_company: string };
@@ -1180,6 +1250,7 @@ export type Database = {
       set_company_settings: { Args: { p_company: string; p_settings: Json }; Returns: Json };
       set_initial_stock: { Args: { p_product: string; p_quantity: number }; Returns: number };
       set_purchase_paid: { Args: { p_paid: boolean; p_purchase: string }; Returns: undefined };
+      set_recipe: { Args: { p_items: Json; p_product: string }; Returns: undefined };
       stock_policy: { Args: { p_company: string }; Returns: string };
       storage_company: { Args: { p_name: string }; Returns: string };
     };

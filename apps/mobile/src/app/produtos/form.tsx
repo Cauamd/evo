@@ -1,5 +1,5 @@
 import { UNITS, kindLabel, productSchema, profitOf, unitAllowsFraction, formatBRL, type ProductKind, type ProductValues } from '@evo/core';
-import { usePermissions, useProducts, useSaveProduct, useSetProductActive } from '@evo/data';
+import { usePermissions, useProducts, useRecipes, useSaveProduct, useSetProductActive } from '@evo/data';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -21,10 +21,12 @@ export default function FormProduto() {
   const { data: produtos, isLoading } = useProducts();
   const { can } = usePermissions();
   const verCusto = can('see_costs');
+  const { data: fichas } = useRecipes();
   const salvar = useSaveProduct();
   const ativar = useSetProductActive();
   const [erro, setErro] = useState<string | null>(null);
   const p = id ? produtos?.find((x) => x.id === id) : undefined;
+  const temFicha = !!p && !!fichas?.get(p.id)?.length;
   const kind: ProductKind = p?.kind ?? (tipo === 'supply' || tipo === 'service' ? tipo : 'product');
 
   const {
@@ -68,7 +70,7 @@ export default function FormProduto() {
   const enviar = async (v: ProductValues) => {
     setErro(null);
     try {
-      await salvar.mutateAsync({ id, values: { ...v, trackStock: v.kind === 'service' ? false : v.trackStock }, withCost: verCusto });
+      await salvar.mutateAsync({ id, values: { ...v, trackStock: v.kind === 'service' ? false : v.trackStock }, withCost: verCusto && !temFicha });
       voltar(router, '/produtos');
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não deu para salvar.');
@@ -104,7 +106,13 @@ export default function FormProduto() {
               )}
             />
           </View>
-          {verCusto ? (
+          {verCusto && temFicha ? (
+            <View className="gap-1 rounded-dd bg-surface-1 p-3">
+              <Text className="text-[13px] text-lav-suave">Custo pela ficha técnica</Text>
+              <Text className="text-[18px] font-semibold text-lav-clara">{formatBRL(custo ?? 0)}</Text>
+              <Text className="text-[13px] text-lav-suave">A ficha técnica é editada na web.</Text>
+            </View>
+          ) : verCusto ? (
             <Controller control={control} name="costCents" render={({ field }) => <CampoValor rotulo="Custo (quanto você paga)" valor={field.value} onChange={field.onChange} erro={errors.costCents?.message} />} />
           ) : null}
           {kind !== 'supply' ? (

@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Plus, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { PAYMENT_METHODS, addDays, changeFor, checkSale, formatQuantity, isoDay, lineTotal, mascararTelefone, remainingToPay, saleProblemMessage, saleTotals, unitAllowsFraction, type PaymentMethod } from "@evo/core";
-import { useCompanyProfile, useCreateSale, useCustomers, useModules, useProducts, type Product } from "@evo/data";
+import { useCompanyProfile, useCreateSale, useCustomers, useModules, useProducts, sellableProducts, type Product } from "@evo/data";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
@@ -56,7 +56,7 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
   const [picker, setPicker] = useState("");
 
   const blockNoStock = profile?.settings.stockPolicy === "block";
-  const sellable = useMemo(() => products.filter((p) => p.active && p.kind !== "supply"), [products]);
+  const sellable = useMemo(() => sellableProducts(products), [products]);
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
 
   useEffect(() => {

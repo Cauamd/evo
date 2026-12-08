@@ -11,3 +11,4 @@ export * from './sales';
 export * from './onboarding';
 export * from './purchases';
 export * from './receivables';
+export * from './recipes';

@@ -1,4 +1,4 @@
-import { PRODUCT_KINDS, formatBRL, type ProductKind } from '@evo/core';
+import { PRODUCT_KINDS, formatBRL, profitOf, variantLabel, type ProductKind } from '@evo/core';
 import { usePermissions, useProducts } from '@evo/data';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -12,6 +12,7 @@ export default function Produtos() {
   const router = useRouter();
   const { data = [], isLoading, isError, refetch, isRefetching } = useProducts();
   const { can } = usePermissions();
+  const verCusto = can('see_costs');
   const [tipo, setTipo] = useState<ProductKind>('product');
   const [q, setQ] = useState('');
   const lista = useMemo(
@@ -54,7 +55,15 @@ export default function Produtos() {
         renderItem={({ item: p }) => (
           <Item
             titulo={p.name}
-            detalhe={[p.kind !== 'supply' ? formatBRL(p.priceCents) : null, p.categoryName || null].filter(Boolean).join(' · ') || 'Sem categoria'}
+            detalhe={
+              [
+                p.kind !== 'supply' ? formatBRL(p.priceCents) : null,
+                verCusto && p.kind !== 'supply' && p.costCents != null && p.priceCents > 0 ? `lucro ${formatBRL(profitOf(p.priceCents, p.costCents).profitCents)} (${profitOf(p.priceCents, p.costCents).percent.toFixed(0)}%)` : null,
+                p.parentId ? `variação ${variantLabel(p.variant)}`.trim() : p.categoryName || null,
+              ]
+                .filter(Boolean)
+                .join(' · ') || 'Sem categoria'
+            }
             direita={<SeloEstoque p={p} />}
             onPress={podeEditar ? () => router.push({ pathname: '/produtos/form', params: { id: p.id } }) : undefined}
           />

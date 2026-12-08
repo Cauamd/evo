@@ -1,11 +1,11 @@
-import type { ProductKind, ProductValues, Unit } from '@evo/core';
+import { parseVariant, variantName, type ProductKind, type ProductValues, type Unit, type Variant } from '@evo/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCompany } from './company';
 import { fail, DataError } from './errors';
 
 export const PRODUCT_COLUMNS =
-  'id, company_id, kind, name, sku, category_id, unit, price_cents, min_stock, photo_url, description, track_stock, active, created_at, updated_at';
+  'id, company_id, kind, name, sku, category_id, unit, price_cents, min_stock, photo_url, description, track_stock, active, parent_id, variant, created_at, updated_at';
 
 export interface Category {
   id: string;
@@ -30,10 +30,22 @@ export interface Product {
   description: string | null;
   trackStock: boolean;
   active: boolean;
+  /** Modelo de que esta variação faz parte (null = produto comum ou o próprio modelo). */
+  parentId: string | null;
+  /** Tamanho e/ou cor, só nas variações. */
+  variant: Variant | null;
   /** Saldo atual (soma dos movimentos). */
   stock: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * O que dá para vender: ativo, não é insumo, e não é um modelo que tem variação ativa (vende-se a variação).
+ */
+export function sellableProducts(products: Product[]): Product[] {
+  const modelos = new Set(products.filter((p) => p.parentId && p.active).map((p) => p.parentId));
+  return products.filter((p) => p.active && p.kind !== 'supply' && !modelos.has(p.id));
 }
 
 /** Produtos, insumos e serviços da empresa com categoria, saldo e (se puder) custo. */
@@ -71,6 +83,8 @@ export function useProducts() {
         description: p.description,
         trackStock: p.track_stock,
         active: p.active,
+        parentId: p.parent_id,
+        variant: parseVariant(p.variant),
         stock: saldo.get(p.id) ?? 0,
         createdAt: p.created_at,
         updatedAt: p.updated_at,
@@ -189,6 +203,77 @@ export function useSaveProduct() {
         if (saldo.error) fail(saldo.error);
       }
       return data.id;
+    },
+    onSuccess: () => invalidarCatalogo(queryClient, companyId),
+  });
+}
+
+export interface NewVariation {
+  tamanho: string;
+  cor: string;
+  priceCents: number;
+  costCents: number;
+  initialStock: number;
+}
+
+/**
+ * Cria variações (produtos filhos) de um modelo. Cada uma herda unidade, categoria, mínimo e controle de
+ * estoque do modelo e tem preço, custo e saldo inicial próprios. Para na primeira que o banco recusar
+ * (ex.: combinação repetida) e diz qual foi; as anteriores ficam criadas.
+ */
+export function useSaveVariations() {
+  const { client, active } = useCompany();
+  const queryClient = useQueryClient();
+  const companyId = active?.id ?? null;
+  return useMutation({
+    mutationFn: async ({
+      parent,
+      rows,
+      withCost = true,
+    }: {
+      parent: Product;
+      rows: NewVariation[];
+      withCost?: boolean;
+    }) => {
+      if (!companyId) throw new DataError('Escolha uma empresa primeiro.');
+      let feitas = 0;
+      for (const r of rows) {
+        const variant: Variant = {
+          ...(r.tamanho.trim() ? { tamanho: r.tamanho.trim() } : {}),
+          ...(r.cor.trim() ? { cor: r.cor.trim() } : {}),
+        };
+        const nome = variantName(parent.name, variant);
+        const ins = await client
+          .from('products')
+          .insert({
+            company_id: companyId,
+            kind: 'product',
+            name: nome,
+            unit: parent.unit,
+            category_id: parent.categoryId,
+            price_cents: r.priceCents,
+            ...(withCost ? { cost_cents: r.costCents } : {}),
+            min_stock: parent.minStock,
+            track_stock: parent.trackStock,
+            parent_id: parent.id,
+            variant: variant as never,
+          })
+          .select('id')
+          .single();
+        if (ins.error)
+          fail(ins.error, {
+            duplicate: `Já existe a variação ${nome}.${feitas ? ` As ${feitas} anteriores foram criadas.` : ''}`,
+          });
+        if (parent.trackStock && r.initialStock > 0) {
+          const saldo = await client.rpc('set_initial_stock', {
+            p_product: ins.data.id,
+            p_quantity: r.initialStock,
+          });
+          if (saldo.error) fail(saldo.error);
+        }
+        feitas += 1;
+      }
+      return feitas;
     },
     onSuccess: () => invalidarCatalogo(queryClient, companyId),
   });

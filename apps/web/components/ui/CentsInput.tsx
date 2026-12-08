@@ -12,6 +12,7 @@ export const CentsInput = forwardRef<
     onChange: (cents: number) => void;
     id?: string;
     invalid?: boolean;
+    disabled?: boolean;
     className?: string;
     "aria-label"?: string;
     placeholder?: string;
