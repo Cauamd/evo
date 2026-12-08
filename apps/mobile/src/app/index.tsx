@@ -1,5 +1,5 @@
-import { activeModules } from '@evo/core';
-import { useAuth, useCompany, useCompanyProfile, useModules } from '@evo/data';
+import { activeModules, formatBRL, periodRange } from '@evo/core';
+import { useAuth, useCompany, useCompanyProfile, useModules, useSalesSummary } from '@evo/data';
 import { Link, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,12 +8,13 @@ import { useFilaVendas } from '@/lib/fila-vendas';
 import { Aviso, Botao, LinkTexto, Pilula, Secao } from '@/ui/primitives';
 
 /** Telas prontas no app; os outros módulos abrem "em breve". customer_history vive dentro de Clientes. */
-const ROTAS: Partial<Record<string, '/produtos' | '/estoque' | '/clientes' | '/vendas' | '/compras'>> = {
+const ROTAS: Partial<Record<string, '/produtos' | '/estoque' | '/clientes' | '/vendas' | '/compras' | '/resumo'>> = {
   products: '/produtos',
   stock: '/estoque',
   customers: '/clientes',
   sales: '/vendas',
   purchases: '/compras',
+  reports: '/resumo',
 };
 
 export default function Inicio() {
@@ -21,11 +22,16 @@ export default function Inicio() {
   const { companies, active, setActive } = useCompany();
   const router = useRouter();
   const { modules, loading, error, refetch } = useModules();
-  const menu = activeModules(modules).filter((m) => m.key !== 'customer_history');
+  const menu = activeModules(modules).filter((m) => m.key !== 'customer_history' && m.key !== 'dashboard');
   const { pendentes } = useFilaVendas();
   const perfil = useCompanyProfile();
   const falta = active?.role === 'owner' && !!perfil.data && !perfil.data.settings.onboardedAt;
   const vende = menu.some((m) => m.key === 'sales');
+  const comResumo = modules.includes('reports');
+  const hoje = periodRange('today');
+  const mes = periodRange('month');
+  const resumoHoje = useSalesSummary(hoje.from, hoje.to, 'day', comResumo);
+  const resumoMes = useSalesSummary(mes.from, mes.to, 'day', comResumo);
   const nome = typeof user?.user_metadata?.name === 'string' ? user.user_metadata.name : (user?.email ?? '');
 
   return (
@@ -45,6 +51,23 @@ export default function Inicio() {
           <Secao titulo="Começar">
             <Text className="text-[15px] leading-6 text-lav-suave">Faltam poucos passos: dados da empresa, módulos e primeiros produtos.</Text>
             <Botao titulo="Configurar minha empresa" onPress={() => router.push('/comecar')} />
+          </Secao>
+        ) : null}
+
+        {comResumo && resumoHoje.data && resumoMes.data ? (
+          <Secao titulo="Resumo">
+            <View className="flex-row gap-3">
+              <View className="flex-1 gap-1">
+                <Text className="text-[13px] text-lav-suave">Hoje</Text>
+                <Text className="text-[20px] font-bold text-lav-clara">{formatBRL(resumoHoje.data.totalCents)}</Text>
+                <Text className="text-[13px] text-lav-suave">{resumoHoje.data.count} {resumoHoje.data.count === 1 ? 'venda' : 'vendas'}</Text>
+              </View>
+              <View className="flex-1 gap-1">
+                <Text className="text-[13px] text-lav-suave">No mês</Text>
+                <Text className="text-[20px] font-bold text-lav-clara">{formatBRL(resumoMes.data.totalCents)}</Text>
+                <Text className="text-[13px] text-lav-suave">{resumoMes.data.count} {resumoMes.data.count === 1 ? 'venda' : 'vendas'}</Text>
+              </View>
+            </View>
           </Secao>
         ) : null}
 
