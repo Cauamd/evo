@@ -28,6 +28,8 @@ export interface SalePayment {
   receivedCents: number | null;
   dueDate: string | null;
   paidAt: string | null;
+  /** Recebimentos do fiado (parciais ou o total). Vazio nas outras formas. */
+  receipts: { amountCents: number; method: string; paidAt: string }[];
 }
 
 export interface Sale {
@@ -44,14 +46,16 @@ export interface Sale {
   soldAt: string;
   cancelReason: string | null;
   canceledAt: string | null;
+  /** Código do link público do comprovante. */
+  receiptToken: string;
   items: SaleItem[];
   payments: SalePayment[];
 }
 
 const COLUNAS = `id, number, customer_id, status, subtotal_cents, discount_cents, surcharge_cents, total_cents, notes, sold_at,
-  cancel_reason, canceled_at, customers(name),
+  cancel_reason, canceled_at, receipt_token, customers(name),
   sale_items(id, product_id, position, description, quantity, unit_price_cents, discount_cents, surcharge_cents, total_cents),
-  sale_payments(id, method, amount_cents, received_cents, due_date, paid_at)`;
+  sale_payments(id, method, amount_cents, received_cents, due_date, paid_at, receivable_payments(amount_cents, method, paid_at))`;
 
 type Linha = {
   id: string;
@@ -66,6 +70,7 @@ type Linha = {
   sold_at: string;
   cancel_reason: string | null;
   canceled_at: string | null;
+  receipt_token: string;
   customers: { name: string } | null;
   sale_items: {
     id: string;
@@ -85,6 +90,7 @@ type Linha = {
     received_cents: number | null;
     due_date: string | null;
     paid_at: string | null;
+    receivable_payments?: { amount_cents: number; method: string; paid_at: string }[];
   }[];
 };
 
@@ -103,6 +109,7 @@ export function toSale(s: Linha): Sale {
     soldAt: s.sold_at,
     cancelReason: s.cancel_reason,
     canceledAt: s.canceled_at,
+    receiptToken: s.receipt_token,
     items: [...(s.sale_items ?? [])]
       .sort((a, b) => a.position - b.position)
       .map((i) => ({
@@ -122,6 +129,9 @@ export function toSale(s: Linha): Sale {
       receivedCents: p.received_cents == null ? null : Number(p.received_cents),
       dueDate: p.due_date,
       paidAt: p.paid_at,
+      receipts: (p.receivable_payments ?? [])
+        .map((r) => ({ amountCents: Number(r.amount_cents), method: r.method, paidAt: r.paid_at }))
+        .sort((a, b) => a.paidAt.localeCompare(b.paidAt)),
     })),
   };
 }

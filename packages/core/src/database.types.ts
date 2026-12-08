@@ -584,6 +584,55 @@ export type Database = {
           },
         ];
       };
+      receivable_payments: {
+        Row: {
+          amount_cents: number;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          method: string;
+          paid_at: string;
+          sale_payment_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          method: string;
+          paid_at?: string;
+          sale_payment_id: string;
+        };
+        Update: {
+          amount_cents?: number;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          method?: string;
+          paid_at?: string;
+          sale_payment_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'receivable_payments_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'receivable_payments_sale_payment_id_fkey';
+            columns: ['sale_payment_id'];
+            isOneToOne: false;
+            referencedRelation: 'sale_payments';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       sale_items: {
         Row: {
           company_id: string;
@@ -732,6 +781,7 @@ export type Database = {
           id: string;
           notes: string | null;
           number: number;
+          receipt_token: string;
           sold_at: string;
           status: string;
           subtotal_cents: number;
@@ -752,6 +802,7 @@ export type Database = {
           id?: string;
           notes?: string | null;
           number: number;
+          receipt_token?: string;
           sold_at?: string;
           status?: string;
           subtotal_cents: number;
@@ -771,6 +822,7 @@ export type Database = {
           id?: string;
           notes?: string | null;
           number?: number;
+          receipt_token?: string;
           sold_at?: string;
           status?: string;
           subtotal_cents?: number;
@@ -1070,6 +1122,31 @@ export type Database = {
         }[];
       };
       product_has_history: { Args: { p_product: string }; Returns: boolean };
+      public_receipt: { Args: { p_token: string }; Returns: Json };
+      receivables: {
+        Args: { p_company: string };
+        Returns: {
+          amount_cents: number;
+          customer_id: string;
+          customer_name: string;
+          customer_phone: string;
+          due_date: string;
+          received_cents: number;
+          sale_id: string;
+          sale_number: number;
+          sale_payment_id: string;
+          sold_at: string;
+        }[];
+      };
+      receive_payment: {
+        Args: {
+          p_amount_cents: number;
+          p_method: string;
+          p_paid_at?: string;
+          p_sale_payment: string;
+        };
+        Returns: number;
+      };
       receive_purchase: {
         Args: { p_purchase: string; p_update_cost?: boolean };
         Returns: undefined;

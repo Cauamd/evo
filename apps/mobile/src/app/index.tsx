@@ -69,6 +69,7 @@ export default function Inicio() {
           {menu.map((m) => (
             <Botao key={m.key} titulo={m.label} variante="secundario" onPress={() => router.push(ROTAS[m.key] ?? `/modulo/${m.key}`)} />
           ))}
+          {vende ? <Botao titulo="A receber" variante="secundario" onPress={() => router.push('/receber')} /> : null}
         </Secao>
 
         <Secao titulo="Suas empresas">
