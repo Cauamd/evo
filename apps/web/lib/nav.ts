@@ -51,6 +51,7 @@ export const PAGE_TITLES: Record<string, string> = {
   "/planos": "Planos",
   "/configuracoes": "Configurações",
   "/auditoria": "Registro de alterações",
+  "/assinatura": "Assinatura",
   "/importar": "Importar planilha",
   "/comecar": "Começar",
 };

@@ -1141,6 +1141,48 @@ export type Database = {
           },
         ];
       };
+      subscriptions: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          notes: string | null;
+          paid_until: string | null;
+          price_cents: number | null;
+          status: string;
+          trial_ends_at: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          notes?: string | null;
+          paid_until?: string | null;
+          price_cents?: number | null;
+          status?: string;
+          trial_ends_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          notes?: string | null;
+          paid_until?: string | null;
+          price_cents?: number | null;
+          status?: string;
+          trial_ends_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'subscriptions_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: true;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       suppliers: {
         Row: {
           active: boolean;
@@ -1243,6 +1285,18 @@ export type Database = {
         Args: { p_company: string; p_enabled: boolean; p_key: string };
         Returns: undefined;
       };
+      admin_set_subscription: {
+        Args: {
+          p_company: string;
+          p_notes?: string;
+          p_paid_until?: string;
+          p_price_cents?: number;
+          p_status: string;
+          p_trial_ends_at?: string;
+        };
+        Returns: undefined;
+      };
+      admin_subscription: { Args: { p_company: string }; Returns: Json };
       apply_company_module: {
         Args: { p_company: string; p_enabled: boolean; p_key: string };
         Returns: undefined;
@@ -1311,6 +1365,7 @@ export type Database = {
         Args: { p_company: string; p_month: number; p_year: number };
         Returns: Json;
       };
+      export_company_data: { Args: { p_company: string; p_what: string }; Returns: Json };
       find_duplicate_customers: {
         Args: { p_company: string; p_document: string; p_exclude?: string; p_phone: string };
         Returns: {
@@ -1346,6 +1401,7 @@ export type Database = {
           role: string;
         }[];
       };
+      my_subscription: { Args: { p_company: string }; Returns: Json };
       next_number: { Args: { p_company: string; p_key: string }; Returns: number };
       product_costs: {
         Args: { p_company: string };
@@ -1435,6 +1491,7 @@ export type Database = {
       set_recipe: { Args: { p_items: Json; p_product: string }; Returns: undefined };
       stock_policy: { Args: { p_company: string }; Returns: string };
       storage_company: { Args: { p_name: string }; Returns: string };
+      subscription_state: { Args: { p_company: string }; Returns: string };
     };
     Enums: {
       [_ in never]: never;

@@ -1,10 +1,11 @@
 import { activeModules, formatBRL, periodRange } from '@evo/core';
-import { useAuth, useCompany, useCompanyProfile, useModules, useNotifications, useSalesSummary } from '@evo/data';
+import { useAuth, useCompany, useCompanyProfile, useModules, useNotifications, useSalesSummary, useWritable } from '@evo/data';
 import { Link, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useFilaVendas } from '@/lib/fila-vendas';
+import { FaixaAssinatura } from '@/ui/assinatura';
 import { Aviso, Botao, LinkTexto, Pilula, Secao } from '@/ui/primitives';
 
 /** Telas prontas no app; os outros módulos abrem "em breve". customer_history vive dentro de Clientes. */
@@ -26,7 +27,9 @@ export default function Inicio() {
   const { pendentes } = useFilaVendas();
   const perfil = useCompanyProfile();
   const falta = active?.role === 'owner' && !!perfil.data && !perfil.data.settings.onboardedAt;
-  const vende = menu.some((m) => m.key === 'sales');
+  const escreve = useWritable();
+  const temVendas = menu.some((m) => m.key === 'sales');
+  const vende = temVendas && escreve;
   const avisos = useNotifications();
   const novosAvisos = (avisos.data ?? []).filter((n) => !n.read).length;
   const comResumo = modules.includes('reports');
@@ -48,6 +51,8 @@ export default function Inicio() {
             {active?.role === 'owner' ? ' · você é o dono' : ' · funcionário'}
           </Text>
         </View>
+
+        <FaixaAssinatura />
 
         {falta ? (
           <Secao titulo="Começar">
@@ -95,7 +100,7 @@ export default function Inicio() {
           {menu.map((m) => (
             <Botao key={m.key} titulo={m.label} variante="secundario" onPress={() => router.push(ROTAS[m.key] ?? `/modulo/${m.key}`)} />
           ))}
-          {vende ? <Botao titulo="A receber" variante="secundario" onPress={() => router.push('/receber')} /> : null}
+          {temVendas ? <Botao titulo="A receber" variante="secundario" onPress={() => router.push('/receber')} /> : null}
         </Secao>
 
         <Secao titulo="Suas empresas">
