@@ -1,0 +1,80 @@
+/** Registro de auditoria e avisos: textos para as telas. */
+
+export interface AuditEntry {
+  id: number;
+  createdAt: string;
+  userId: string | null;
+  userName: string;
+  action: string;
+  detail: Record<string, unknown>;
+}
+
+export type NotificationKind = 'stock_low' | 'receivable_due' | 'subscription';
+
+export interface AppNotification {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  refId: string | null;
+  createdAt: string;
+  read: boolean;
+}
+
+const cents = (v: unknown): string => {
+  const n = Number(v);
+  return Number.isFinite(n) ? (n / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '—';
+};
+const str = (v: unknown): string => (v == null || v === '' ? '' : String(v));
+
+const REASONS: Record<string, string> = { loss: 'perda', breakage: 'quebra', count: 'contagem', other: 'outro motivo' };
+const MODULE_NAMES: Record<string, string> = {
+  customers: 'Clientes',
+  products: 'Produtos',
+  stock: 'Estoque',
+  sales: 'Vendas',
+  customer_history: 'Histórico do cliente',
+  purchases: 'Compras',
+  reports: 'Relatórios',
+  dashboard: 'Dashboard',
+  quotes: 'Orçamentos',
+  funnel: 'Funil',
+};
+
+/** Frase curta de uma alteração, ex.: "Cancelou a venda #12 (R$ 70,00): cliente desistiu". */
+export function auditText(e: Pick<AuditEntry, 'action' | 'detail'>): string {
+  const d = e.detail;
+  switch (e.action) {
+    case 'sale.cancel':
+      return `Cancelou a venda #${str(d.number)} (${cents(d.total_cents)})${d.reason ? `: ${str(d.reason)}` : ''}`;
+    case 'purchase.cancel':
+      return `Cancelou a compra #${str(d.number)} (${cents(d.total_cents)})${d.reason ? `: ${str(d.reason)}` : ''}`;
+    case 'stock.adjust': {
+      const q = Number(d.quantity);
+      const motivo = REASONS[str(d.reason)] ?? str(d.reason);
+      return `${q < 0 ? 'Tirou' : 'Colocou'} ${Math.abs(q)} do estoque${motivo ? ` (${motivo})` : ''}${d.note ? `: ${str(d.note)}` : ''}`;
+    }
+    case 'product.price': {
+      const partes: string[] = [];
+      if (d.price_before !== d.price_after) partes.push(`preço ${cents(d.price_before)} para ${cents(d.price_after)}`);
+      if (d.cost_before !== d.cost_after) partes.push(`custo ${cents(d.cost_before)} para ${cents(d.cost_after)}`);
+      return `Mudou ${str(d.name)}: ${partes.join(', ')}`;
+    }
+    case 'settings.permissions':
+      return 'Mudou o que os funcionários podem fazer';
+    case 'module.toggle':
+      return `${d.enabled ? 'Ligou' : 'Desligou'} o módulo ${MODULE_NAMES[str(d.module)] ?? str(d.module)}`;
+    case 'member.change':
+      return d.active_before !== d.active_after ? (d.active_after ? 'Reativou um membro da equipe' : 'Desativou um membro da equipe') : 'Mudou o papel de um membro da equipe';
+    case 'member.remove':
+      return 'Tirou um membro da equipe';
+    default:
+      return e.action;
+  }
+}
+
+/** Para onde o aviso leva. */
+export function notificationHref(n: Pick<AppNotification, 'kind'>): '/receber' | '/estoque' | '/' {
+  if (n.kind === 'receivable_due') return '/receber';
+  if (n.kind === 'stock_low') return '/estoque';
+  return '/';
+}

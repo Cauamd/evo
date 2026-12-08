@@ -39,6 +39,42 @@ export type Database = {
           },
         ];
       };
+      audit_logs: {
+        Row: {
+          action: string;
+          company_id: string;
+          created_at: string;
+          detail: NonNullable<Json>;
+          id: number;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          company_id: string;
+          created_at?: string;
+          detail?: NonNullable<Json>;
+          id?: never;
+          user_id?: string | null;
+        };
+        Update: {
+          action?: string;
+          company_id?: string;
+          created_at?: string;
+          detail?: NonNullable<Json>;
+          id?: never;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'audit_logs_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       categories: {
         Row: {
           active: boolean;
@@ -391,6 +427,48 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'customers_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      notifications: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          dedupe_key: string;
+          id: string;
+          kind: string;
+          read_at: string | null;
+          ref_id: string | null;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          dedupe_key: string;
+          id?: string;
+          kind: string;
+          read_at?: string | null;
+          ref_id?: string | null;
+          title: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          dedupe_key?: string;
+          id?: string;
+          kind?: string;
+          read_at?: string | null;
+          ref_id?: string | null;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'notifications_company_id_fkey';
             columns: ['company_id'];
             isOneToOne: false;
             referencedRelation: 'companies';
@@ -1173,6 +1251,21 @@ export type Database = {
         Args: { p_purchase: string; p_update_cost: boolean };
         Returns: undefined;
       };
+      audit_entries: {
+        Args: { p_before?: number; p_company: string; p_limit?: number };
+        Returns: {
+          action: string;
+          created_at: string;
+          detail: Json;
+          id: number;
+          user_id: string;
+          user_name: string;
+        }[];
+      };
+      audit_write: {
+        Args: { p_action: string; p_company: string; p_detail: Json };
+        Returns: undefined;
+      };
       can: { Args: { p_company: string; p_perm: string }; Returns: boolean };
       can_purchase: { Args: { p_company: string }; Returns: boolean };
       can_write: { Args: { p_company: string }; Returns: boolean };
@@ -1237,6 +1330,10 @@ export type Database = {
         Args: { p_action: string; p_company: string; p_detail?: Json };
         Returns: undefined;
       };
+      mark_notifications_read: {
+        Args: { p_company: string; p_ids?: string[] };
+        Returns: undefined;
+      };
       module_dependencies: { Args: { p_key: string }; Returns: string[] };
       module_enabled: { Args: { p_company: string; p_key: string }; Returns: boolean };
       my_pending_invites: {
@@ -1292,6 +1389,7 @@ export type Database = {
         Returns: undefined;
       };
       recipe_cost: { Args: { p_product: string }; Returns: number };
+      refresh_notifications: { Args: { p_company: string }; Returns: undefined };
       require_evo_admin: { Args: Record<PropertyKey, never>; Returns: undefined };
       restock_list: {
         Args: { p_company: string };
