@@ -289,6 +289,49 @@ export type Database = {
           },
         ];
       };
+      customer_notes: {
+        Row: {
+          body: string;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          customer_id: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id: string;
+          id?: string;
+        };
+        Update: {
+          body?: string;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id?: string;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'customer_notes_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'customer_notes_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'customers';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       customers: {
         Row: {
           active: boolean;
@@ -1161,9 +1204,29 @@ export type Database = {
           total_cents: number;
         }[];
       };
+      customer_top_products: {
+        Args: { p_customer: string };
+        Returns: {
+          last_at: string;
+          name: string;
+          product_id: string;
+          quantity: number;
+          total_cents: number;
+        }[];
+      };
       dashboard_metrics: {
         Args: { p_company: string; p_month: number; p_year: number };
         Returns: Json;
+      };
+      find_duplicate_customers: {
+        Args: { p_company: string; p_document: string; p_exclude?: string; p_phone: string };
+        Returns: {
+          customer_id: string;
+          document: string;
+          name: string;
+          phone: string;
+          reason: string;
+        }[];
       };
       finish_onboarding: { Args: { p_company: string }; Returns: string };
       has_role: { Args: { p_company: string; p_role: string }; Returns: boolean };

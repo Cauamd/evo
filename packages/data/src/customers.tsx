@@ -1,4 +1,4 @@
-import { customerRow, type Address, type CustomerValues, type FunnelStage } from '@evo/core';
+import { customerRow, type Address, type CustomerValues, type DuplicateCustomer, type FunnelStage } from '@evo/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCompany } from './company';
@@ -195,6 +195,113 @@ export function useCustomerStats() {
           },
         ]),
       );
+    },
+  });
+}
+
+/** Cliente que já usa o mesmo telefone ou documento. Só consulta quando há algo digitado. */
+export function useDuplicateCustomers(phone: string, document: string, excludeId?: string) {
+  const { client, active } = useCompany();
+  const companyId = active?.id ?? null;
+  const p = phone.replace(/\D/g, '');
+  const d = document.replace(/\D/g, '');
+  const pronto = p.length >= 10 || d.length === 11 || d.length === 14;
+  return useQuery({
+    queryKey: ['customer-duplicates', companyId, p, d, excludeId ?? null],
+    enabled: !!companyId && pronto,
+    staleTime: 15_000,
+    queryFn: async (): Promise<DuplicateCustomer[]> => {
+      const { data, error } = await client.rpc('find_duplicate_customers', {
+        p_company: companyId!,
+        p_phone: p.length >= 10 ? p : '',
+        p_document: d.length === 11 || d.length === 14 ? d : '',
+        p_exclude: excludeId,
+      });
+      if (error) fail(error);
+      return (data ?? []).map((r) => ({
+        customerId: r.customer_id,
+        name: r.name,
+        phone: r.phone,
+        document: r.document,
+        reason: r.reason as DuplicateCustomer['reason'],
+      }));
+    },
+  });
+}
+
+export interface CustomerNote {
+  id: string;
+  body: string;
+  createdAt: string;
+  createdBy: string | null;
+}
+
+export function useCustomerNotes(customerId: string | null, enabled = true) {
+  const { client, active } = useCompany();
+  const companyId = active?.id ?? null;
+  return useQuery({
+    queryKey: ['customer-notes', companyId, customerId],
+    enabled: !!companyId && !!customerId && enabled,
+    queryFn: async (): Promise<CustomerNote[]> => {
+      const { data, error } = await client
+        .from('customer_notes')
+        .select('id, body, created_at, created_by')
+        .eq('customer_id', customerId!)
+        .order('created_at', { ascending: false });
+      if (error) fail(error);
+      return (data ?? []).map((n) => ({ id: n.id, body: n.body, createdAt: n.created_at, createdBy: n.created_by }));
+    },
+  });
+}
+
+export function useAddCustomerNote() {
+  const { client, active } = useCompany();
+  const queryClient = useQueryClient();
+  const companyId = active?.id ?? null;
+  return useMutation({
+    mutationFn: async ({ customerId, body }: { customerId: string; body: string }) => {
+      if (!companyId) throw new DataError('Escolha uma empresa primeiro.');
+      const { error } = await client
+        .from('customer_notes')
+        .insert({ company_id: companyId, customer_id: customerId, body });
+      if (error) fail(error);
+    },
+    onSuccess: (_d, v) => queryClient.invalidateQueries({ queryKey: ['customer-notes', companyId, v.customerId] }),
+  });
+}
+
+export function useDeleteCustomerNote() {
+  const { client, active } = useCompany();
+  const queryClient = useQueryClient();
+  const companyId = active?.id ?? null;
+  return useMutation({
+    mutationFn: async ({ id }: { id: string; customerId: string }) => {
+      const { error, count } = await client.from('customer_notes').delete({ count: 'exact' }).eq('id', id);
+      if (error) fail(error);
+      if (!count) throw new DataError('Só quem escreveu a anotação ou o dono pode apagar.');
+    },
+    onSuccess: (_d, v) => queryClient.invalidateQueries({ queryKey: ['customer-notes', companyId, v.customerId] }),
+  });
+}
+
+export interface CustomerTopProduct {
+  productId: string;
+  name: string;
+  quantity: number;
+  totalCents: number;
+  lastAt: string;
+}
+
+export function useCustomerTopProducts(customerId: string | null, enabled = true) {
+  const { client, active } = useCompany();
+  const companyId = active?.id ?? null;
+  return useQuery({
+    queryKey: ['customer-top-products', companyId, customerId],
+    enabled: !!companyId && !!customerId && enabled,
+    queryFn: async (): Promise<CustomerTopProduct[]> => {
+      const { data, error } = await client.rpc('customer_top_products', { p_customer: customerId! });
+      if (error) fail(error);
+      return (data ?? []).map((r) => ({ productId: r.product_id, name: r.name, quantity: Number(r.quantity), totalCents: Number(r.total_cents), lastAt: r.last_at }));
     },
   });
 }
