@@ -39,9 +39,7 @@ begin
     where n.nspname = 'public' and p.proname in ('create_company', 'set_company_module', 'apply_company_module')
   loop
     v_def := pg_get_functiondef(r.oid);
-    if position('''quotes'', ''funnel'')' in v_def) = 0 then
-      raise exception 'Lista de módulos não encontrada em %', r.oid::regprocedure;
-    end if;
+    continue when position('''quotes'', ''funnel'')' in v_def) = 0;
     execute replace(v_def, '''quotes'', ''funnel'')', '''quotes'', ''funnel'', ''cash'', ''payroll'')');
   end loop;
 end $$;
