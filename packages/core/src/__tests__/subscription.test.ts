@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { exportHeader, exportRows, subscriptionBanner, type SubscriptionInfo } from '../subscription';
 
-const base: SubscriptionInfo = { state: 'trial', status: 'trial', trialEndsAt: '2026-12-22', paidUntil: null, graceEndsAt: null, daysLeft: 14, priceCents: null, writable: true };
+const base: SubscriptionInfo = { plan: 'deluxe', contractedPlan: 'essencial', billingCycle: 'monthly', requestedPlan: null, requestedCycle: null, state: 'trial', status: 'trial', trialEndsAt: '2026-12-22', paidUntil: null, graceEndsAt: null, daysLeft: 14, priceCents: null, writable: true };
 
 describe('faixa de assinatura', () => {
   it('teste com muitos dias é informativo', () => {

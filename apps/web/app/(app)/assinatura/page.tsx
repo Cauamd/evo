@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
-import { EXPORT_KINDS, exportHeader, exportRows, formatDate, subscriptionBanner, type ExportKind } from "@evo/core";
+import { EXPORT_KINDS, PLAN_LABEL, exportHeader, exportRows, formatDate, subscriptionBanner, type ExportKind } from "@evo/core";
 import { useExportData, usePermissions, useSubscription } from "@evo/data";
 import { brl, downloadCSV } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
@@ -73,11 +73,11 @@ export default function SubscriptionPage() {
               <dd>{brl(s.priceCents)} por mês</dd>
             </>
           )}
-          <dt className="text-ink-soft">Modo</dt>
-          <dd>{s.writable ? "Completo: você registra e consulta" : "Só consulta: você vê e exporta, mas não registra"}</dd>
+          <dt className="text-ink-soft">Plano</dt>
+          <dd>{PLAN_LABEL[s.plan]}</dd>
         </dl>
         {banner && <p className="mt-4 text-[14px] text-ink-soft">{banner.text}</p>}
-        <p className="mt-4 text-[14px] text-ink-soft">Para renovar ou combinar o valor, fale com a equipe do Evo. Não há cobrança automática.</p>
+        <p className="mt-4 text-[14px] text-ink-soft">Para trocar de plano, veja a página Planos. A cobrança é combinada com a equipe do Evo.</p>
       </Card>
 
       {isOwner && (

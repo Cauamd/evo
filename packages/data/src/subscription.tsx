@@ -1,5 +1,5 @@
-import { parseSubscription, type ExportData, type ExportKind, type SubscriptionInfo } from '@evo/core';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { hasFeature, hasModuleLevel, parseSubscription, planById, type BillingCycle, type LeveledModule, type ModuleLevel, type PlanId, type ExportData, type ExportKind, type SubscriptionInfo } from '@evo/core';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCompany } from './company';
 import { fail } from './errors';
@@ -36,5 +36,38 @@ export function useExportData() {
       if (error) fail(error);
       return data as unknown as ExportData;
     },
+  });
+}
+
+/** Plano efetivo da empresa. Enquanto carrega, assume Deluxe para não piscar bloqueio (o banco decide de verdade). */
+export function usePlan(): PlanId {
+  const { data } = useSubscription();
+  return data?.plan ?? 'deluxe';
+}
+
+/** Só mostra/esconde: o banco confere os recursos e os limites. */
+export function useFeature(featureId: string): boolean {
+  return hasFeature(usePlan(), featureId);
+}
+
+export function useModuleLevel(module: LeveledModule, need: ModuleLevel = 'basico'): boolean {
+  return hasModuleLevel(usePlan(), module, need);
+}
+
+export function usePlanLimits() {
+  return planById(usePlan()).limits;
+}
+
+/** Dono pede um plano; fica aguardando a confirmação do Evo. */
+export function useRequestPlan() {
+  const { client, active } = useCompany();
+  const qc = useQueryClient();
+  const companyId = active?.id ?? null;
+  return useMutation({
+    mutationFn: async (v: { plan: Exclude<PlanId, 'essencial'>; cycle: BillingCycle }) => {
+      const { error } = await client.rpc('request_plan', { p_company: companyId!, p_plan: v.plan, p_cycle: v.cycle });
+      if (error) fail(error);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['subscription', companyId] }),
   });
 }

@@ -5,7 +5,9 @@ import { MotionConfig } from "framer-motion";
 import { Toaster } from "sonner";
 import { ConfettiLayer } from "@/components/ui/Confetti";
 import { AuthProvider, CompanyProvider, type ActiveCompanyStorage } from "@evo/data";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { limitKindOf } from "@evo/data";
+import { LIMIT_EVENT, LimitModal } from "@/components/layout/LimitModal";
 import { useAuth } from "@/lib/store/auth";
 import { supabase } from "@/lib/supabase";
 
@@ -21,13 +23,21 @@ const activeCompanyStorage: ActiveCompanyStorage = {
 export function Providers({ children }: { children: React.ReactNode }) {
   // Liga o Supabase Auth: recupera a sessão guardada e acompanha entrar/sair.
   useEffect(() => useAuth.getState().init(), []);
-  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } }));
+  const [queryClient] = useState(() => new QueryClient({
+    mutationCache: new MutationCache({
+      onError: (e) => {
+        const kind = limitKindOf(e);
+        if (kind) window.dispatchEvent(new CustomEvent(LIMIT_EVENT, { detail: kind }));
+      },
+    }),
+    defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } }));
   return (
     <MotionConfig reducedMotion="user">
       <QueryClientProvider client={queryClient}>
         <AuthProvider client={supabase}>
           <CompanyProvider client={supabase} storage={activeCompanyStorage}>
             {children}
+            <LimitModal />
           </CompanyProvider>
         </AuthProvider>
       </QueryClientProvider>

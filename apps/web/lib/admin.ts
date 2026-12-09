@@ -154,6 +154,10 @@ export interface AdminSubscription {
   paid_until: string | null;
   price_cents: number | null;
   notes: string | null;
+  plan: "essencial" | "pro" | "completo" | "deluxe";
+  billing_cycle: "monthly" | "yearly";
+  requested_plan: "pro" | "completo" | "deluxe" | null;
+  requested_cycle: "monthly" | "yearly" | null;
 }
 
 export function useAdminSubscription(id: string) {
@@ -170,7 +174,7 @@ export function useAdminSubscription(id: string) {
 export function useAdminSetSubscription(companyId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { status: "trial" | "active" | "canceled"; trialEndsAt: string | null; paidUntil: string | null; priceCents: number | null; notes: string }) => {
+    mutationFn: async (v: { status: "trial" | "active" | "canceled"; trialEndsAt: string | null; paidUntil: string | null; priceCents: number | null; notes: string; plan: AdminSubscription["plan"]; cycle: AdminSubscription["billing_cycle"] }) => {
       const { error } = await supabase.rpc("admin_set_subscription", {
         p_company: companyId,
         p_status: v.status,
@@ -178,6 +182,8 @@ export function useAdminSetSubscription(companyId: string) {
         p_paid_until: v.paidUntil ?? undefined,
         p_price_cents: v.priceCents ?? undefined,
         p_notes: v.notes,
+        p_plan: v.plan,
+        p_cycle: v.cycle,
       });
       erro(error);
     },

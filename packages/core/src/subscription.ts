@@ -2,8 +2,16 @@
 
 export type SubscriptionState = 'trial' | 'trial_expired' | 'active' | 'grace' | 'overdue' | 'canceled';
 
+import type { BillingCycle, PlanId } from './plans';
+
 export interface SubscriptionInfo {
   state: SubscriptionState;
+  /** Plano efetivo agora (teste = deluxe; vencido/cancelado = essencial). */
+  plan: PlanId;
+  contractedPlan: PlanId;
+  billingCycle: BillingCycle;
+  requestedPlan: Exclude<PlanId, 'essencial'> | null;
+  requestedCycle: BillingCycle | null;
   status: 'trial' | 'active' | 'canceled';
   trialEndsAt: string | null;
   paidUntil: string | null;
@@ -22,6 +30,11 @@ export function parseSubscription(raw: unknown): SubscriptionInfo {
   const r = raw as Raw;
   return {
     state: r.state as SubscriptionState,
+    plan: (r.plan as PlanId) ?? 'essencial',
+    contractedPlan: (r.contracted_plan as PlanId) ?? 'essencial',
+    billingCycle: (r.billing_cycle as BillingCycle) ?? 'monthly',
+    requestedPlan: (r.requested_plan as SubscriptionInfo['requestedPlan']) ?? null,
+    requestedCycle: (r.requested_cycle as BillingCycle | null) ?? null,
     status: r.status as SubscriptionInfo['status'],
     trialEndsAt: (r.trial_ends_at as string | null) ?? null,
     paidUntil: (r.paid_until as string | null) ?? null,
