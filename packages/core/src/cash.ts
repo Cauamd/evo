@@ -1,0 +1,67 @@
+/** Caixa: resumo de uma sessão. Espelha `cash_expected` do banco (que é quem decide); aqui só mostra. */
+
+export type CashEntryKind = 'sale' | 'refund' | 'withdrawal' | 'deposit';
+export type CashMethod = 'cash' | 'pix' | 'card';
+
+export interface CashEntryLike {
+  kind: CashEntryKind;
+  method: CashMethod;
+  amountCents: number;
+}
+
+export const CASH_KIND_LABEL: Record<CashEntryKind, string> = {
+  sale: 'Venda',
+  refund: 'Estorno',
+  withdrawal: 'Sangria',
+  deposit: 'Suprimento',
+};
+
+/** Entra (+1) ou sai (-1) do caixa. */
+export const cashSign = (k: CashEntryKind): 1 | -1 => (k === 'sale' || k === 'deposit' ? 1 : -1);
+
+export interface CashSummary {
+  openingCents: number;
+  /** Vendas menos estornos, por forma de pagamento. */
+  byMethod: Record<CashMethod, number>;
+  salesCents: number;
+  refundsCents: number;
+  withdrawalsCents: number;
+  depositsCents: number;
+  /** Dinheiro que deveria estar na gaveta. */
+  expectedCashCents: number;
+  /** Tudo que entrou menos o que saiu, todas as formas. */
+  netTotalCents: number;
+}
+
+export function cashSummary(openingCents: number, entries: CashEntryLike[]): CashSummary {
+  const byMethod: Record<CashMethod, number> = { cash: 0, pix: 0, card: 0 };
+  let salesCents = 0;
+  let refundsCents = 0;
+  let withdrawalsCents = 0;
+  let depositsCents = 0;
+  let cashMoves = 0;
+  let net = 0;
+  for (const e of entries) {
+    const signed = cashSign(e.kind) * e.amountCents;
+    net += signed;
+    if (e.kind === 'sale' || e.kind === 'refund') byMethod[e.method] += signed;
+    if (e.kind === 'sale') salesCents += e.amountCents;
+    if (e.kind === 'refund') refundsCents += e.amountCents;
+    if (e.kind === 'withdrawal') withdrawalsCents += e.amountCents;
+    if (e.kind === 'deposit') depositsCents += e.amountCents;
+    if (e.method === 'cash') cashMoves += signed;
+  }
+  return {
+    openingCents,
+    byMethod,
+    salesCents,
+    refundsCents,
+    withdrawalsCents,
+    depositsCents,
+    expectedCashCents: openingCents + cashMoves,
+    netTotalCents: openingCents + net,
+  };
+}
+
+/** contado − esperado. Negativo = falta dinheiro. */
+export const cashDifference = (countedCents: number, expectedCents: number): number => countedCents - expectedCents;
