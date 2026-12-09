@@ -47,3 +47,32 @@ export function useDashboardMetrics(year: number, month: number, enabled = true)
     },
   });
 }
+
+export interface BestCustomer {
+  customerId: string;
+  name: string;
+  salesCount: number;
+  totalCents: number;
+  lastSaleAt: string;
+}
+
+/** Melhores clientes do período (por valor comprado). */
+export function useBestCustomers(from: string, to: string, limit = 10) {
+  const { client, active } = useCompany();
+  const companyId = active?.id ?? null;
+  return useQuery({
+    queryKey: ['best-customers', companyId, from, to, limit],
+    enabled: !!companyId,
+    queryFn: async (): Promise<BestCustomer[]> => {
+      const { data, error } = await client.rpc('best_customers', { p_company: companyId!, p_from: from, p_to: to, p_limit: limit });
+      if (error) fail(error);
+      return (data ?? []).map((r) => ({
+        customerId: r.customer_id,
+        name: r.name,
+        salesCount: Number(r.sales_count),
+        totalCents: Number(r.total_cents),
+        lastSaleAt: r.last_sale_at,
+      }));
+    },
+  });
+}

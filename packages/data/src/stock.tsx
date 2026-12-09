@@ -76,3 +76,41 @@ export function useAdjustStock() {
       ]),
   });
 }
+
+export interface CountItem {
+  productId: string;
+  counted: number;
+}
+
+export interface CountResult {
+  productId: string;
+  before: number;
+  counted: number;
+  diff: number;
+}
+
+/** Contagem de inventário em lote (nível Avançado). Só o que difere do saldo vira ajuste. */
+export function useStockCount() {
+  const { client, active } = useCompany();
+  const qc = useQueryClient();
+  const companyId = active?.id ?? null;
+  return useMutation({
+    mutationFn: async (items: CountItem[]): Promise<CountResult[]> => {
+      const { data, error } = await client.rpc('stock_count', {
+        p_company: companyId!,
+        p_items: items.map((i) => ({ product_id: i.productId, counted: i.counted })),
+      });
+      if (error) fail(error);
+      return ((data ?? []) as unknown as { product_id: string; before: number; counted: number; diff: number }[]).map((r) => ({
+        productId: r.product_id,
+        before: Number(r.before),
+        counted: Number(r.counted),
+        diff: Number(r.diff),
+      }));
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['products', companyId] });
+      void qc.invalidateQueries({ queryKey: ['stock', companyId] });
+    },
+  });
+}

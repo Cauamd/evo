@@ -21,6 +21,7 @@ const EMPTY: ProductValues = {
   kind: "product",
   name: "",
   sku: "",
+  barcode: "",
   categoryName: "",
   unit: "un",
   priceCents: 0,
@@ -114,6 +115,7 @@ export function ProductForm({
             kind: product.kind,
             name: product.name,
             sku: product.sku ?? "",
+            barcode: product.barcode ?? "",
             categoryName: product.categoryName,
             unit: product.unit,
             priceCents: product.priceCents,
@@ -252,6 +254,9 @@ export function ProductForm({
         )}
         <Field label="Código" htmlFor="p-sku" error={errors.sku?.message} hint="O código que você usa na loja" optional>
           <Input id="p-sku" placeholder="Ex.: CAM-P-AZ" {...register("sku")} />
+        </Field>
+        <Field label="Código de barras" htmlFor="p-barcode" error={errors.barcode?.message} hint="Bipe com o leitor ou digite" optional>
+          <Input id="p-barcode" inputMode="numeric" placeholder="Ex.: 7891000100103" {...register("barcode")} />
         </Field>
         <Field label="Foto" htmlFor="p-photo" optional>
           <div className="flex items-center gap-3">

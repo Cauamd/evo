@@ -9,7 +9,7 @@ export interface AuditEntry {
   detail: Record<string, unknown>;
 }
 
-export type NotificationKind = 'stock_low' | 'receivable_due' | 'subscription';
+export type NotificationKind = 'stock_low' | 'receivable_due' | 'subscription' | 'birthday' | 'customer_idle';
 
 export interface AppNotification {
   id: string;
@@ -73,8 +73,9 @@ export function auditText(e: Pick<AuditEntry, 'action' | 'detail'>): string {
 }
 
 /** Para onde o aviso leva. */
-export function notificationHref(n: Pick<AppNotification, 'kind'>): '/receber' | '/estoque' | '/' {
+export function notificationHref(n: Pick<AppNotification, 'kind'>): '/receber' | '/estoque' | '/clientes' | '/' {
   if (n.kind === 'receivable_due') return '/receber';
+  if (n.kind === 'birthday' || n.kind === 'customer_idle') return '/clientes';
   if (n.kind === 'stock_low') return '/estoque';
   return '/';
 }

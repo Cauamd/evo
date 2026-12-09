@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { LineChart } from "lucide-react";
 import { toast } from "sonner";
 import { PAYMENT_METHOD_LABELS, groupFor } from "@evo/core";
-import { useSalesSummary } from "@evo/data";
+import { useBestCustomers, useSalesSummary } from "@evo/data";
 import { brl, dateBR, downloadCSV, fromInputDate, int } from "@/lib/format";
 import { Card, CardHeader, EmptyState, PageHeader, PageSkeleton, SectionTag } from "@/components/ui/primitives";
 import { HBars, AreaTrend } from "@/components/charts/Charts";
@@ -23,6 +23,8 @@ export default function SalesReportPage() {
   const [range, setRange] = useState(() => presetRange("mes"));
   const group = groupFor(range.from, range.to);
   const { data: s, isLoading, isError, error, refetch } = useSalesSummary(range.from, range.to, group);
+
+  const { data: melhores = [] } = useBestCustomers(range.from, range.to, 5);
 
   const series = useMemo(() => (s?.byPeriod ?? []).map((p) => ({ label: label(p.period, group === "day"), value: p.totalCents })), [s, group]);
 
@@ -108,6 +110,24 @@ export default function SalesReportPage() {
             </ol>
           </Card>
         </div>
+      )}
+      {melhores.length > 0 && (
+        <Card className="p-5">
+          <CardHeader title="Melhores clientes" subtitle="Por valor comprado no período" />
+          <ol className="mt-4 divide-y divide-[var(--line-light)]">
+            {melhores.map((c, i) => (
+              <li key={c.customerId} className="flex items-baseline justify-between gap-3 py-2.5 text-[14px]">
+                <span className="flex min-w-0 gap-3">
+                  <span className="t-data w-5 text-[12px] text-ink-soft">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="truncate text-ink">{c.name}</span>
+                </span>
+                <span className="t-data shrink-0 text-ink-soft">
+                  {int(c.salesCount)} compra{c.salesCount === 1 ? "" : "s"} · <span className="text-ink">{brl(c.totalCents)}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </Card>
       )}
     </div>
   );

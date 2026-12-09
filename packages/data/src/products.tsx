@@ -5,7 +5,7 @@ import { useCompany } from './company';
 import { fail, DataError } from './errors';
 
 export const PRODUCT_COLUMNS =
-  'id, company_id, kind, name, sku, category_id, unit, price_cents, min_stock, photo_url, description, track_stock, active, parent_id, variant, created_at, updated_at';
+  'id, company_id, kind, name, sku, barcode, category_id, unit, price_cents, min_stock, photo_url, description, track_stock, active, parent_id, variant, created_at, updated_at';
 
 export interface Category {
   id: string;
@@ -19,6 +19,7 @@ export interface Product {
   kind: ProductKind;
   name: string;
   sku: string | null;
+  barcode: string | null;
   categoryId: string | null;
   categoryName: string;
   unit: Unit;
@@ -73,6 +74,7 @@ export function useProducts() {
         kind: p.kind as ProductKind,
         name: p.name,
         sku: p.sku,
+        barcode: p.barcode,
         categoryId: p.category_id,
         categoryName: (p.category_id && nomeCat.get(p.category_id)) || '',
         unit: p.unit as Unit,
@@ -174,6 +176,7 @@ export function useSaveProduct() {
         kind: values.kind,
         name: values.name.trim(),
         sku: values.sku.trim() || null,
+        ...(values.barcode !== undefined ? { barcode: values.barcode.trim() || null } : {}),
         category_id: categoryId,
         unit: values.unit,
         price_cents: values.priceCents,

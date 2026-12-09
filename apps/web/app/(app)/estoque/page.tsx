@@ -225,7 +225,7 @@ function StockInner() {
 
   return (
     <div className="space-y-5">
-      <PageHeader tag={<SectionTag n={7}>Estoque</SectionTag>} first="Meu estoque." second="Saldo em tempo real, item por item." />
+      <PageHeader tag={<SectionTag n={7}>Estoque</SectionTag>} first="Meu estoque." second="Saldo em tempo real, item por item." actions={<Button href="/estoque/contagem" variant="secondary">Contagem de inventário</Button>} />
       <Tabs
         id="estoque-aba"
         value={aba}
