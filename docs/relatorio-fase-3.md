@@ -16,16 +16,23 @@ Data: 2026-12-09. Todas as migrations 0100 a 0800 estão aplicadas no projeto EV
 | T13 | Lembretes de aniversário e de cliente parado, melhores clientes no relatório de vendas | #31 |
 | T4 | Perfil do negócio (`/bem-vindo`), vocabulário (`useVocab`) | #32 |
 
+## Depois do primeiro relatório (PR #34)
+
+- **Contas a pagar** (plano Completo, só o dono): tabela, RPCs, pgTAP e tela `/pagar`.
+- **Pedido de compra**: já existia. Compra sem recebimento aparece como "A caminho" e `receive_purchase` dá a entrada, então não precisou de migration.
+- **App Expo**: telas de planos, caixa, contas a pagar e orçamentos (lista e envio por WhatsApp), aviso de limite do plano (53400) com atalho para os planos, contagem de inventário com leitura de código de barras pela câmera, bloqueio opcional por digital ou rosto.
+- **Perfil do negócio**: o dashboard convida o dono a responder `/bem-vindo` até ele preencher.
+- Os recibos de folha já têm botão de WhatsApp na tela `/equipe`.
+
 ## Pulado ou pendente
 
-- **T14 Mercado Pago** e **T15 Resend/SMTP**: dependem de credenciais do dono (conta única do Evo, chave do Resend, variáveis na Vercel). Ver ADR 0019.
-- **T10 restante**: contas a pagar e pedido de compra (status `ordered`), tela do caixa no app.
-- **T11 no app**: leitura de código de barras pela câmera exige aparelho real.
-- **T2/T3 e T1 no app (Expo)**: base visual, tela de planos, LimitModal, biometria. Nada foi feito no app nesta fase.
-- **T4**: `ProfileWidgets` no dashboard e redirecionamento automático para `/bem-vindo` após o cadastro.
-- **T9**: botão de WhatsApp no recibo de folha (a tela `/equipe` já envia pelo WhatsApp).
-- Confirmação de e-mail segue desligada (autoconfirm temporário) até haver SMTP.
+- **T14 Mercado Pago** e **T15 Resend/SMTP**: dependem de credenciais do dono (conta única do Evo, chave do Resend, variáveis na Vercel). Ver ADR 0019. A confirmação de e-mail segue desligada até haver SMTP.
+- **App sem teste em aparelho**: as telas novas, a câmera e a biometria passaram só em typecheck e lint. Falta rodar em celular real (rotas tipadas do Expo são regeneradas ao abrir o app).
+- **Visual do app (T2/T3)**: não houve redesenho da base visual do app, só as telas novas no estilo existente.
+- **Criar orçamento no app**: a lista e o envio existem; a criação continua só no navegador.
+- **E2E** das telas novas (`/equipe`, `/orcamentos`, `/caixa`, `/bem-vindo`, `/pagar`) ainda não foram escritos.
+- **`ProfileWidgets` no dashboard** e uso amplo de `useVocab` nas telas: só o convite ao perfil foi feito.
 
 ## Como seguir
 
-Os PRs #24 a #32 estão empilhados, cada um com base no anterior. Mesclar na ordem, do #24 ao #32. As migrations já estão em produção, então o merge não aplica nada novo.
+Os PRs #24 a #33 já foram mesclados na `main`. O PR #34 traz contas a pagar e as telas do app; a migration 0010 já está em produção.
