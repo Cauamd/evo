@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { contaComEmpresa, unique } from "./helpers";
+import { contaComEmpresa, ligarModulo, unique } from "./helpers";
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
 // Fase 3, T10: contas a pagar (plano Completo; o teste grátis vale como Deluxe).
 test("contas a pagar: lança, marca como paga e exclui", async ({ page }) => {
   await contaComEmpresa(page, unique("pagar"), "Loja das Contas");
+  await ligarModulo(page, "Compras e fornecedores");
   await page.goto("/pagar");
   await expect(page.getByText("Nenhuma conta lançada")).toBeVisible({ timeout: 15_000 });
 
@@ -29,6 +30,7 @@ test("contas a pagar: lança, marca como paga e exclui", async ({ page }) => {
 
 test("contas a pagar: valor zero não passa", async ({ page }) => {
   await contaComEmpresa(page, unique("pagar"), "Loja das Contas Zero");
+  await ligarModulo(page, "Compras e fornecedores");
   await page.goto("/pagar");
   await page.getByRole("button", { name: "Nova conta" }).first().click();
   const form = page.getByRole("dialog");
