@@ -14,6 +14,8 @@ export const MODULE_KEYS = [
   'dashboard',
   'quotes',
   'funnel',
+  'cash',
+  'payroll',
 ] as const;
 
 export type ModuleKey = (typeof MODULE_KEYS)[number];
@@ -80,6 +82,18 @@ export const MODULES: readonly ModuleInfo[] = [
     label: 'Funil de clientes',
     description: 'Acompanhe cada cliente por etapa.',
     dependsOn: ['customers'],
+  },
+  {
+    key: 'cash',
+    label: 'Caixa',
+    description: 'Abrir e fechar o caixa, sangria e suprimento.',
+    dependsOn: ['sales'],
+  },
+  {
+    key: 'payroll',
+    label: 'Equipe e folha',
+    description: 'Funcionários, pagamentos, vales e comissão.',
+    dependsOn: [],
   },
   {
     key: 'reports',

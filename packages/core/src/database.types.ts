@@ -80,6 +80,119 @@ export type Database = {
           },
         ];
       };
+      cash_entries: {
+        Row: {
+          amount_cents: number;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: string;
+          method: string;
+          note: string | null;
+          sale_id: string | null;
+          session_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind: string;
+          method: string;
+          note?: string | null;
+          sale_id?: string | null;
+          session_id: string;
+        };
+        Update: {
+          amount_cents?: number;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: string;
+          method?: string;
+          note?: string | null;
+          sale_id?: string | null;
+          session_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'cash_entries_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'cash_entries_sale_id_fkey';
+            columns: ['sale_id'];
+            isOneToOne: false;
+            referencedRelation: 'sales';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'cash_entries_session_id_fkey';
+            columns: ['session_id'];
+            isOneToOne: false;
+            referencedRelation: 'cash_sessions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      cash_sessions: {
+        Row: {
+          closed_at: string | null;
+          closed_by: string | null;
+          company_id: string;
+          counted_cents: number | null;
+          created_at: string;
+          expected_cents: number | null;
+          id: string;
+          opened_at: string;
+          opened_by: string | null;
+          opening_cents: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          closed_at?: string | null;
+          closed_by?: string | null;
+          company_id: string;
+          counted_cents?: number | null;
+          created_at?: string;
+          expected_cents?: number | null;
+          id?: string;
+          opened_at?: string;
+          opened_by?: string | null;
+          opening_cents?: number;
+          updated_at?: string;
+        };
+        Update: {
+          closed_at?: string | null;
+          closed_by?: string | null;
+          company_id?: string;
+          counted_cents?: number | null;
+          created_at?: string;
+          expected_cents?: number | null;
+          id?: string;
+          opened_at?: string;
+          opened_by?: string | null;
+          opening_cents?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'cash_sessions_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       categories: {
         Row: {
           active: boolean;
@@ -1564,6 +1677,21 @@ export type Database = {
         Args: { p_reason: string; p_sale: string };
         Returns: undefined;
       };
+      cash_expected: { Args: { p_session: string }; Returns: number };
+      cash_guard: { Args: { p_company: string }; Returns: undefined };
+      cash_move: {
+        Args: {
+          p_amount_cents: number;
+          p_company: string;
+          p_kind: string;
+          p_note: string;
+        };
+        Returns: undefined;
+      };
+      close_cash_session: {
+        Args: { p_company: string; p_counted_cents?: number };
+        Returns: Json;
+      };
       company_team: {
         Args: { p_company: string };
         Returns: {
@@ -1687,6 +1815,10 @@ export type Database = {
       next_number: {
         Args: { p_company: string; p_key: string };
         Returns: number;
+      };
+      open_cash_session: {
+        Args: { p_company: string; p_opening_cents?: number };
+        Returns: string;
       };
       plan_allows: {
         Args: { p_company: string; p_feature: string };

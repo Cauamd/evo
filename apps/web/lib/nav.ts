@@ -1,5 +1,6 @@
 import {
   Boxes,
+  Wallet,
   FileBarChart,
   FilePlus2,
   FileSpreadsheet,
@@ -32,6 +33,7 @@ export const NAV: NavItem[] = [
   { href: "/relatorio-vendas", label: "Relatório de Vendas", icon: FileBarChart, module: "reports" },
   { href: "/clientes", label: "Clientes", icon: Users, module: "customers" },
   { href: "/produtos", label: "Produtos", icon: Package, module: "products" },
+  { href: "/caixa", label: "Caixa", icon: Wallet, module: "cash" },
   { href: "/estoque", label: "Estoque", icon: Boxes, module: "stock" },
   { href: "/fornecedores", label: "Fornecedores", icon: Truck, module: "purchases" },
   { href: "/compras", label: "Compras", icon: Receipt, module: "purchases" },
@@ -47,6 +49,7 @@ export const PAGE_TITLES: Record<string, string> = {
   "/relatorio-vendas": "Relatório de Vendas",
   "/clientes": "Clientes",
   "/produtos": "Produtos",
+  "/caixa": "Caixa",
   "/estoque": "Estoque",
   "/fornecedores": "Fornecedores",
   "/compras": "Compras",
