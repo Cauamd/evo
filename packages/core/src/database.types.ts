@@ -552,6 +552,72 @@ export type Database = {
           },
         ];
       };
+      employees: {
+        Row: {
+          active: boolean;
+          amount_cents: number;
+          commission_pct: number;
+          company_id: string;
+          cpf: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          name: string;
+          pay_day: number;
+          pay_type: string;
+          phone: string | null;
+          pix_key: string | null;
+          role: string | null;
+          updated_at: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          amount_cents?: number;
+          commission_pct?: number;
+          company_id: string;
+          cpf?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name: string;
+          pay_day?: number;
+          pay_type?: string;
+          phone?: string | null;
+          pix_key?: string | null;
+          role?: string | null;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          active?: boolean;
+          amount_cents?: number;
+          commission_pct?: number;
+          company_id?: string;
+          cpf?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name?: string;
+          pay_day?: number;
+          pay_type?: string;
+          phone?: string | null;
+          pix_key?: string | null;
+          role?: string | null;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'employees_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       notifications: {
         Row: {
           company_id: string;
@@ -593,6 +659,147 @@ export type Database = {
             columns: ['company_id'];
             isOneToOne: false;
             referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      payroll_advances: {
+        Row: {
+          amount_cents: number;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          employee_id: string;
+          id: string;
+          kind: string;
+          note: string | null;
+          occurred_on: string;
+          payment_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          employee_id: string;
+          id?: string;
+          kind: string;
+          note?: string | null;
+          occurred_on?: string;
+          payment_id?: string | null;
+        };
+        Update: {
+          amount_cents?: number;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          employee_id?: string;
+          id?: string;
+          kind?: string;
+          note?: string | null;
+          occurred_on?: string;
+          payment_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payroll_advances_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payroll_advances_employee_id_fkey';
+            columns: ['employee_id'];
+            isOneToOne: false;
+            referencedRelation: 'employees';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payroll_advances_payment_id_fkey';
+            columns: ['payment_id'];
+            isOneToOne: false;
+            referencedRelation: 'payroll_payments';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      payroll_payments: {
+        Row: {
+          advances_cents: number;
+          base_cents: number;
+          commission_cents: number;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          days: number | null;
+          discounts_cents: number;
+          due_date: string;
+          employee_id: string;
+          id: string;
+          paid_at: string | null;
+          period: string;
+          public_code: string;
+          sales_cents: number;
+          status: string;
+          total_cents: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          advances_cents?: number;
+          base_cents?: number;
+          commission_cents?: number;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          days?: number | null;
+          discounts_cents?: number;
+          due_date: string;
+          employee_id: string;
+          id?: string;
+          paid_at?: string | null;
+          period: string;
+          public_code?: string;
+          sales_cents?: number;
+          status?: string;
+          total_cents?: number;
+          updated_at?: string;
+        };
+        Update: {
+          advances_cents?: number;
+          base_cents?: number;
+          commission_cents?: number;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          days?: number | null;
+          discounts_cents?: number;
+          due_date?: string;
+          employee_id?: string;
+          id?: string;
+          paid_at?: string | null;
+          period?: string;
+          public_code?: string;
+          sales_cents?: number;
+          status?: string;
+          total_cents?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payroll_payments_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payroll_payments_employee_id_fkey';
+            columns: ['employee_id'];
+            isOneToOne: false;
+            referencedRelation: 'employees';
             referencedColumns: ['id'];
           },
         ];
@@ -1301,6 +1508,7 @@ export type Database = {
           notes: string | null;
           number: number;
           receipt_token: string;
+          seller_id: string | null;
           sold_at: string;
           status: string;
           subtotal_cents: number;
@@ -1322,6 +1530,7 @@ export type Database = {
           notes?: string | null;
           number: number;
           receipt_token?: string;
+          seller_id?: string | null;
           sold_at?: string;
           status?: string;
           subtotal_cents: number;
@@ -1342,6 +1551,7 @@ export type Database = {
           notes?: string | null;
           number?: number;
           receipt_token?: string;
+          seller_id?: string | null;
           sold_at?: string;
           status?: string;
           subtotal_cents?: number;
@@ -1362,6 +1572,13 @@ export type Database = {
             columns: ['customer_id'];
             isOneToOne: false;
             referencedRelation: 'customers';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'sales_seller_id_fkey';
+            columns: ['seller_id'];
+            isOneToOne: false;
+            referencedRelation: 'employees';
             referencedColumns: ['id'];
           },
         ];
@@ -1584,6 +1801,16 @@ export type Database = {
     };
     Functions: {
       accept_invite: { Args: { p_invite: string }; Returns: string };
+      add_payroll_advance: {
+        Args: {
+          p_amount_cents: number;
+          p_employee: string;
+          p_kind: string;
+          p_note?: string;
+          p_on?: string;
+        };
+        Returns: string;
+      };
       adjust_stock: {
         Args: {
           p_kind?: string;
@@ -1669,6 +1896,10 @@ export type Database = {
       can: { Args: { p_company: string; p_perm: string }; Returns: boolean };
       can_purchase: { Args: { p_company: string }; Returns: boolean };
       can_write: { Args: { p_company: string }; Returns: boolean };
+      cancel_payroll_payment: {
+        Args: { p_payment: string };
+        Returns: undefined;
+      };
       cancel_purchase: {
         Args: { p_purchase: string; p_reason: string };
         Returns: undefined;
@@ -1754,6 +1985,19 @@ export type Database = {
         Args: { p_company: string; p_ids?: string[] };
         Returns: undefined;
       };
+      employee_list: {
+        Args: { p_company: string };
+        Returns: {
+          active: boolean;
+          cpf_masked: string;
+          id: string;
+          name: string;
+          pay_type: string;
+          phone: string;
+          pix_masked: string;
+          role: string;
+        }[];
+      };
       export_company_data: {
         Args: { p_company: string; p_what: string };
         Returns: Json;
@@ -1792,6 +2036,7 @@ export type Database = {
         Args: { p_company: string; p_ids?: string[] };
         Returns: undefined;
       };
+      mark_payroll_paid: { Args: { p_payment: string }; Returns: undefined };
       module_dependencies: { Args: { p_key: string }; Returns: string[] };
       module_enabled: {
         Args: { p_company: string; p_key: string };
@@ -1820,6 +2065,7 @@ export type Database = {
         Args: { p_company: string; p_opening_cents?: number };
         Returns: string;
       };
+      payroll_guard: { Args: { p_company: string }; Returns: undefined };
       plan_allows: {
         Args: { p_company: string; p_feature: string };
         Returns: boolean;
@@ -1829,6 +2075,10 @@ export type Database = {
         Returns: number;
       };
       plan_rank: { Args: { p_plan: string }; Returns: number };
+      prepare_payroll_payment: {
+        Args: { p_days?: number; p_employee: string; p_period: string };
+        Returns: string;
+      };
       product_costs: {
         Args: { p_company: string };
         Returns: {
@@ -1837,6 +2087,7 @@ export type Database = {
         }[];
       };
       product_has_history: { Args: { p_product: string }; Returns: boolean };
+      public_payroll_receipt: { Args: { p_code: string }; Returns: Json };
       public_quote: { Args: { p_code: string }; Returns: Json };
       public_receipt: { Args: { p_token: string }; Returns: Json };
       purchases_summary: {
@@ -1952,6 +2203,10 @@ export type Database = {
       };
       set_recipe: {
         Args: { p_items: Json; p_product: string };
+        Returns: undefined;
+      };
+      set_sale_seller: {
+        Args: { p_employee: string; p_sale: string };
         Returns: undefined;
       };
       stock_policy: { Args: { p_company: string }; Returns: string };
