@@ -61,7 +61,6 @@ Criadas seguindo o design do evo-frontend, como você pediu.
 - Os relatórios perderam os filtros por cliente e por produto do protótipo; ficam por período e agrupamento.
 - **Avisos são gerados ao abrir o app**, sem tarefa agendada. "Lido" vale por empresa, não por pessoa.
 - No modo só leitura, os botões de cadastro continuam visíveis na web; o erro vem como "Você não tem permissão" e a faixa explica o motivo. No app, "Nova venda" some da home.
-- Código antigo de alertas simulados (`useAlerts` em `lib/insights.ts`) ficou sem uso.
 
 ## Pendente
 - **Agora, no fim da Fase 2:**
