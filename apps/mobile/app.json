@@ -20,7 +20,8 @@
     "plugins": [
       "expo-router",
       ["expo-splash-screen", { "backgroundColor": "#0a0b1e", "image": "./assets/images/splash-icon.png", "imageWidth": 120 }],
-      "expo-build-properties"
+      "expo-build-properties",
+      ["expo-camera", { "cameraPermission": "O Evo usa a câmera para ler o código de barras dos produtos." }]
     ],
     "experiments": { "typedRoutes": true, "reactCompiler": true }
   }
