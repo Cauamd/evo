@@ -93,6 +93,11 @@ export const productSchema = z
     kind: z.enum(['product', 'supply', 'service']),
     name: z.string().trim().min(2, 'Digite o nome').max(120, 'Use até 120 letras'),
     sku: z.string().trim().max(60, 'Use até 60 caracteres'),
+    barcode: z
+      .string()
+      .trim()
+      .regex(/^([0-9A-Za-z-]{4,40})?$/, 'Use de 4 a 40 letras ou números')
+      .optional(),
     categoryName: z.string().trim().max(60, 'Use até 60 letras'),
     unit: z.enum(['un', 'kg', 'g', 'l', 'ml', 'm', 'cx', 'pct']),
     priceCents: centsRule('Digite o preço de venda'),

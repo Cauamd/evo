@@ -867,6 +867,7 @@ export type Database = {
       products: {
         Row: {
           active: boolean;
+          barcode: string | null;
           category_id: string | null;
           company_id: string;
           cost_cents: number;
@@ -889,6 +890,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           active?: boolean;
+          barcode?: string | null;
           category_id?: string | null;
           company_id: string;
           cost_cents?: number;
@@ -910,6 +912,7 @@ export type Database = {
         };
         Update: {
           active?: boolean;
+          barcode?: string | null;
           category_id?: string | null;
           company_id?: string;
           cost_cents?: number;
@@ -1893,6 +1896,21 @@ export type Database = {
         Args: { p_action: string; p_company: string; p_detail: Json };
         Returns: undefined;
       };
+      best_customers: {
+        Args: {
+          p_company: string;
+          p_from: string;
+          p_limit?: number;
+          p_to: string;
+        };
+        Returns: {
+          customer_id: string;
+          last_sale_at: string;
+          name: string;
+          sales_count: number;
+          total_cents: number;
+        }[];
+      };
       can: { Args: { p_company: string; p_perm: string }; Returns: boolean };
       can_purchase: { Args: { p_company: string }; Returns: boolean };
       can_write: { Args: { p_company: string }; Returns: boolean };
@@ -2079,6 +2097,10 @@ export type Database = {
         Args: { p_days?: number; p_employee: string; p_period: string };
         Returns: string;
       };
+      product_by_barcode: {
+        Args: { p_barcode: string; p_company: string };
+        Returns: string;
+      };
       product_costs: {
         Args: { p_company: string };
         Returns: {
@@ -2133,6 +2155,10 @@ export type Database = {
       };
       recipe_cost: { Args: { p_product: string }; Returns: number };
       refresh_notifications: { Args: { p_company: string }; Returns: undefined };
+      refresh_notifications_base: {
+        Args: { p_company: string };
+        Returns: undefined;
+      };
       request_plan: {
         Args: { p_company: string; p_cycle: string; p_plan: string };
         Returns: undefined;
@@ -2209,6 +2235,7 @@ export type Database = {
         Args: { p_employee: string; p_sale: string };
         Returns: undefined;
       };
+      stock_count: { Args: { p_company: string; p_items: Json }; Returns: Json };
       stock_policy: { Args: { p_company: string }; Returns: string };
       storage_company: { Args: { p_name: string }; Returns: string };
       subscription_state: { Args: { p_company: string }; Returns: string };
