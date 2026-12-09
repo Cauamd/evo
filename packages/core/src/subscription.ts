@@ -49,13 +49,13 @@ export function subscriptionBanner(s: SubscriptionInfo): SubscriptionBanner | nu
       return {
         tone: left <= 3 ? 'aviso' : 'info',
         title: left <= 0 ? 'Seu teste grátis termina hoje' : `Teste grátis: faltam ${dias(left)}`,
-        text: 'Depois disso, a conta fica só para consulta até a assinatura ser renovada.',
+        text: 'Depois disso, a conta segue no plano Essencial, com limites de cadastros e vendas.',
       };
     case 'trial_expired':
       return {
         tone: 'erro',
         title: 'Seu teste grátis acabou',
-        text: 'Você ainda vê e exporta seus dados, mas não dá para registrar nada novo até a renovação.',
+        text: 'Sua conta está no plano Essencial. Escolha um plano para liberar os demais módulos e tirar os limites.',
       };
     case 'active':
       return left <= 5 && s.paidUntil
