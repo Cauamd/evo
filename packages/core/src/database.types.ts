@@ -1,6 +1,11 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: '17.1';
+  };
   public: {
     Tables: {
       admin_access_logs: {
@@ -475,6 +480,66 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      plan_features: {
+        Row: {
+          feature: string;
+          min_plan: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          feature: string;
+          min_plan: string;
+        };
+        Update: {
+          feature?: string;
+          min_plan?: string;
+        };
+        Relationships: [];
+      };
+      plan_limits: {
+        Row: {
+          customers: number | null;
+          plan: string;
+          products: number | null;
+          sales_month: number | null;
+          users: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          customers?: number | null;
+          plan: string;
+          products?: number | null;
+          sales_month?: number | null;
+          users?: number | null;
+        };
+        Update: {
+          customers?: number | null;
+          plan?: string;
+          products?: number | null;
+          sales_month?: number | null;
+          users?: number | null;
+        };
+        Relationships: [];
+      };
+      plan_module_levels: {
+        Row: {
+          level: string;
+          module_key: string;
+          plan: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          level: string;
+          module_key: string;
+          plan: string;
+        };
+        Update: {
+          level?: string;
+          module_key?: string;
+          plan?: string;
+        };
+        Relationships: [];
       };
       products: {
         Row: {
@@ -1143,32 +1208,47 @@ export type Database = {
       };
       subscriptions: {
         Row: {
+          billing_cycle: string;
           company_id: string;
           created_at: string;
           notes: string | null;
           paid_until: string | null;
+          plan: string;
           price_cents: number | null;
+          requested_at: string | null;
+          requested_cycle: string | null;
+          requested_plan: string | null;
           status: string;
           trial_ends_at: string | null;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
+          billing_cycle?: string;
           company_id: string;
           created_at?: string;
           notes?: string | null;
           paid_until?: string | null;
+          plan?: string;
           price_cents?: number | null;
+          requested_at?: string | null;
+          requested_cycle?: string | null;
+          requested_plan?: string | null;
           status?: string;
           trial_ends_at?: string | null;
           updated_at?: string;
         };
         Update: {
+          billing_cycle?: string;
           company_id?: string;
           created_at?: string;
           notes?: string | null;
           paid_until?: string | null;
+          plan?: string;
           price_cents?: number | null;
+          requested_at?: string | null;
+          requested_cycle?: string | null;
+          requested_plan?: string | null;
           status?: string;
           trial_ends_at?: string | null;
           updated_at?: string;
@@ -1288,8 +1368,10 @@ export type Database = {
       admin_set_subscription: {
         Args: {
           p_company: string;
+          p_cycle?: string;
           p_notes?: string;
           p_paid_until?: string;
+          p_plan?: string;
           p_price_cents?: number;
           p_status: string;
           p_trial_ends_at?: string;
@@ -1323,8 +1405,14 @@ export type Database = {
       can: { Args: { p_company: string; p_perm: string }; Returns: boolean };
       can_purchase: { Args: { p_company: string }; Returns: boolean };
       can_write: { Args: { p_company: string }; Returns: boolean };
-      cancel_purchase: { Args: { p_purchase: string; p_reason: string }; Returns: undefined };
-      cancel_sale: { Args: { p_reason: string; p_sale: string }; Returns: undefined };
+      cancel_purchase: {
+        Args: { p_purchase: string; p_reason: string };
+        Returns: undefined;
+      };
+      cancel_sale: {
+        Args: { p_reason: string; p_sale: string };
+        Returns: undefined;
+      };
       company_team: {
         Args: { p_company: string };
         Returns: {
@@ -1336,11 +1424,20 @@ export type Database = {
         }[];
       };
       create_company: {
-        Args: { p_document?: string; p_modules?: string[]; p_name: string; p_segment?: string };
+        Args: {
+          p_document?: string;
+          p_modules?: string[];
+          p_name: string;
+          p_segment?: string;
+        };
         Returns: string;
       };
-      create_purchase: { Args: { p_company: string; p_purchase: Json }; Returns: string };
+      create_purchase: {
+        Args: { p_company: string; p_purchase: Json };
+        Returns: string;
+      };
       create_sale: { Args: { p_company: string; p_sale: Json }; Returns: Json };
+      current_plan: { Args: { p_company: string }; Returns: string };
       customer_stats: {
         Args: { p_company: string; p_customer?: string };
         Returns: {
@@ -1365,9 +1462,17 @@ export type Database = {
         Args: { p_company: string; p_month: number; p_year: number };
         Returns: Json;
       };
-      export_company_data: { Args: { p_company: string; p_what: string }; Returns: Json };
+      export_company_data: {
+        Args: { p_company: string; p_what: string };
+        Returns: Json;
+      };
       find_duplicate_customers: {
-        Args: { p_company: string; p_document: string; p_exclude?: string; p_phone: string };
+        Args: {
+          p_company: string;
+          p_document: string;
+          p_exclude?: string;
+          p_phone: string;
+        };
         Returns: {
           customer_id: string;
           document: string;
@@ -1377,8 +1482,14 @@ export type Database = {
         }[];
       };
       finish_onboarding: { Args: { p_company: string }; Returns: string };
-      has_role: { Args: { p_company: string; p_role: string }; Returns: boolean };
-      import_rows: { Args: { p_company: string; p_kind: string; p_rows: Json }; Returns: Json };
+      has_role: {
+        Args: { p_company: string; p_role: string };
+        Returns: boolean;
+      };
+      import_rows: {
+        Args: { p_company: string; p_kind: string; p_rows: Json };
+        Returns: Json;
+      };
       is_evo_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_member: { Args: { p_company: string }; Returns: boolean };
       log_admin_access: {
@@ -1390,7 +1501,14 @@ export type Database = {
         Returns: undefined;
       };
       module_dependencies: { Args: { p_key: string }; Returns: string[] };
-      module_enabled: { Args: { p_company: string; p_key: string }; Returns: boolean };
+      module_enabled: {
+        Args: { p_company: string; p_key: string };
+        Returns: boolean;
+      };
+      module_level: {
+        Args: { p_company: string; p_module: string };
+        Returns: string;
+      };
       my_pending_invites: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1402,7 +1520,19 @@ export type Database = {
         }[];
       };
       my_subscription: { Args: { p_company: string }; Returns: Json };
-      next_number: { Args: { p_company: string; p_key: string }; Returns: number };
+      next_number: {
+        Args: { p_company: string; p_key: string };
+        Returns: number;
+      };
+      plan_allows: {
+        Args: { p_company: string; p_feature: string };
+        Returns: boolean;
+      };
+      plan_limit: {
+        Args: { p_company: string; p_kind: string };
+        Returns: number;
+      };
+      plan_rank: { Args: { p_plan: string }; Returns: number };
       product_costs: {
         Args: { p_company: string };
         Returns: {
@@ -1413,7 +1543,12 @@ export type Database = {
       product_has_history: { Args: { p_product: string }; Returns: boolean };
       public_receipt: { Args: { p_token: string }; Returns: Json };
       purchases_summary: {
-        Args: { p_company: string; p_from: string; p_group?: string; p_to: string };
+        Args: {
+          p_company: string;
+          p_from: string;
+          p_group?: string;
+          p_to: string;
+        };
         Returns: Json;
       };
       receivables: {
@@ -1446,7 +1581,14 @@ export type Database = {
       };
       recipe_cost: { Args: { p_product: string }; Returns: number };
       refresh_notifications: { Args: { p_company: string }; Returns: undefined };
-      require_evo_admin: { Args: Record<PropertyKey, never>; Returns: undefined };
+      request_plan: {
+        Args: { p_company: string; p_cycle: string; p_plan: string };
+        Returns: undefined;
+      };
+      require_evo_admin: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       restock_list: {
         Args: { p_company: string };
         Returns: {
@@ -1478,17 +1620,34 @@ export type Database = {
         }[];
       };
       sales_summary: {
-        Args: { p_company: string; p_from: string; p_group?: string; p_to: string };
+        Args: {
+          p_company: string;
+          p_from: string;
+          p_group?: string;
+          p_to: string;
+        };
         Returns: Json;
       };
       set_company_module: {
         Args: { p_company: string; p_enabled: boolean; p_key: string };
         Returns: undefined;
       };
-      set_company_settings: { Args: { p_company: string; p_settings: Json }; Returns: Json };
-      set_initial_stock: { Args: { p_product: string; p_quantity: number }; Returns: number };
-      set_purchase_paid: { Args: { p_paid: boolean; p_purchase: string }; Returns: undefined };
-      set_recipe: { Args: { p_items: Json; p_product: string }; Returns: undefined };
+      set_company_settings: {
+        Args: { p_company: string; p_settings: Json };
+        Returns: Json;
+      };
+      set_initial_stock: {
+        Args: { p_product: string; p_quantity: number };
+        Returns: number;
+      };
+      set_purchase_paid: {
+        Args: { p_paid: boolean; p_purchase: string };
+        Returns: undefined;
+      };
+      set_recipe: {
+        Args: { p_items: Json; p_product: string };
+        Returns: undefined;
+      };
       stock_policy: { Args: { p_company: string }; Returns: string };
       storage_company: { Args: { p_name: string }; Returns: string };
       subscription_state: { Args: { p_company: string }; Returns: string };
@@ -1516,7 +1675,9 @@ export type Tables<
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
       Row: infer R;
@@ -1539,7 +1700,9 @@ export type TablesInsert<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Insert: infer I;
     }
@@ -1561,7 +1724,9 @@ export type TablesUpdate<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Update: infer U;
     }
@@ -1583,7 +1748,9 @@ export type Enums<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
     : never) = never,
-> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
     ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
@@ -1597,7 +1764,9 @@ export type CompositeTypes<
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
     : never) = never,
-> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
     ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]

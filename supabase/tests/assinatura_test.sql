@@ -26,12 +26,11 @@ update public.subscriptions set trial_ends_at = (now() at time zone 'America/Sao
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "aaaaaaaa-0000-0000-0000-0000000000c1", "role": "authenticated"}';
 select is(public.subscription_state(:'empresa'), 'trial_expired', 'teste de ontem: vencido');
-select ok(not public.can_write(:'empresa'), 'vencido não escreve');
+select is(public.current_plan(:'empresa'), 'essencial', 'teste vencido cai no Essencial');
 select is((select count(*)::int from public.customers where company_id = :'empresa'), 1, 'mas ainda lê');
-select throws_ok(format($$ insert into public.customers (company_id, name) values (%L, 'Outro') $$, :'empresa'), '42501', null, 'cadastro bloqueado');
-select throws_ok(format($$ select public.create_sale(%L, jsonb_build_object('items', jsonb_build_array(jsonb_build_object('product_id', %L, 'quantity', 1, 'unit_price_cents', 3500)), 'payments', jsonb_build_array(jsonb_build_object('method', 'pix', 'amount_cents', 3500)))) $$, :'empresa', :'caneca'),
-  '42501', null, 'venda bloqueada');
-select is((select (public.my_subscription(:'empresa') ->> 'writable')::boolean), false, 'my_subscription avisa que é só leitura');
+select ok(not public.plan_allows(:'empresa', 'orcamento-link'), 'Essencial não tem orçamento por link');
+select is(public.module_level(:'empresa', 'cash'), null, 'Essencial não tem caixa');
+select is((public.my_subscription(:'empresa') ->> 'plan'), 'essencial', 'my_subscription devolve o plano efetivo');
 
 -- Exportação segue liberada para o dono
 select is(jsonb_array_length(public.export_company_data(:'empresa', 'customers') -> 'rows'), 1, 'dono exporta mesmo em só leitura');
@@ -58,9 +57,9 @@ select is(public.subscription_state(:'empresa'), 'grace', 'venceu há 3 dias: to
 select ok(public.can_write(:'empresa'), 'na tolerância ainda escreve');
 update public.subscriptions set paid_until = (now() at time zone 'America/Sao_Paulo')::date - 8 where company_id = :'empresa';
 select is(public.subscription_state(:'empresa'), 'overdue', 'venceu há 8 dias: atrasada');
-select ok(not public.can_write(:'empresa'), 'atrasada não escreve');
+select is(public.current_plan(:'empresa'), 'essencial', 'atrasada cai no Essencial');
 update public.subscriptions set status = 'canceled' where company_id = :'empresa';
-select ok(not public.can_write(:'empresa'), 'cancelada não escreve');
+select is(public.current_plan(:'empresa'), 'essencial', 'cancelada cai no Essencial');
 
 -- Admin do Evo renova
 set local role authenticated;

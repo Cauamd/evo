@@ -3,6 +3,7 @@ export class DataError extends Error {
   constructor(
     message: string,
     readonly code?: string,
+    readonly hint?: string,
   ) {
     super(message);
   }
@@ -12,6 +13,7 @@ interface PgErro {
   message?: string;
   code?: string;
   details?: string;
+  hint?: string | null;
 }
 
 const INGLES =
@@ -24,6 +26,8 @@ export function dataMessage(
 ): string {
   const msg = erro.message ?? '';
   switch (erro.code) {
+    case '53400':
+      return 'Você chegou ao limite do seu plano. Escolha um plano maior para continuar.';
     case '42501':
       return INGLES.test(msg) || !msg ? 'Você não tem permissão para fazer isso.' : msg;
     case '23505':
@@ -46,11 +50,17 @@ export function dataMessage(
 }
 
 export function fail(erro: PgErro, contexto?: { duplicate?: string; inUse?: string }): never {
-  throw new DataError(dataMessage(erro, contexto), erro.code);
+  throw new DataError(dataMessage(erro, contexto), erro.code, erro.hint ?? undefined);
 }
 
 /** Erro de rede (para a fila offline do app decidir se tenta de novo). */
 export function isNetworkError(e: unknown): boolean {
   const msg = e instanceof Error ? e.message : String(e);
   return /fetch|network|timeout|Sem conexão/i.test(msg);
+}
+
+/** Se o erro for de limite do plano, devolve qual (products, customers, sales, users). */
+export function limitKindOf(e: unknown): 'products' | 'customers' | 'sales' | 'users' | null {
+  if (!(e instanceof DataError) || e.code !== '53400') return null;
+  return e.hint === 'products' || e.hint === 'customers' || e.hint === 'sales' || e.hint === 'users' ? e.hint : null;
 }

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CreditCard } from "lucide-react";
 import { toast } from "sonner";
-import { formatDate } from "@evo/core";
+import { PLAN_IDS, PLAN_LABEL, formatDate } from "@evo/core";
 import { useAdminSetSubscription, useAdminSubscription, type AdminSubscription } from "@/lib/admin";
 import { brl } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
@@ -26,16 +26,38 @@ function Form({ id, sub }: { id: string; sub: AdminSubscription }) {
   const [trial, setTrial] = useState(sub.trial_ends_at ?? "");
   const [paid, setPaid] = useState(sub.paid_until ?? "");
   const [price, setPrice] = useState(sub.price_cents ?? 0);
+  const [plan, setPlan] = useState<AdminSubscription["plan"]>(sub.requested_plan ?? sub.plan);
+  const [cycle, setCycle] = useState<AdminSubscription["billing_cycle"]>(sub.requested_cycle ?? sub.billing_cycle);
   const [notes, setNotes] = useState(sub.notes ?? "");
 
   const salvar = () =>
     set.mutate(
-      { status, trialEndsAt: status === "trial" ? trial || null : trial || null, paidUntil: paid || null, priceCents: price || null, notes },
+      { status, trialEndsAt: status === "trial" ? trial || null : trial || null, paidUntil: paid || null, priceCents: price || null, notes, plan, cycle },
       { onSuccess: () => toast.success("Assinatura salva"), onError: (e) => toast.error(e.message) },
     );
 
   return (
     <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      {sub.requested_plan && (
+        <p className="rounded-xl bg-lav-clara px-4 py-3 text-[14px] sm:col-span-2">
+          Pedido do cliente: plano {PLAN_LABEL[sub.requested_plan]} ({sub.requested_cycle === "yearly" ? "anual" : "mensal"}). Já vem marcado abaixo; salve com situação Assinante para confirmar.
+        </p>
+      )}
+      <Field label="Plano" htmlFor="sub-plan">
+        <Select id="sub-plan" value={plan} onChange={(e) => setPlan(e.target.value as typeof plan)}>
+          {PLAN_IDS.map((p) => (
+            <option key={p} value={p}>
+              {PLAN_LABEL[p]}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label="Ciclo" htmlFor="sub-cycle">
+        <Select id="sub-cycle" value={cycle} onChange={(e) => setCycle(e.target.value as typeof cycle)}>
+          <option value="monthly">Mensal</option>
+          <option value="yearly">Anual</option>
+        </Select>
+      </Field>
       <Field label="Situação" htmlFor="sub-status">
         <Select id="sub-status" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
           <option value="trial">Teste grátis</option>
@@ -76,7 +98,7 @@ export function SubscriptionCard({ id }: { id: string }) {
         subtitle={sub.paid_until ? `Pago até ${formatDate(sub.paid_until)}${sub.price_cents ? ` · ${brl(sub.price_cents)}` : ""}` : sub.trial_ends_at ? `Teste até ${formatDate(sub.trial_ends_at)}` : undefined}
         actions={<Badge tone={sub.state === "active" || sub.state === "trial" ? "sucesso" : sub.state === "grace" ? "aviso" : "erro"}>{STATE_LABEL[sub.state]}</Badge>}
       />
-      <Form key={`${sub.status}-${sub.trial_ends_at}-${sub.paid_until}-${sub.price_cents}`} id={id} sub={sub} />
+      <Form key={`${sub.status}-${sub.plan}-${sub.requested_plan}-${sub.trial_ends_at}-${sub.paid_until}-${sub.price_cents}`} id={id} sub={sub} />
     </Card>
   );
 }

@@ -2,8 +2,16 @@
 
 export type SubscriptionState = 'trial' | 'trial_expired' | 'active' | 'grace' | 'overdue' | 'canceled';
 
+import type { BillingCycle, PlanId } from './plans';
+
 export interface SubscriptionInfo {
   state: SubscriptionState;
+  /** Plano efetivo agora (teste = deluxe; vencido/cancelado = essencial). */
+  plan: PlanId;
+  contractedPlan: PlanId;
+  billingCycle: BillingCycle;
+  requestedPlan: Exclude<PlanId, 'essencial'> | null;
+  requestedCycle: BillingCycle | null;
   status: 'trial' | 'active' | 'canceled';
   trialEndsAt: string | null;
   paidUntil: string | null;
@@ -22,6 +30,11 @@ export function parseSubscription(raw: unknown): SubscriptionInfo {
   const r = raw as Raw;
   return {
     state: r.state as SubscriptionState,
+    plan: (r.plan as PlanId) ?? 'essencial',
+    contractedPlan: (r.contracted_plan as PlanId) ?? 'essencial',
+    billingCycle: (r.billing_cycle as BillingCycle) ?? 'monthly',
+    requestedPlan: (r.requested_plan as SubscriptionInfo['requestedPlan']) ?? null,
+    requestedCycle: (r.requested_cycle as BillingCycle | null) ?? null,
     status: r.status as SubscriptionInfo['status'],
     trialEndsAt: (r.trial_ends_at as string | null) ?? null,
     paidUntil: (r.paid_until as string | null) ?? null,
@@ -49,13 +62,13 @@ export function subscriptionBanner(s: SubscriptionInfo): SubscriptionBanner | nu
       return {
         tone: left <= 3 ? 'aviso' : 'info',
         title: left <= 0 ? 'Seu teste grátis termina hoje' : `Teste grátis: faltam ${dias(left)}`,
-        text: 'Depois disso, a conta fica só para consulta até a assinatura ser renovada.',
+        text: 'Depois disso, a conta segue no plano Essencial, com limites de cadastros e vendas.',
       };
     case 'trial_expired':
       return {
         tone: 'erro',
         title: 'Seu teste grátis acabou',
-        text: 'Você ainda vê e exporta seus dados, mas não dá para registrar nada novo até a renovação.',
+        text: 'Sua conta está no plano Essencial. Escolha um plano para liberar os demais módulos e tirar os limites.',
       };
     case 'active':
       return left <= 5 && s.paidUntil
