@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Copy, ExternalLink, MessageCircle, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { PAYMENT_METHODS, addDays, formatDateTime, formatDate, formatQuantity, isoDay, monthStart, paymentLabel, profitOf, startOfDayISO, type PaymentMethod } from "@evo/core";
-import { useCancelSale, useModules, usePermissions, useSaleCosts, useSales, type Sale } from "@evo/data";
+import { PAYMENT_METHODS, addDays, formatDateTime, formatDate, formatQuantity, isoDay, monthStart, paymentLabel, profitOf, receiptMessage, receiptUrl, receiveMethodLabel, startOfDayISO, whatsAppShareUrl, type PaymentMethod } from "@evo/core";
+import { useCancelSale, useCompany, useModules, usePermissions, useSaleCosts, useSales, type Sale } from "@evo/data";
 import { useQueryParam } from "@/lib/useQuery";
 import { brl, cn } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
@@ -33,6 +33,8 @@ function SaleDetail({ sale, onClose, costCents }: { sale: Sale | null; onClose: 
   const { has } = useModules();
   const { can } = usePermissions();
   const cancel = useCancelSale();
+  const { active } = useCompany();
+  const companyName = active?.name ?? "";
   const [canceling, setCanceling] = useState(false);
   const [reason, setReason] = useState("");
   useEffect(() => {
@@ -40,6 +42,15 @@ function SaleDetail({ sale, onClose, costCents }: { sale: Sale | null; onClose: 
     setReason("");
   }, [sale?.id]);
   const pr = sale && costCents != null ? profitOf(sale.totalCents, costCents) : null;
+
+  const copyReceiptLink = async (s: Sale) => {
+    try {
+      await navigator.clipboard.writeText(receiptUrl(window.location.origin, s.receiptToken));
+      toast.success("Link do comprovante copiado", { description: "Qualquer pessoa com o link vê esta venda, sem login." });
+    } catch {
+      toast.error("Não deu para copiar. Abra o comprovante e copie o endereço da página.");
+    }
+  };
 
   const confirmCancel = async () => {
     if (!sale) return;
@@ -73,6 +84,15 @@ function SaleDetail({ sale, onClose, costCents }: { sale: Sale | null; onClose: 
           </>
         ) : (
           <>
+            <Button variant="secondary" icon={<ExternalLink className="h-4 w-4" strokeWidth={1.75} />} href={receiptUrl(window.location.origin, sale.receiptToken)} external>
+              Comprovante
+            </Button>
+            <Button variant="secondary" icon={<Copy className="h-4 w-4" strokeWidth={1.75} />} onClick={() => void copyReceiptLink(sale)}>
+              Copiar link
+            </Button>
+            <Button variant="secondary" icon={<MessageCircle className="h-4 w-4" strokeWidth={1.75} />} href={whatsAppShareUrl(receiptMessage(companyName, sale.number, receiptUrl(window.location.origin, sale.receiptToken)))} external>
+              WhatsApp
+            </Button>
             {sale.customerId && has("customer_history") && (
               <Button variant="secondary" href={`/clientes/${sale.customerId}`} onClick={onClose}>
                 Ver cliente
@@ -160,6 +180,32 @@ function SaleDetail({ sale, onClose, costCents }: { sale: Sale | null; onClose: 
                 </tfoot>
               </table>
             </div>
+            {sale.payments
+              .filter((p) => p.method === "store_credit")
+              .map((p) => {
+                const recebido = p.receipts.reduce((t, r) => t + r.amountCents, 0);
+                return (
+                  <div key={p.id} className="rounded-[14px] border border-[var(--line-light)] px-4 py-3 text-[14px]">
+                    <p className="text-ink">
+                      Fiado de {brl(p.amountCents)}
+                      {p.dueDate ? ` · vence em ${formatDate(p.dueDate)}` : ""}
+                    </p>
+                    {p.receipts.map((r, n) => (
+                      <p key={n} className="t-caption text-ink-soft">
+                        {formatDate(r.paidAt)} · recebido {brl(r.amountCents)} ({receiveMethodLabel(r.method)})
+                      </p>
+                    ))}
+                    <p className="mt-1 flex items-center gap-2">
+                      {p.paidAt ? <Badge tone="sucesso">Quitado</Badge> : <Badge tone="aviso">Faltam {brl(p.amountCents - recebido)}</Badge>}
+                      {!p.paidAt && sale.status === "confirmed" && (
+                        <Link href="/receber" onClick={onClose} className="text-indigo underline underline-offset-4">
+                          Ir para A receber
+                        </Link>
+                      )}
+                    </p>
+                  </div>
+                );
+              })}
             {pr && sale.status === "confirmed" && <ProfitLine profit={pr.profitCents / 100} percent={pr.percent} className="text-[14px]" />}
           </div>
         ))}

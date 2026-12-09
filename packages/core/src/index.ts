@@ -12,3 +12,4 @@ export * from './customers';
 export * from './dates';
 export * from './importacao';
 export * from './purchases';
+export * from './receivables';
