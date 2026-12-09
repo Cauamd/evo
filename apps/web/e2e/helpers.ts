@@ -137,3 +137,13 @@ export async function vencerTeste(nomeEmpresa: string) {
   });
   if (!p.ok) throw new Error(`Não venceu o teste: ${p.status} ${await p.text()}`);
 }
+
+/** Liga um módulo pela tela de Configurações (os de F3, como Caixa e Equipe, nascem desligados). */
+export async function ligarModulo(page: Page, nome: string) {
+  await page.goto("/configuracoes");
+  const chave = page.getByRole("switch", { name: new RegExp(`^${nome}:`) });
+  if ((await chave.getAttribute("aria-checked", { timeout: 15_000 })) !== "true") {
+    await chave.click();
+    await expect(chave).toHaveAttribute("aria-checked", "true", { timeout: 15_000 });
+  }
+}
