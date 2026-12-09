@@ -3,8 +3,8 @@ import { contaComEmpresa, unique, vencerTeste } from "./helpers";
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
-// Fase 2, T7: teste grátis com faixa de aviso; vencido, a conta vira só leitura e a exportação continua.
-test("teste vencido: não registra, mas consulta e exporta", async ({ page }) => {
+// Fase 2, T7: teste grátis com faixa de aviso; vencido, a conta cai no Essencial (com limites) e a exportação continua.
+test("teste vencido: cai no Essencial, cadastra no limite e exporta", async ({ page }) => {
   const nome = `Loja do Teste ${Date.now().toString(36)}`;
   await contaComEmpresa(page, unique("ass"), nome);
   await expect(page.getByText("Teste grátis: faltam 14 dias")).toBeVisible({ timeout: 15_000 });
@@ -20,13 +20,12 @@ test("teste vencido: não registra, mas consulta e exporta", async ({ page }) =>
   await page.goto("/produtos?novo=1");
   await expect(page.getByText("Seu teste grátis acabou")).toBeVisible({ timeout: 15_000 });
 
-  // Cadastrar não funciona mais; o que já existe continua na tela
+  // Vencido, a conta cai no Essencial: ainda cadastra dentro do limite e os dados continuam na tela
   const novo = page.getByRole("dialog");
-  await novo.getByLabel("Nome").fill("Caneca bloqueada");
+  await novo.getByLabel("Nome").fill("Caneca do Essencial");
   await novo.getByLabel("Preço de venda").fill("30");
   await novo.getByRole("button", { name: /^Cadastrar/ }).click();
-  await expect(page.getByText("Você não tem permissão para fazer isso.")).toBeVisible({ timeout: 15_000 });
-  await page.keyboard.press("Escape");
+  await expect(page.getByText("Cadastrado").first()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("cell", { name: /^Caneca teste/ })).toBeVisible();
 
   // Exporta os dados
