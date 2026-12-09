@@ -21,6 +21,7 @@
       "expo-router",
       ["expo-splash-screen", { "backgroundColor": "#0a0b1e", "image": "./assets/images/splash-icon.png", "imageWidth": 120 }],
       "expo-build-properties",
+      ["expo-local-authentication", { "faceIDPermission": "O Evo usa o Face ID para proteger seus dados." }],
       ["expo-camera", { "cameraPermission": "O Evo usa a câmera para ler o código de barras dos produtos." }]
     ],
     "experiments": { "typedRoutes": true, "reactCompiler": true }

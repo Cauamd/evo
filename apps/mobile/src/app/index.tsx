@@ -5,6 +5,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useFilaVendas } from '@/lib/fila-vendas';
+import { useBiometria } from '@/lib/biometria';
 import { rota } from '@/lib/ir';
 import { FaixaAssinatura } from '@/ui/assinatura';
 import { Aviso, Botao, LinkTexto, Pilula, Secao } from '@/ui/primitives';
@@ -40,6 +41,7 @@ export default function Inicio() {
   const mes = periodRange('month');
   const resumoHoje = useSalesSummary(hoje.from, hoje.to, 'day', comResumo);
   const resumoMes = useSalesSummary(mes.from, mes.to, 'day', comResumo);
+  const bio = useBiometria();
   const nome = typeof user?.user_metadata?.name === 'string' ? user.user_metadata.name : (user?.email ?? '');
 
   return (
@@ -130,6 +132,7 @@ export default function Inicio() {
           </>
         ) : null}
 
+        {bio.disponivel ? <Botao titulo={bio.ativada ? 'Desligar bloqueio por digital' : 'Ligar bloqueio por digital'} variante="secundario" onPress={() => void bio.definir(!bio.ativada)} /> : null}
         <Botao titulo="Sair" variante="secundario" onPress={() => void signOut()} />
       </ScrollView>
     </SafeAreaView>

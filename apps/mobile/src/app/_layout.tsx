@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 
 import { activeCompanyStorage } from '@/lib/active-company-storage';
+import { BiometriaProvider } from '@/lib/biometria';
 import { FilaVendasProvider } from '@/lib/fila-vendas';
 import { rota } from '@/lib/ir';
 import { supabase } from '@/lib/supabase';
@@ -39,7 +40,9 @@ export default function RootLayout() {
         <CompanyProvider client={supabase} storage={activeCompanyStorage}>
           <FilaVendasProvider>
             <StatusBar style="light" />
-            <Navegacao />
+            <BiometriaProvider>
+              <Navegacao />
+            </BiometriaProvider>
           </FilaVendasProvider>
         </CompanyProvider>
       </AuthProvider>
