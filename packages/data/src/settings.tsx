@@ -1,3 +1,4 @@
+import { vocabulary } from '@evo/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCompany } from './company';
@@ -156,4 +157,75 @@ export function useSaveCompanyProfile() {
         queryClient.invalidateQueries({ queryKey: ['companies'] }),
       ]),
   });
+}
+
+export interface BusinessProfileData {
+  segment: string | null;
+  segmentOther: string | null;
+  salesChannels: string[];
+  pains: string[];
+  teamSize: string | null;
+  customerTerm: 'auto' | 'cliente' | 'paciente' | 'aluno';
+  done: boolean;
+}
+
+export function useBusinessProfile() {
+  const { client, active } = useCompany();
+  const companyId = active?.id ?? null;
+  return useQuery({
+    queryKey: ['business-profile', companyId],
+    enabled: !!companyId,
+    queryFn: async (): Promise<BusinessProfileData> => {
+      const { data, error } = await client
+        .from('companies')
+        .select('segment, segment_other, sales_channels, pains, team_size, customer_term, profile_done_at')
+        .eq('id', companyId!)
+        .single();
+      if (error) fail(error);
+      return {
+        segment: data.segment,
+        segmentOther: data.segment_other,
+        salesChannels: data.sales_channels,
+        pains: data.pains,
+        teamSize: data.team_size,
+        customerTerm: data.customer_term as BusinessProfileData['customerTerm'],
+        done: !!data.profile_done_at,
+      };
+    },
+  });
+}
+
+export function useSaveBusinessProfile() {
+  const { client, active } = useCompany();
+  const queryClient = useQueryClient();
+  const companyId = active?.id ?? null;
+  return useMutation({
+    mutationFn: async (v: { segment: string; segmentOther: string; salesChannels: string[]; pains: string[]; teamSize: string; customerTerm: string }) => {
+      const { error } = await client
+        .from('companies')
+        .update({
+          segment: v.segment,
+          segment_other: v.segmentOther.trim() || null,
+          sales_channels: v.salesChannels,
+          pains: v.pains,
+          team_size: v.teamSize,
+          customer_term: v.customerTerm,
+          profile_done_at: new Date().toISOString(),
+        })
+        .eq('id', companyId!);
+      if (error) fail(error);
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['business-profile', companyId] }),
+        queryClient.invalidateQueries({ queryKey: ['company-profile', companyId] }),
+        queryClient.invalidateQueries({ queryKey: ['companies'] }),
+      ]),
+  });
+}
+
+/** Como chamar cliente/produto nas telas, conforme o perfil. */
+export function useVocab() {
+  const { data } = useBusinessProfile();
+  return vocabulary(data?.segment, data?.customerTerm ?? 'auto');
 }
