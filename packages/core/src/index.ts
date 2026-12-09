@@ -20,3 +20,4 @@ export * from './subscription';
 export * from './plans';
 export * from './quotes';
 export * from './cash';
+export * from './payroll';
