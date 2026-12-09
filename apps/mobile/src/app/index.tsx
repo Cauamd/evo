@@ -1,5 +1,5 @@
 import { activeModules, formatBRL, periodRange } from '@evo/core';
-import { useAuth, useCompany, useCompanyProfile, useModules, useSalesSummary } from '@evo/data';
+import { useAuth, useCompany, useCompanyProfile, useModules, useNotifications, useSalesSummary } from '@evo/data';
 import { Link, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -27,6 +27,8 @@ export default function Inicio() {
   const perfil = useCompanyProfile();
   const falta = active?.role === 'owner' && !!perfil.data && !perfil.data.settings.onboardedAt;
   const vende = menu.some((m) => m.key === 'sales');
+  const avisos = useNotifications();
+  const novosAvisos = (avisos.data ?? []).filter((n) => !n.read).length;
   const comResumo = modules.includes('reports');
   const hoje = periodRange('today');
   const mes = periodRange('month');
@@ -71,6 +73,7 @@ export default function Inicio() {
           </Secao>
         ) : null}
 
+        {novosAvisos ? <Botao titulo={`${novosAvisos} ${novosAvisos === 1 ? 'aviso novo' : 'avisos novos'}`} variante="secundario" onPress={() => router.push('/avisos')} /> : null}
         {vende ? <Botao titulo="Nova venda" onPress={() => router.push('/vendas/nova')} /> : null}
         {pendentes.length ? (
           <Aviso tom="erro" texto={`${pendentes.length} ${pendentes.length === 1 ? 'venda esperando' : 'vendas esperando'} internet. Sobem sozinhas; veja em Vendas.`} />

@@ -6,9 +6,10 @@ import { Bell, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Crow
 import { Popover } from "@/components/ui/Popover";
 import { Avatar } from "@/components/ui/primitives";
 import { useCommand } from "./CommandMenu";
-import { usePeriod, useAlerts } from "@/lib/insights";
+import { usePeriod } from "@/lib/insights";
 import { toast } from "sonner";
-import { useCompany } from "@evo/data";
+import { notificationHref } from "@evo/core";
+import { useCompany, useMarkNotificationsRead, useNotifications } from "@evo/data";
 import { useAuth } from "@/lib/store/auth";
 import { useUI } from "@/lib/store/ui";
 import { PLAN_LABEL } from "@/lib/plans";
@@ -88,31 +89,18 @@ function PeriodPicker() {
   );
 }
 
-const alertIcon = { aviso: AlertTriangle, erro: XCircle, info: Info };
-const alertColor = { aviso: "text-aviso", erro: "text-erro", info: "text-info" };
-
 function Notifications() {
-  const all = useAlerts();
-  const dismissed = useUI((s) => s.dismissedAlerts);
-  const dismissAlerts = useUI((s) => s.dismissAlerts);
-  const restoreAlerts = useUI((s) => s.restoreAlerts);
-  const alerts = all.filter((a) => !dismissed.includes(a.id));
-  const remove = (ids: string[]) => {
-    dismissAlerts(ids);
-    toast(ids.length === 1 ? "Aviso excluído" : `${ids.length} avisos excluídos`, {
-      action: { label: "Desfazer", onClick: () => restoreAlerts(ids) },
-    });
-  };
+  const { data: all = [] } = useNotifications();
+  const markRead = useMarkNotificationsRead();
+  const unread = all.filter((n) => !n.read);
   return (
     <Popover
-      label={`Avisos${alerts.length ? `: ${alerts.length} novos` : ""}`}
+      label={`Avisos${unread.length ? `: ${unread.length} novos` : ""}`}
       triggerClassName={cn(iconBtn, "relative w-11 px-0")}
       trigger={
         <>
           <Bell className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
-          {alerts.length > 0 && (
-            <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-erro ring-2 ring-surface-1" aria-hidden />
-          )}
+          {unread.length > 0 && <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-erro ring-2 ring-surface-1" aria-hidden />}
         </>
       }
     >
@@ -120,40 +108,36 @@ function Notifications() {
         <div className="w-[min(360px,calc(100vw-32px))]">
           <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
             <p className="t-h6">
-              Avisos <span className="t-tag ml-1 text-lav-suave">{alerts.length}</span>
+              Avisos <span className="t-tag ml-1 text-lav-suave">{unread.length}</span>
             </p>
-            {alerts.length > 0 && (
-              <button type="button" onClick={() => remove(alerts.map((a) => a.id))} className="rounded-[8px] px-2 py-1 text-[13px] text-lav-deco transition-colors hover:bg-surface-2 hover:text-lav-clara">
-                Limpar tudo
+            {unread.length > 0 && (
+              <button type="button" onClick={() => markRead.mutate(undefined)} className="rounded-[8px] px-2 py-1 text-[13px] text-lav-deco transition-colors hover:bg-surface-2 hover:text-lav-clara">
+                Marcar como lidos
               </button>
             )}
           </div>
           <ul className="scroll-thin-dark max-h-[360px] overflow-y-auto p-2">
-            {alerts.length === 0 && (
+            {all.length === 0 && (
               <li className="flex flex-col items-center gap-2 px-4 py-8 text-center text-[14px] text-lav-suave">
                 <CheckCircle2 className="h-6 w-6 text-sucesso" strokeWidth={1.75} aria-hidden />
                 Tudo em dia por aqui.
               </li>
             )}
-            {alerts.map((a) => {
-              const Icon = alertIcon[a.tone];
+            {all.map((n) => {
+              const Icon = n.kind === "stock_low" ? AlertTriangle : Info;
               return (
-                <li key={a.id} className="group relative">
-                  <Link href={a.href ?? "#"} onClick={close} className="flex gap-3 rounded-[10px] py-2.5 pl-3 pr-10 transition-colors hover:bg-surface-2">
-                    <Icon className={cn("mt-0.5 h-[18px] w-[18px] shrink-0", alertColor[a.tone])} strokeWidth={1.75} aria-hidden />
-                    <span className="min-w-0">
-                      <span className="block text-[14px] leading-5 text-lav-clara">{a.title}</span>
-                      <span className="t-caption block text-lav-suave/80">{a.text}</span>
-                    </span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => remove([a.id])}
-                    aria-label={`Excluir aviso: ${a.title}`}
-                    className="absolute right-1.5 top-2 inline-flex h-7 w-7 items-center justify-center rounded-[8px] text-lav-suave/70 transition-colors hover:bg-surface-1 hover:text-lav-clara focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                <li key={n.id}>
+                  <Link
+                    href={notificationHref(n)}
+                    onClick={() => {
+                      if (!n.read) markRead.mutate([n.id]);
+                      close();
+                    }}
+                    className={cn("flex gap-3 rounded-[10px] px-3 py-2.5 transition-colors hover:bg-surface-2", n.read && "opacity-60")}
                   >
-                    <X className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                  </button>
+                    <Icon className={cn("mt-0.5 h-[18px] w-[18px] shrink-0", n.kind === "stock_low" ? "text-aviso" : "text-info")} strokeWidth={1.75} aria-hidden />
+                    <span className="block min-w-0 text-[14px] leading-5 text-lav-clara">{n.title}</span>
+                  </Link>
                 </li>
               );
             })}

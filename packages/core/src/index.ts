@@ -15,3 +15,4 @@ export * from './purchases';
 export * from './receivables';
 export * from './recipes';
 export * from './summary';
+export * from './audit';

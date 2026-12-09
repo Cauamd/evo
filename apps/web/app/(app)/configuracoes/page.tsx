@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Compass, FileSpreadsheet, ListChecks, LogOut, Rocket, User } from "lucide-react";
+import { Compass, FileSpreadsheet, History, ListChecks, LogOut, Rocket, User } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/store/auth";
 import { useUI } from "@/lib/store/ui";
@@ -143,6 +143,18 @@ export default function SettingsPage() {
         {isOwner && (
           <StaggerItem className="xl:col-span-2">
             <CompanyRulesCard />
+          </StaggerItem>
+        )}
+        {isOwner && (
+          <StaggerItem className="xl:col-span-2">
+            <Card className="p-5 sm:p-6">
+              <CardHeader icon={<History className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Registro de alterações" subtitle="Quem cancelou vendas, ajustou estoque, mudou preços e permissões. Só o dono vê." />
+              <div className="mt-5">
+                <Button variant="secondary" href="/auditoria">
+                  Abrir o registro
+                </Button>
+              </div>
+            </Card>
           </StaggerItem>
         )}
         {has("products") && (
