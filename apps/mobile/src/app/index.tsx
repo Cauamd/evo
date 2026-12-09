@@ -5,17 +5,21 @@ import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useFilaVendas } from '@/lib/fila-vendas';
+import { useBiometria } from '@/lib/biometria';
+import { rota } from '@/lib/ir';
 import { FaixaAssinatura } from '@/ui/assinatura';
 import { Aviso, Botao, LinkTexto, Pilula, Secao } from '@/ui/primitives';
 
 /** Telas prontas no app; os outros módulos abrem "em breve". customer_history vive dentro de Clientes. */
-const ROTAS: Partial<Record<string, '/produtos' | '/estoque' | '/clientes' | '/vendas' | '/compras' | '/resumo'>> = {
+const ROTAS: Partial<Record<string, string>> = {
   products: '/produtos',
   stock: '/estoque',
   customers: '/clientes',
   sales: '/vendas',
   purchases: '/compras',
   reports: '/resumo',
+  cash: '/caixa',
+  quotes: '/orcamentos',
 };
 
 export default function Inicio() {
@@ -37,6 +41,7 @@ export default function Inicio() {
   const mes = periodRange('month');
   const resumoHoje = useSalesSummary(hoje.from, hoje.to, 'day', comResumo);
   const resumoMes = useSalesSummary(mes.from, mes.to, 'day', comResumo);
+  const bio = useBiometria();
   const nome = typeof user?.user_metadata?.name === 'string' ? user.user_metadata.name : (user?.email ?? '');
 
   return (
@@ -98,7 +103,7 @@ export default function Inicio() {
             </Text>
           ) : null}
           {menu.map((m) => (
-            <Botao key={m.key} titulo={m.label} variante="secundario" onPress={() => router.push(ROTAS[m.key] ?? `/modulo/${m.key}`)} />
+            <Botao key={m.key} titulo={m.label} variante="secundario" onPress={() => router.push(rota(ROTAS[m.key] ?? `/modulo/${m.key}`))} />
           ))}
           {temVendas ? <Botao titulo="A receber" variante="secundario" onPress={() => router.push('/receber')} /> : null}
         </Secao>
@@ -119,12 +124,15 @@ export default function Inicio() {
             <Link href="/modulos" asChild>
               <Botao titulo="Módulos" variante="secundario" onPress={() => {}} />
             </Link>
+            <Botao titulo="Contas a pagar" variante="secundario" onPress={() => router.push(rota('/pagar'))} />
+            <Botao titulo="Planos" variante="secundario" onPress={() => router.push(rota('/planos'))} />
             <Link href="/equipe" asChild>
               <Botao titulo="Equipe e convites" variante="secundario" onPress={() => {}} />
             </Link>
           </>
         ) : null}
 
+        {bio.disponivel ? <Botao titulo={bio.ativada ? 'Desligar bloqueio por digital' : 'Ligar bloqueio por digital'} variante="secundario" onPress={() => void bio.definir(!bio.ativada)} /> : null}
         <Botao titulo="Sair" variante="secundario" onPress={() => void signOut()} />
       </ScrollView>
     </SafeAreaView>

@@ -1,6 +1,6 @@
 import {
+  CalendarClock,
   Boxes,
-  Wallet,
   FileBarChart,
   FilePlus2,
   FileSpreadsheet,
@@ -13,6 +13,7 @@ import {
   Truck,
   Users,
   UsersRound,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import type { ModuleKey } from "@evo/core";
@@ -32,6 +33,7 @@ export const NAV: NavItem[] = [
   { href: "/orcamentos", label: "Orçamentos", icon: FilePlus2, module: "quotes" },
   { href: "/receber", label: "A receber", icon: HandCoins, module: "sales" },
   { href: "/relatorio-vendas", label: "Relatório de Vendas", icon: FileBarChart, module: "reports" },
+  { href: "/pagar", label: "Contas a pagar", icon: CalendarClock, module: "purchases" },
   { href: "/equipe", label: "Equipe", icon: UsersRound, module: "payroll" },
   { href: "/clientes", label: "Clientes", icon: Users, module: "customers" },
   { href: "/produtos", label: "Produtos", icon: Package, module: "products" },
@@ -49,6 +51,7 @@ export const PAGE_TITLES: Record<string, string> = {
   "/orcamentos": "Orçamentos",
   "/receber": "A receber",
   "/relatorio-vendas": "Relatório de Vendas",
+  "/pagar": "Contas a pagar",
   "/equipe": "Equipe",
   "/clientes": "Clientes",
   "/produtos": "Produtos",

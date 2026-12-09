@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, Boxes, HandCoins, Plus, Receipt, ShoppingBag, Trophy, Users, Wallet } from "lucide-react";
 import { deltaPercent } from "@evo/core";
 import { useDashboardMetrics, useModules } from "@evo/data";
+import { ProfilePrompt } from "@/components/features/onboarding/ProfilePrompt";
 import { useAuth } from "@/lib/store/auth";
 import { usePeriod } from "@/lib/insights";
 import { MONTHS, MONTHS_SHORT, brl, capitalize, cn, firstName, greeting, int, moneyCompact, pct } from "@/lib/format";
@@ -82,6 +83,9 @@ export default function DashboardPage() {
 
   return (
     <Stagger className="space-y-5">
+      <StaggerItem>
+        <ProfilePrompt />
+      </StaggerItem>
       <StaggerItem>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>

@@ -10,3 +10,5 @@ export function mensagemComprovante(empresa: string, numero: number, token: stri
   const url = comprovanteUrl(token);
   return url ? receiptMessage(empresa, numero, url) : null;
 }
+
+export const webBase = (): string | null => (base ? base : null);

@@ -1,9 +1,10 @@
 import { stockStatus } from '@evo/core';
-import { useModules, usePermissions, useProducts } from '@evo/data';
+import { useModuleLevel, useModules, usePermissions, useProducts } from '@evo/data';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, Text, View } from 'react-native';
 
+import { rota } from '@/lib/ir';
 import { Busca, Chip, ErroCarregar, Item, Tela, Vazio } from '@/ui/kit';
 import { SeloEstoque } from '@/ui/estoque';
 import { LinkTexto } from '@/ui/primitives';
@@ -15,6 +16,7 @@ export default function Estoque() {
   const { data = [], isLoading, isError, refetch, isRefetching } = useProducts();
   const { has } = useModules();
   const { can } = usePermissions();
+  const contagem = useModuleLevel('stock', 'avancado');
   const [q, setQ] = useState('');
   const [filtro, setFiltro] = useState<Filtro>('todos');
   const controlados = useMemo(() => data.filter((p) => p.trackStock && p.active), [data]);
@@ -35,6 +37,11 @@ export default function Estoque() {
       {has('purchases') && can('see_costs') ? (
         <View className="px-4 pb-1">
           <LinkTexto texto="O que repor" onPress={() => router.push({ pathname: '/compras', params: { aba: 'repor' } })} />
+        </View>
+      ) : null}
+      {contagem ? (
+        <View className="px-4 pb-1">
+          <LinkTexto texto="Contagem de inventário" onPress={() => router.push(rota('/estoque/contagem'))} />
         </View>
       ) : null}
       <Busca valor={q} onChange={setQ} dica="Buscar item" />

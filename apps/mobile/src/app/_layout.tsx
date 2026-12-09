@@ -1,26 +1,48 @@
 import '../../global.css';
 
-import { AuthProvider, CompanyProvider, useAuth, useCompany } from '@evo/data';
+import { AuthProvider, CompanyProvider, limitKindOf, useAuth, useCompany } from '@evo/data';
+import { LIMIT_LABEL } from '@evo/core';
 import { colors } from '@evo/ui-tokens';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
+import { Alert } from 'react-native';
 
 import { activeCompanyStorage } from '@/lib/active-company-storage';
+import { BiometriaProvider } from '@/lib/biometria';
 import { FilaVendasProvider } from '@/lib/fila-vendas';
+import { rota } from '@/lib/ir';
 import { supabase } from '@/lib/supabase';
 import { Carregando } from '@/ui/primitives';
 
 export default function RootLayout() {
-  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } }));
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        // Limite do plano (SQLSTATE 53400): explica e leva para os planos, como o LimitModal do web.
+        mutationCache: new MutationCache({
+          onError: (e) => {
+            const tipo = limitKindOf(e);
+            if (!tipo) return;
+            Alert.alert('Limite do seu plano', `Você chegou ao limite de ${LIMIT_LABEL[tipo].many}. Escolha um plano para continuar.`, [
+              { text: 'Agora não', style: 'cancel' },
+              { text: 'Ver planos', onPress: () => router.push(rota('/planos')) },
+            ]);
+          },
+        }),
+        defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
+      }),
+  );
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider client={supabase}>
         <CompanyProvider client={supabase} storage={activeCompanyStorage}>
           <FilaVendasProvider>
             <StatusBar style="light" />
-            <Navegacao />
+            <BiometriaProvider>
+              <Navegacao />
+            </BiometriaProvider>
           </FilaVendasProvider>
         </CompanyProvider>
       </AuthProvider>
