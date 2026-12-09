@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { formatDate, formatDateTime, formatQuantity, isReceiptToken, paymentLabel, type PublicReceipt } from "@evo/core";
 import { brl } from "@/lib/format";
 import { PrintButton } from "./PrintButton";
+import { WhatsAppButton } from "./WhatsAppButton";
 
 // Comprovante público: abre sem login, com o código difícil de adivinhar. Nunca vai para buscadores.
 export const dynamic = "force-dynamic";
@@ -112,7 +113,8 @@ export default async function ComprovantePage({ params }: { params: Promise<{ co
         </section>
 
         <p className="mt-8 text-center text-[13px] text-ink-soft">Obrigado pela preferência!</p>
-        <div className="no-print mt-6 flex justify-center">
+        <div className="no-print mt-6 flex flex-wrap justify-center gap-3">
+          <WhatsAppButton code={codigo} companyName={r.company_name} number={r.number} totalCents={r.total_cents} customerFirstName={r.customer_first_name} />
           <PrintButton />
         </div>
       </article>
