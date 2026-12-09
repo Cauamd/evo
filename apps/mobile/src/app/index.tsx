@@ -8,11 +8,12 @@ import { useFilaVendas } from '@/lib/fila-vendas';
 import { Aviso, Botao, LinkTexto, Pilula, Secao } from '@/ui/primitives';
 
 /** Telas prontas no app; os outros módulos abrem "em breve". customer_history vive dentro de Clientes. */
-const ROTAS: Partial<Record<string, '/produtos' | '/estoque' | '/clientes' | '/vendas'>> = {
+const ROTAS: Partial<Record<string, '/produtos' | '/estoque' | '/clientes' | '/vendas' | '/compras'>> = {
   products: '/produtos',
   stock: '/estoque',
   customers: '/clientes',
   sales: '/vendas',
+  purchases: '/compras',
 };
 
 export default function Inicio() {

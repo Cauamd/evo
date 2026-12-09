@@ -431,6 +431,159 @@ export type Database = {
           },
         ];
       };
+      purchase_items: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          id: string;
+          position: number;
+          product_id: string | null;
+          purchase_id: string;
+          quantity: number;
+          total_cents: number;
+          unit_cost_cents: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          description: string;
+          id?: string;
+          position: number;
+          product_id?: string | null;
+          purchase_id: string;
+          quantity: number;
+          total_cents: number;
+          unit_cost_cents: number;
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          id?: string;
+          position?: number;
+          product_id?: string | null;
+          purchase_id?: string;
+          quantity?: number;
+          total_cents?: number;
+          unit_cost_cents?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'purchase_items_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'purchase_items_product_id_fkey';
+            columns: ['product_id'];
+            isOneToOne: false;
+            referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'purchase_items_purchase_id_fkey';
+            columns: ['purchase_id'];
+            isOneToOne: false;
+            referencedRelation: 'purchases';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      purchases: {
+        Row: {
+          cancel_reason: string | null;
+          canceled_at: string | null;
+          canceled_by: string | null;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          due_date: string | null;
+          id: string;
+          installments: number | null;
+          notes: string | null;
+          number: number;
+          paid_at: string | null;
+          payment_method: string | null;
+          purchased_at: string;
+          received_at: string | null;
+          status: string;
+          supplier_id: string | null;
+          total_cents: number;
+          update_cost: boolean;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancel_reason?: string | null;
+          canceled_at?: string | null;
+          canceled_by?: string | null;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          due_date?: string | null;
+          id?: string;
+          installments?: number | null;
+          notes?: string | null;
+          number: number;
+          paid_at?: string | null;
+          payment_method?: string | null;
+          purchased_at?: string;
+          received_at?: string | null;
+          status?: string;
+          supplier_id?: string | null;
+          total_cents: number;
+          update_cost?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          cancel_reason?: string | null;
+          canceled_at?: string | null;
+          canceled_by?: string | null;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          due_date?: string | null;
+          id?: string;
+          installments?: number | null;
+          notes?: string | null;
+          number?: number;
+          paid_at?: string | null;
+          payment_method?: string | null;
+          purchased_at?: string;
+          received_at?: string | null;
+          status?: string;
+          supplier_id?: string | null;
+          total_cents?: number;
+          update_cost?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'purchases_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'purchases_supplier_id_fkey';
+            columns: ['supplier_id'];
+            isOneToOne: false;
+            referencedRelation: 'suppliers';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       sale_items: {
         Row: {
           company_id: string;
@@ -746,6 +899,57 @@ export type Database = {
           },
         ];
       };
+      suppliers: {
+        Row: {
+          active: boolean;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          link: string | null;
+          links: NonNullable<Json>;
+          name: string;
+          notes: string | null;
+          phone: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          link?: string | null;
+          links?: NonNullable<Json>;
+          name: string;
+          notes?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          link?: string | null;
+          links?: NonNullable<Json>;
+          name?: string;
+          notes?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'suppliers_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -801,8 +1005,14 @@ export type Database = {
         Args: { p_company: string; p_enabled: boolean; p_key: string };
         Returns: undefined;
       };
+      apply_purchase_receipt: {
+        Args: { p_purchase: string; p_update_cost: boolean };
+        Returns: undefined;
+      };
       can: { Args: { p_company: string; p_perm: string }; Returns: boolean };
+      can_purchase: { Args: { p_company: string }; Returns: boolean };
       can_write: { Args: { p_company: string }; Returns: boolean };
+      cancel_purchase: { Args: { p_purchase: string; p_reason: string }; Returns: undefined };
       cancel_sale: { Args: { p_reason: string; p_sale: string }; Returns: undefined };
       company_team: {
         Args: { p_company: string };
@@ -818,6 +1028,7 @@ export type Database = {
         Args: { p_document?: string; p_modules?: string[]; p_name: string; p_segment?: string };
         Returns: string;
       };
+      create_purchase: { Args: { p_company: string; p_purchase: Json }; Returns: string };
       create_sale: { Args: { p_company: string; p_sale: Json }; Returns: Json };
       customer_stats: {
         Args: { p_company: string; p_customer?: string };
@@ -859,7 +1070,25 @@ export type Database = {
         }[];
       };
       product_has_history: { Args: { p_product: string }; Returns: boolean };
+      receive_purchase: {
+        Args: { p_purchase: string; p_update_cost?: boolean };
+        Returns: undefined;
+      };
       require_evo_admin: { Args: Record<PropertyKey, never>; Returns: undefined };
+      restock_list: {
+        Args: { p_company: string };
+        Returns: {
+          kind: string;
+          last_supplier_id: string;
+          last_supplier_name: string;
+          min_stock: number;
+          name: string;
+          product_id: string;
+          quantity: number;
+          suggested: number;
+          unit: string;
+        }[];
+      };
       sale_costs: {
         Args: { p_company: string; p_sales: string[] };
         Returns: {
@@ -873,6 +1102,7 @@ export type Database = {
       };
       set_company_settings: { Args: { p_company: string; p_settings: Json }; Returns: Json };
       set_initial_stock: { Args: { p_product: string; p_quantity: number }; Returns: number };
+      set_purchase_paid: { Args: { p_paid: boolean; p_purchase: string }; Returns: undefined };
       stock_policy: { Args: { p_company: string }; Returns: string };
       storage_company: { Args: { p_name: string }; Returns: string };
     };
