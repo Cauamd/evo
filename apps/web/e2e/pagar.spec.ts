@@ -17,7 +17,7 @@ test("contas a pagar: lança, marca como paga e exclui", async ({ page }) => {
   await form.getByLabel("Valor").fill("1500");
   await form.getByRole("button", { name: "Lançar" }).click();
   await expect(page.getByText("Conta lançada")).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole("cell", { name: /Aluguel/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^Aluguel · Imobiliária/ })).toBeVisible();
   await expect(page.getByText("Vence em breve")).toBeVisible();
 
   await page.getByRole("button", { name: "Marcar paga" }).click();

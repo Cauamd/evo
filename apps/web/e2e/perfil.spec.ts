@@ -17,7 +17,7 @@ test("perfil do negócio: convite no dashboard e resposta", async ({ page }) => 
   await expect(page.getByText("Perfil salvo")).toBeVisible({ timeout: 15_000 });
 
   await page.goto("/clientes");
-  await expect(page.getByRole("heading", { name: /Clientes/ }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("link", { name: "Ver minha assinatura" })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("Conte sobre o seu negócio")).toHaveCount(0, { timeout: 15_000 });
 });
 
