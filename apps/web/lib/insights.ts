@@ -1,10 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
 import { create } from "zustand";
-import { useDB } from "./store/db";
-import { LOW_STOCK } from "./store/products";
-import { daysBetween, int, money } from "./format";
 import type { Sale } from "./types";
 
 /* Período global (seletor de mês e ano da topbar) */
@@ -59,59 +55,4 @@ export function dailyTotals(sales: Sale[], m: number, y: number) {
     if (d.getMonth() === m && d.getFullYear() === y) arr[d.getDate() - 1] += s.total;
   }
   return arr;
-}
-
-export interface Alert {
-  id: string;
-  tone: "aviso" | "erro" | "info";
-  title: string;
-  text: string;
-  href?: string;
-  action?: string;
-}
-
-/** Avisos do negócio: estoque baixo, compras vencendo, clientes parados no funil */
-export function useAlerts(): Alert[] {
-  const products = useDB((s) => s.products);
-  const purchases = useDB((s) => s.purchases);
-  const customers = useDB((s) => s.customers);
-  const suppliers = useDB((s) => s.suppliers);
-  return useMemo(() => {
-    const out: Alert[] = [];
-    for (const p of products.filter((x) => x.stock <= LOW_STOCK).sort((a, b) => a.stock - b.stock)) {
-      out.push(
-        p.stock === 0
-          ? { id: `stock-${p.id}-${p.stock}`, tone: "erro", title: `${p.name} acabou`, text: "Registre uma compra para voltar a vender.", href: "/compras?nova=1", action: "Registrar compra" }
-          : { id: `stock-${p.id}-${p.stock}`, tone: "aviso", title: `Faltam ${int(p.stock)} un. de ${p.name}`, text: "Quer registrar uma compra?", href: "/compras?nova=1", action: "Registrar compra" },
-      );
-    }
-    for (const c of purchases.filter((x) => x.status === "pendente")) {
-      const d = daysBetween(new Date(), c.dueDate);
-      if (d <= 7) {
-        const sup = suppliers.find((s) => s.id === c.supplierId)?.name ?? "fornecedor";
-        out.push({
-          id: `due-${c.id}-${d < 0 ? "late" : "soon"}`,
-          tone: d < 0 ? "erro" : "aviso",
-          title: d < 0 ? `Compra #${c.code} venceu há ${-d} dia${d === -1 ? "" : "s"}` : d === 0 ? `Compra #${c.code} vence hoje` : `Compra #${c.code} vence em ${d} dia${d === 1 ? "" : "s"}`,
-          text: `${money(c.total)} para ${sup}.`,
-          href: "/compras",
-          action: "Ver compra",
-        });
-      }
-    }
-    for (const c of customers.filter((x) => x.stage === "conversando")) {
-      const d = daysBetween(c.stageSince, new Date());
-      if (d >= 5) {
-        out.push({
-          id: `stale-${c.id}-${Math.floor(d / 7)}`,
-          tone: "info",
-          title: `${c.name} está em “Conversando” há ${d} dias`,
-          text: "Que tal mandar uma mensagem para retomar?",
-          href: "/funil",
-          action: "Abrir funil",
-        });
-      }
-    }
-    return out;
-  }, [products, purchases, customers, suppliers]);
 }
