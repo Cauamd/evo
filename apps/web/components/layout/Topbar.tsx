@@ -9,7 +9,6 @@ import { useCommand } from "./CommandMenu";
 import { usePeriod } from "@/lib/insights";
 import { toast } from "sonner";
 import { notificationHref } from "@evo/core";
-import { toast } from "sonner";
 import { useCompany, useDismissNotifications, useMarkNotificationsRead, useNotifications, useRestoreNotifications } from "@evo/data";
 import { useAuth } from "@/lib/store/auth";
 import { useUI } from "@/lib/store/ui";
