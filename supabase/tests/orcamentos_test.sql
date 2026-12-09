@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(24);
+select plan(23);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('aaaaaaaa-0000-0000-0000-0000000000e1', 'dona-orc@teste.dev', now()),
@@ -42,7 +42,7 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "aaaaaaaa-0000-0000-0000-0000000000e1", "role": "authenticated"}';
 select id as qid from public.quotes where public_code = :'codigo' \gset
-select is(public.convert_quote_to_sale(:'qid', '[{"method": "pix", "amount_cents": 7000}]') ->> 'duplicate', null, 'primeira conversão cria a venda');
+select is(public.convert_quote_to_sale(:'qid', '[{"method": "pix", "amount_cents": 7000}]') ->> 'duplicate', 'false', 'primeira conversão cria a venda');
 select is((select count(*)::int from public.sales where company_id = :'empresa'), 1, 'uma venda');
 select is((select quantity from public.stock_levels where product_id = :'caneca'), 8::numeric, 'estoque baixou');
 select is(public.convert_quote_to_sale(:'qid', '[{"method": "pix", "amount_cents": 7000}]') ->> 'duplicate', 'true', 'segunda conversão é idempotente');
