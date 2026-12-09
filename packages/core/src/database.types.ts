@@ -1161,6 +1161,10 @@ export type Database = {
           total_cents: number;
         }[];
       };
+      dashboard_metrics: {
+        Args: { p_company: string; p_month: number; p_year: number };
+        Returns: Json;
+      };
       finish_onboarding: { Args: { p_company: string }; Returns: string };
       has_role: { Args: { p_company: string; p_role: string }; Returns: boolean };
       import_rows: { Args: { p_company: string; p_kind: string; p_rows: Json }; Returns: Json };
@@ -1192,6 +1196,10 @@ export type Database = {
       };
       product_has_history: { Args: { p_product: string }; Returns: boolean };
       public_receipt: { Args: { p_token: string }; Returns: Json };
+      purchases_summary: {
+        Args: { p_company: string; p_from: string; p_group?: string; p_to: string };
+        Returns: Json;
+      };
       receivables: {
         Args: { p_company: string };
         Returns: {
@@ -1242,6 +1250,19 @@ export type Database = {
           cost_cents: number;
           sale_id: string;
         }[];
+      };
+      sales_in_period: {
+        Args: { p_company: string; p_from: string; p_to: string };
+        Returns: {
+          dia: string;
+          id: string;
+          status: string;
+          total_cents: number;
+        }[];
+      };
+      sales_summary: {
+        Args: { p_company: string; p_from: string; p_group?: string; p_to: string };
+        Returns: Json;
       };
       set_company_module: {
         Args: { p_company: string; p_enabled: boolean; p_key: string };

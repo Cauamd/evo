@@ -207,7 +207,7 @@ export function usePurchases() {
 
 function invalidarCompras(qc: ReturnType<typeof useQueryClient>, companyId: string | null) {
   return Promise.all(
-    ['purchases', 'products', 'product-costs', 'restock', 'stock-movements'].map((k) =>
+    ['purchases', 'products', 'product-costs', 'restock', 'stock-movements', 'summary'].map((k) =>
       qc.invalidateQueries({ queryKey: [k, companyId] }),
     ),
   );

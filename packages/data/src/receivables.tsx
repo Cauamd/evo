@@ -71,7 +71,7 @@ export function useReceivePayment() {
     },
     onSuccess: () =>
       Promise.all(
-        ['receivables', 'sales', 'sale', 'customer-stats', 'reports'].map((k) =>
+        ['receivables', 'sales', 'sale', 'customer-stats', 'reports', 'summary'].map((k) =>
           queryClient.invalidateQueries({ queryKey: [k, companyId] }),
         ),
       ),

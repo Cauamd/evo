@@ -283,6 +283,7 @@ export function invalidateAfterSale(
       'receivables',
       'reports',
       'restock',
+      'summary',
     ].map((k) => queryClient.invalidateQueries({ queryKey: [k, companyId] })),
   );
 }
