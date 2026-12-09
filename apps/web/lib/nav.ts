@@ -63,6 +63,7 @@ export const PAGE_TITLES: Record<string, string> = {
   "/assinatura": "Assinatura",
   "/importar": "Importar planilha",
   "/comecar": "Começar",
+  "/bem-vindo": "Perfil do negócio",
 };
 
 /** Rotas que pertencem a um módulo, mas não são itens do menu. */
