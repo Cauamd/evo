@@ -5,8 +5,10 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, MapPin } from "lucide-react";
 import { toast } from "sonner";
-import { FUNNEL_STAGES, customerSchema, emptyCustomer, maskCep, maskDocument, mascararTelefone, type CustomerValues } from "@evo/core";
-import { useModules, useSaveCustomer, type Customer } from "@evo/data";
+import { FUNNEL_STAGES, customerSchema, duplicateText, emptyCustomer, maskCep, maskDocument, mascararTelefone, type CustomerValues } from "@evo/core";
+import Link from "next/link";
+import { useDuplicateCustomers, useModules, useSaveCustomer, type Customer } from "@evo/data";
+import { TagsInput } from "./TagsInput";
 import { Drawer } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
@@ -35,6 +37,7 @@ export function toValues(c: Customer): CustomerValues {
     birthday: c.birthday ?? "",
     notes: c.notes ?? "",
     stage: c.stage,
+    tags: c.tags,
   };
 }
 
@@ -49,11 +52,16 @@ export function CustomerForm({ open, onClose, customer, onSaved, quick }: { open
     reset,
     setValue,
     setFocus,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<CustomerValues>({
     resolver: zodResolver(customerSchema),
     defaultValues: emptyCustomer,
   });
+
+  const phoneValue = watch("phone");
+  const docValue = watch("document");
+  const { data: dups = [] } = useDuplicateCustomers(open ? phoneValue : "", open ? docValue : "", customer?.id);
 
   useEffect(() => {
     if (!open) return;
@@ -154,6 +162,19 @@ export function CustomerForm({ open, onClose, customer, onSaved, quick }: { open
           <Field label="Telefone (WhatsApp)" htmlFor="c-phone" error={errors.phone?.message} optional>
             {masked("phone", { id: "c-phone", placeholder: "(14) 99112-1573", inputMode: "tel" })}
           </Field>
+          {dups.length > 0 && (
+            <div role="status" className="rounded-ctl border border-[var(--line-light)] bg-lav-clara/50 px-4 py-3 text-[14px] text-ink sm:col-span-2">
+              {dups.map((d) => (
+                <p key={d.customerId}>
+                  {duplicateText(d)}{" "}
+                  <Link href={`/clientes/${d.customerId}`} className="text-indigo underline underline-offset-4">
+                    Ver cadastro
+                  </Link>
+                </p>
+              ))}
+              <p className="mt-1 text-ink-soft">Você ainda pode salvar, se for outra pessoa.</p>
+            </div>
+          )}
           {!quick && (
             <>
               <Field label="E-mail" htmlFor="c-email" error={errors.email?.message} optional>
@@ -164,6 +185,9 @@ export function CustomerForm({ open, onClose, customer, onSaved, quick }: { open
               </Field>
               <Field label="Aniversário" htmlFor="c-birthday" error={errors.birthday?.message} optional>
                 <Input id="c-birthday" type="date" {...register("birthday")} />
+              </Field>
+              <Field label="Tags" htmlFor="c-tags" error={errors.tags?.message as string | undefined} hint="Para separar seus clientes, ex.: atacado" className="sm:col-span-2" optional>
+                <Controller control={control} name="tags" render={({ field }) => <TagsInput id="c-tags" value={field.value ?? []} onChange={field.onChange} />} />
               </Field>
               {has("funnel") && (
                 <Field label="Etapa no funil" htmlFor="c-stage" className="sm:col-span-2">

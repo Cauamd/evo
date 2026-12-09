@@ -13,7 +13,7 @@ import { brl, cn } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 import { Avatar, Badge, Card, ConfirmDialog, EmptyState, PageHeader, PageSkeleton, SectionTag } from "@/components/ui/primitives";
 import { FilterChips, SearchInput, SortHeader, TableShell, Th, matches, tdClass, trClass, useSort } from "@/components/ui/Table";
-import { Checkbox } from "@/components/ui/Field";
+import { Checkbox, Select } from "@/components/ui/Field";
 import { CustomerForm } from "@/components/features/customers/CustomerForm";
 import { LoadError, errorText } from "@/components/ui/LoadError";
 import { stageLabel, stageTone } from "@/lib/stages";
@@ -31,6 +31,7 @@ function ClientsInner() {
   const [novo, clearNovo] = useQueryParam("novo");
   const [q, setQ] = useState("");
   const [stage, setStage] = useState<"todos" | FunnelStage>("todos");
+  const [tag, setTag] = useState("");
   const [showInactive, setShowInactive] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Customer | null>(null);
@@ -45,12 +46,13 @@ function ClientsInner() {
   }, [novo, clearNovo]);
 
   const visible = useMemo(() => customers.filter((c) => showInactive || c.active), [customers, showInactive]);
+  const allTags = useMemo(() => [...new Set(visible.flatMap((c) => c.tags))].sort(), [visible]);
   const filtered = useMemo(
     () =>
       visible.filter(
-        (c) => (stage === "todos" || c.stage === stage) && matches(q, c.name, c.document ?? "", formatDocument(c.document), c.email ?? "", c.phone ?? "", mascararTelefone(c.phone ?? ""), c.address.city ?? ""),
+        (c) => (stage === "todos" || c.stage === stage) && (!tag || c.tags.includes(tag)) && matches(q, c.name, c.tags.join(" "), c.document ?? "", formatDocument(c.document), c.email ?? "", c.phone ?? "", mascararTelefone(c.phone ?? ""), c.address.city ?? ""),
       ),
-    [visible, q, stage],
+    [visible, q, stage, tag],
   );
   const total = (id: string) => stats?.get(id)?.totalCents ?? 0;
   const { sorted, key, dir, toggle } = useSort(filtered, "name", {
@@ -142,6 +144,16 @@ function ClientsInner() {
                 ]}
               />
             )}
+            {allTags.length > 0 && (
+              <Select aria-label="Filtrar por tag" value={tag} onChange={(e) => setTag(e.target.value)} className="h-10 w-auto min-w-[150px]">
+                <option value="">Todas as tags</option>
+                {allTags.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </Select>
+            )}
             <Checkbox checked={showInactive} onChange={setShowInactive} label="Mostrar inativos" />
           </div>
         </div>
@@ -204,7 +216,7 @@ function ClientsInner() {
                               <span className="block max-w-[220px] truncate text-ink">
                                 {c.name} {!c.active && <Badge tone="neutral">Inativo</Badge>}
                               </span>
-                              <span className="t-caption block max-w-[220px] truncate text-ink-soft">{c.email || "sem e-mail"}</span>
+                              <span className="t-caption block max-w-[220px] truncate text-ink-soft">{[c.email || "sem e-mail", ...c.tags].join(" · ")}</span>
                             </span>
                           </Link>
                         </td>

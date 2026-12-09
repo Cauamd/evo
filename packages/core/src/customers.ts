@@ -54,6 +54,10 @@ export const customerSchema = z.object({
   birthday: z.string().refine((v) => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v), 'Data inválida'),
   notes: z.string().trim().max(2000, 'Use até 2000 letras'),
   stage: z.enum(['talking', 'in_progress', 'done']),
+  tags: z
+    .array(z.string().trim().min(1).max(30, 'Cada tag pode ter até 30 letras'))
+    .max(10, 'Use até 10 tags')
+    .optional(),
 });
 export type CustomerValues = z.input<typeof customerSchema>;
 
@@ -71,6 +75,7 @@ export const emptyCustomer: CustomerValues = {
   birthday: '',
   notes: '',
   stage: 'talking',
+  tags: [],
 };
 
 /** Cadastro rápido dentro da venda: só nome e telefone. */
@@ -94,7 +99,38 @@ export function customerRow(v: CustomerValues) {
     birthday: v.birthday || null,
     notes: v.notes.trim() || null,
     stage: v.stage,
+    // Sem tags no formulário (ex.: cadastro rápido), a coluna não é tocada.
+    ...(v.tags ? { tags: normalizeTags(v.tags) } : {}),
   };
+}
+
+/** Tags em minúsculas, sem espaço nas pontas, sem vazias e sem repetir (a mesma regra do banco). */
+export function normalizeTags(tags: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const t of tags) {
+    const n = t.trim().toLowerCase();
+    if (n && !out.includes(n)) out.push(n);
+  }
+  return out;
+}
+
+/** Tags que costumam servir; aparecem como atalho ao digitar. */
+export const TAG_SUGGESTIONS = ['atacado', 'varejo', 'recorrente', 'vip', 'indicação'] as const;
+
+export interface DuplicateCustomer {
+  customerId: string;
+  name: string;
+  phone: string | null;
+  document: string | null;
+  reason: 'phone' | 'document' | 'phone_document';
+}
+
+/** Frase do aviso de cadastro repetido. */
+export function duplicateText(d: DuplicateCustomer): string {
+  const quem = d.name;
+  if (d.reason === 'phone_document') return `${quem} já usa esse telefone e esse CPF/CNPJ.`;
+  if (d.reason === 'phone') return `${quem} já usa esse telefone.`;
+  return `${quem} já usa esse CPF/CNPJ.`;
 }
 
 /** Link do WhatsApp (wa.me) para um telefone brasileiro. null se o telefone não serve. */

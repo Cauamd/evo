@@ -1,9 +1,9 @@
-import { FUNNEL_STAGES, customerSchema, emptyCustomer, maskCep, maskDocument, mascararTelefone, type CustomerValues } from '@evo/core';
-import { useCustomer, useModules, useSaveCustomer } from '@evo/data';
+import { FUNNEL_STAGES, customerSchema, duplicateText, emptyCustomer, maskCep, maskDocument, mascararTelefone, normalizeTags, type CustomerValues } from '@evo/core';
+import { useCustomer, useDuplicateCustomers, useModules, useSaveCustomer } from '@evo/data';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 
 import { recado } from '@/lib/recado';
@@ -11,7 +11,7 @@ import { voltar } from '@/lib/voltar';
 import { Aviso, Botao, Campo, Carregando } from '@/ui/primitives';
 import { Chip, Tela } from '@/ui/kit';
 
-type Texto = Exclude<keyof CustomerValues, 'stage'>;
+type Texto = Exclude<keyof CustomerValues, 'stage' | 'tags'>;
 
 export default function FormCliente() {
   const { id, rapido } = useLocalSearchParams<{ id?: string; rapido?: string }>();
@@ -22,6 +22,7 @@ export default function FormCliente() {
   const [erro, setErro] = useState<string | null>(null);
   const [cep, setCep] = useState<'idle' | 'buscando' | 'erro'>('idle');
   const curto = rapido === '1';
+  const [tagsTexto, setTagsTexto] = useState<string | null>(null);
 
   const {
     control,
@@ -45,9 +46,13 @@ export default function FormCliente() {
           birthday: c.birthday ?? '',
           notes: c.notes ?? '',
           stage: c.stage,
+          tags: c.tags,
         }
       : emptyCustomer,
   });
+
+  const [telefone, documento] = useWatch({ control, name: ['phone', 'document'] });
+  const { data: repetidos = [] } = useDuplicateCustomers(telefone ?? '', documento ?? '', id);
 
   if (id && isLoading) return <Carregando />;
 
@@ -71,7 +76,8 @@ export default function FormCliente() {
   const enviar = async (v: CustomerValues) => {
     setErro(null);
     try {
-      const novo = await salvar.mutateAsync({ id, values: v });
+      const tags = curto ? undefined : normalizeTags((tagsTexto ?? (c?.tags ?? []).join(', ')).split(','));
+      const novo = await salvar.mutateAsync({ id, values: { ...v, tags } });
       if (curto) recado.deixarCliente({ id: novo.id, name: novo.name });
       voltar(router, curto ? '/vendas/nova' : '/clientes');
     } catch (e) {
@@ -106,11 +112,15 @@ export default function FormCliente() {
           {curto ? <Text className="text-[15px] text-lav-suave">Nome e telefone bastam. O resto você completa depois.</Text> : null}
           {campo('name', 'Nome', { autoFocus: !c, autoCapitalize: 'words' })}
           {campo('phone', 'Telefone (WhatsApp)', { keyboardType: 'phone-pad', placeholder: '(14) 99112-1573' }, mascararTelefone)}
+          {repetidos.map((d) => (
+            <Aviso key={d.customerId} tom="erro" texto={`${duplicateText(d)} Se for outra pessoa, pode salvar.`} />
+          ))}
           {!curto ? (
             <>
               {campo('email', 'E-mail (opcional)', { keyboardType: 'email-address', autoCapitalize: 'none' })}
               {campo('document', 'CPF ou CNPJ (opcional)', { keyboardType: 'number-pad' }, maskDocument)}
               {campo('birthday', 'Aniversário (AAAA-MM-DD, opcional)', { placeholder: '1990-05-21' })}
+              <Campo rotulo="Tags (separe por vírgula, ex.: atacado, vip)" value={tagsTexto ?? (c?.tags ?? []).join(', ')} onChangeText={setTagsTexto} autoCapitalize="none" />
               {has('funnel') ? (
                 <View className="gap-1.5">
                   <Text className="text-[14px] font-medium text-lav-suave">Etapa no funil</Text>

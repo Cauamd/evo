@@ -6,12 +6,13 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Cake, ChevronDown, FileText, Mail, MapPin, MessageCircle, NotebookPen, Pencil, Phone, Plus, ShoppingBag } from "lucide-react";
 import { customerIndicators, formatAddress, formatDate, formatDocument, formatQuantity, mascararTelefone, paymentLabel, profitOf, whatsappLink } from "@evo/core";
-import { useCustomer, useModules, usePermissions, useSaleCosts, useSales, type Sale } from "@evo/data";
+import { useCustomer, useCustomerTopProducts, useModules, usePermissions, useSaleCosts, useSales, type Sale } from "@evo/data";
 import { brl, cn, relativeDays } from "@/lib/format";
 import { stageLabel, stageTone } from "@/lib/stages";
 import { Button } from "@/components/ui/Button";
 import { Avatar, Badge, Card, CardHeader, CountUp, EmptyState, PageSkeleton, SectionTag, Skeleton, Stagger, StaggerItem, TwoTone } from "@/components/ui/primitives";
 import { CustomerForm } from "@/components/features/customers/CustomerForm";
+import { CustomerNotes } from "@/components/features/customers/CustomerNotes";
 import { ProfitLine } from "@/components/ui/Profit";
 import { LoadError } from "@/components/ui/LoadError";
 
@@ -24,6 +25,24 @@ function Info({ icon, label, value, mono }: { icon: React.ReactNode; label: stri
         <p className={cn("break-words text-[15px] text-ink", mono && "t-data text-[14px]", !value && "text-ink-soft")}>{value || "Não informado"}</p>
       </div>
     </div>
+  );
+}
+
+function TopProducts({ customerId }: { customerId: string }) {
+  const { data = [] } = useCustomerTopProducts(customerId);
+  if (data.length === 0) return null;
+  return (
+    <Card className="p-5">
+      <CardHeader title="Mais comprados" subtitle="Por quantidade" />
+      <ol className="mt-3 divide-y divide-[var(--line-light)]">
+        {data.map((p) => (
+          <li key={p.productId} className="flex items-baseline justify-between gap-3 py-2.5 text-[14px]">
+            <span className="truncate text-ink">{p.name}</span>
+            <span className="t-data shrink-0 text-ink-soft">{formatQuantity(p.quantity, "un")}</span>
+          </li>
+        ))}
+      </ol>
+    </Card>
   );
 }
 
@@ -155,6 +174,11 @@ export default function CustomerPage() {
                   </Badge>
                 )}
                 {!c.active && <Badge tone="neutral">Inativo</Badge>}
+                {c.tags.map((t) => (
+                  <Badge key={t} tone="neutral">
+                    {t}
+                  </Badge>
+                ))}
               </div>
               <TwoTone first={`${c.name}.`} second={c.address.city || undefined} className="[text-wrap:balance]" />
             </div>
@@ -229,6 +253,7 @@ export default function CustomerPage() {
               <Info icon={<MapPin className="h-4 w-4" strokeWidth={1.75} />} label="Endereço" value={formatAddress(c.address)} />
             </div>
           </Card>
+          {history && <TopProducts customerId={c.id} />}
           {c.notes && (
             <Card className="p-5">
               <CardHeader title="Anotações" />
@@ -240,7 +265,8 @@ export default function CustomerPage() {
         </StaggerItem>
 
         {history && (
-          <StaggerItem className="xl:col-span-2">
+          <StaggerItem className="space-y-4 xl:col-span-2">
+            <CustomerNotes customerId={c.id} canWrite />
             <Card className="p-5">
               <CardHeader
                 icon={<ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.75} />}
