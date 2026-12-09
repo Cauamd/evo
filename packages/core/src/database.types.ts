@@ -783,6 +783,154 @@ export type Database = {
           },
         ];
       };
+      quote_items: {
+        Row: {
+          company_id: string;
+          description: string;
+          discount_cents: number;
+          id: string;
+          position: number;
+          product_id: string;
+          quantity: number;
+          quote_id: string;
+          total_cents: number;
+          unit_price_cents: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          description: string;
+          discount_cents?: number;
+          id?: string;
+          position?: number;
+          product_id: string;
+          quantity: number;
+          quote_id: string;
+          total_cents: number;
+          unit_price_cents: number;
+        };
+        Update: {
+          company_id?: string;
+          description?: string;
+          discount_cents?: number;
+          id?: string;
+          position?: number;
+          product_id?: string;
+          quantity?: number;
+          quote_id?: string;
+          total_cents?: number;
+          unit_price_cents?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'quote_items_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'quote_items_product_id_fkey';
+            columns: ['product_id'];
+            isOneToOne: false;
+            referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'quote_items_quote_id_fkey';
+            columns: ['quote_id'];
+            isOneToOne: false;
+            referencedRelation: 'quotes';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      quotes: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          customer_id: string | null;
+          customer_name: string | null;
+          decided_at: string | null;
+          decided_ip: string | null;
+          discount_cents: number;
+          id: string;
+          notes: string | null;
+          number: number;
+          public_code: string;
+          sale_id: string | null;
+          status: string;
+          subtotal_cents: number;
+          total_cents: number;
+          updated_at: string;
+          valid_until: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id?: string | null;
+          customer_name?: string | null;
+          decided_at?: string | null;
+          decided_ip?: string | null;
+          discount_cents?: number;
+          id?: string;
+          notes?: string | null;
+          number: number;
+          public_code?: string;
+          sale_id?: string | null;
+          status?: string;
+          subtotal_cents?: number;
+          total_cents?: number;
+          updated_at?: string;
+          valid_until: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id?: string | null;
+          customer_name?: string | null;
+          decided_at?: string | null;
+          decided_ip?: string | null;
+          discount_cents?: number;
+          id?: string;
+          notes?: string | null;
+          number?: number;
+          public_code?: string;
+          sale_id?: string | null;
+          status?: string;
+          subtotal_cents?: number;
+          total_cents?: number;
+          updated_at?: string;
+          valid_until?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'quotes_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'quotes_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'customers';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'quotes_sale_id_fkey';
+            columns: ['sale_id'];
+            isOneToOne: false;
+            referencedRelation: 'sales';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       receivable_payments: {
         Row: {
           amount_cents: number;
@@ -1423,6 +1571,10 @@ export type Database = {
           user_id: string;
         }[];
       };
+      convert_quote_to_sale: {
+        Args: { p_payments: Json; p_quote: string };
+        Returns: Json;
+      };
       create_company: {
         Args: {
           p_document?: string;
@@ -1462,6 +1614,11 @@ export type Database = {
         Args: { p_company: string; p_month: number; p_year: number };
         Returns: Json;
       };
+      decide_quote: {
+        Args: { p_approve: boolean; p_code: string; p_ip?: string };
+        Returns: Json;
+      };
+      decline_quote_internal: { Args: { p_quote: string }; Returns: undefined };
       export_company_data: {
         Args: { p_company: string; p_what: string };
         Returns: Json;
@@ -1541,6 +1698,7 @@ export type Database = {
         }[];
       };
       product_has_history: { Args: { p_product: string }; Returns: boolean };
+      public_quote: { Args: { p_code: string }; Returns: Json };
       public_receipt: { Args: { p_token: string }; Returns: Json };
       purchases_summary: {
         Args: {
@@ -1550,6 +1708,10 @@ export type Database = {
           p_to: string;
         };
         Returns: Json;
+      };
+      quote_effective_status: {
+        Args: { p_status: string; p_valid_until: string };
+        Returns: string;
       };
       receivables: {
         Args: { p_company: string };
@@ -1628,6 +1790,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      save_quote: { Args: { p_company: string; p_quote: Json }; Returns: Json };
       set_company_module: {
         Args: { p_company: string; p_enabled: boolean; p_key: string };
         Returns: undefined;
