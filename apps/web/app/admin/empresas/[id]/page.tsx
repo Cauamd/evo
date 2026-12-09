@@ -9,6 +9,7 @@ import { ACTION_LABEL, useAdminCompany, useAdminLog, useAdminSetModule } from "@
 import { brl, cn, relativeDays } from "@/lib/format";
 import { Badge, Card, CardHeader, PageHeader, PageSkeleton, SectionTag } from "@/components/ui/primitives";
 import { LoadError } from "@/components/ui/LoadError";
+import { SubscriptionCard } from "@/components/features/admin/SubscriptionCard";
 
 /** Ficha de uma conta para suporte. Abrir a ficha e mudar módulo ficam no registro de acesso. */
 export default function AdminEmpresa() {
@@ -128,6 +129,8 @@ export default function AdminEmpresa() {
           </ul>
         </Card>
       </div>
+
+      <SubscriptionCard id={id} />
 
       <Card className="p-5 sm:p-6">
         <CardHeader icon={<History className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Acessos da equipe Evo a esta conta" />

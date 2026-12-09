@@ -123,3 +123,17 @@ export function codigoTotp(segredo: string, agora = Date.now()): string {
   const n = ((hmac[o]! & 0x7f) << 24) | (hmac[o + 1]! << 16) | (hmac[o + 2]! << 8) | hmac[o + 3]!;
   return String(n % 1_000_000).padStart(6, "0");
 }
+
+/** Vence o teste grátis de uma empresa do Supabase LOCAL (acha pelo nome). */
+export async function vencerTeste(nomeEmpresa: string) {
+  const h = { "Content-Type": "application/json", apikey: SERVICE_LOCAL, Authorization: `Bearer ${SERVICE_LOCAL}` };
+  const r = await fetch(`${API_LOCAL}/rest/v1/companies?name=eq.${encodeURIComponent(nomeEmpresa)}&select=id`, { headers: h });
+  const [empresa] = (await r.json()) as { id: string }[];
+  if (!empresa) throw new Error(`Empresa não encontrada: ${nomeEmpresa}`);
+  const p = await fetch(`${API_LOCAL}/rest/v1/subscriptions?company_id=eq.${empresa.id}`, {
+    method: "PATCH",
+    headers: h,
+    body: JSON.stringify({ trial_ends_at: "2000-01-01" }),
+  });
+  if (!p.ok) throw new Error(`Não venceu o teste: ${p.status} ${await p.text()}`);
+}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Compass, FileSpreadsheet, History, ListChecks, LogOut, Rocket, User } from "lucide-react";
+import { Compass, Download, FileSpreadsheet, History, ListChecks, LogOut, Rocket, User } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/store/auth";
 import { useUI } from "@/lib/store/ui";
@@ -145,6 +145,16 @@ export default function SettingsPage() {
             <CompanyRulesCard />
           </StaggerItem>
         )}
+        <StaggerItem className="xl:col-span-2">
+          <Card className="p-5 sm:p-6">
+            <CardHeader icon={<Download className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Assinatura e dados" subtitle="Teste grátis, vencimento e exportação dos seus dados em planilha." />
+            <div className="mt-5">
+              <Button variant="secondary" href="/assinatura">
+                Abrir minha assinatura
+              </Button>
+            </div>
+          </Card>
+        </StaggerItem>
         {isOwner && (
           <StaggerItem className="xl:col-span-2">
             <Card className="p-5 sm:p-6">

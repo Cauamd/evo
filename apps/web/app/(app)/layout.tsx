@@ -1,5 +1,6 @@
 "use client";
 
+import { SubscriptionBanner } from "@/components/layout/SubscriptionBanner";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Sidebar, SidebarContent } from "@/components/layout/Sidebar";
@@ -84,6 +85,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             id="conteudo"
             className="print-area relative min-w-0 flex-1 rounded-t-panel bg-lav-clara px-4 pb-24 pt-6 text-ink shadow-[var(--shadow-lg)] sm:px-6 sm:pt-8 lg:rounded-panel lg:px-8 lg:pb-10 xl:px-10"
           >
+            <SubscriptionBanner />
             {mod ? <ModuleGate module={mod}>{children}</ModuleGate> : children}
           </main>
         </ToneProvider>

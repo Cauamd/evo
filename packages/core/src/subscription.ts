@@ -1,0 +1,119 @@
+/** Assinatura: situação da empresa e o aviso que as telas mostram. */
+
+export type SubscriptionState = 'trial' | 'trial_expired' | 'active' | 'grace' | 'overdue' | 'canceled';
+
+export interface SubscriptionInfo {
+  state: SubscriptionState;
+  status: 'trial' | 'active' | 'canceled';
+  trialEndsAt: string | null;
+  paidUntil: string | null;
+  graceEndsAt: string | null;
+  daysLeft: number | null;
+  priceCents: number | null;
+  writable: boolean;
+}
+
+export const TRIAL_DAYS = 14;
+export const GRACE_DAYS = 7;
+
+type Raw = Record<string, unknown>;
+
+export function parseSubscription(raw: unknown): SubscriptionInfo {
+  const r = raw as Raw;
+  return {
+    state: r.state as SubscriptionState,
+    status: r.status as SubscriptionInfo['status'],
+    trialEndsAt: (r.trial_ends_at as string | null) ?? null,
+    paidUntil: (r.paid_until as string | null) ?? null,
+    graceEndsAt: (r.grace_ends_at as string | null) ?? null,
+    daysLeft: r.days_left == null ? null : Number(r.days_left),
+    priceCents: r.price_cents == null ? null : Number(r.price_cents),
+    writable: r.writable === true,
+  };
+}
+
+export interface SubscriptionBanner {
+  tone: 'info' | 'aviso' | 'erro';
+  title: string;
+  text: string;
+}
+
+const dias = (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`;
+const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+/** Faixa de aviso. null = nada a dizer (assinatura em dia e longe do vencimento). */
+export function subscriptionBanner(s: SubscriptionInfo): SubscriptionBanner | null {
+  const left = s.daysLeft ?? 0;
+  switch (s.state) {
+    case 'trial':
+      return {
+        tone: left <= 3 ? 'aviso' : 'info',
+        title: left <= 0 ? 'Seu teste grátis termina hoje' : `Teste grátis: faltam ${dias(left)}`,
+        text: 'Depois disso, a conta fica só para consulta até a assinatura ser renovada.',
+      };
+    case 'trial_expired':
+      return {
+        tone: 'erro',
+        title: 'Seu teste grátis acabou',
+        text: 'Você ainda vê e exporta seus dados, mas não dá para registrar nada novo até a renovação.',
+      };
+    case 'active':
+      return left <= 5 && s.paidUntil
+        ? {
+            tone: 'aviso',
+            title: left <= 0 ? 'Sua assinatura vence hoje' : `Sua assinatura vence em ${dias(left)}`,
+            text: `Vencimento em ${dm(s.paidUntil)}. Há ${GRACE_DAYS} dias de tolerância depois disso.`,
+          }
+        : null;
+    case 'grace':
+      return {
+        tone: 'aviso',
+        title: 'Sua assinatura venceu',
+        text: s.graceEndsAt
+          ? `Regularize até ${dm(s.graceEndsAt)} para não ficar só com consulta.`
+          : 'Regularize para não ficar só com consulta.',
+      };
+    case 'overdue':
+      return {
+        tone: 'erro',
+        title: 'Assinatura em atraso',
+        text: 'A conta está só para consulta. Seus dados continuam salvos e podem ser exportados.',
+      };
+    case 'canceled':
+      return {
+        tone: 'erro',
+        title: 'Assinatura cancelada',
+        text: 'A conta está só para consulta. Seus dados continuam salvos e podem ser exportados.',
+      };
+  }
+}
+
+export const EXPORT_KINDS = [
+  { value: 'customers', label: 'Clientes' },
+  { value: 'products', label: 'Produtos e estoque' },
+  { value: 'sales', label: 'Vendas' },
+  { value: 'purchases', label: 'Compras' },
+] as const;
+export type ExportKind = (typeof EXPORT_KINDS)[number]['value'];
+
+export interface ExportData {
+  columns: string[];
+  rows: (string | number | boolean | null)[][];
+}
+
+/** Valores em centavos viram reais com vírgula na planilha; o resto vai como veio. */
+export function exportRows(data: ExportData): (string | number)[][] {
+  const money = data.columns.map((c) => /\(centavos\)/i.test(c));
+  return data.rows.map((row) =>
+    row.map((v, i) => {
+      if (v == null) return '';
+      if (typeof v === 'boolean') return v ? 'sim' : 'não';
+      if (money[i] && typeof v === 'number') return (v / 100).toFixed(2).replace('.', ',');
+      return v;
+    }),
+  );
+}
+
+export function exportHeader(data: ExportData): string[] {
+  return data.columns.map((c) => c.replace(' (centavos)', ' (R$)'));
+}

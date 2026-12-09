@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ModuleKey } from "@evo/core";
+import type { ModuleKey, SubscriptionState } from "@evo/core";
 import { supabase } from "@/lib/supabase";
 
 /** Painel interno do Evo (ADR 0010). Só web. Tudo passa pelas funções admin_* do banco. */
@@ -98,7 +98,7 @@ export interface AdminLogRow {
   adminEmail: string | null;
   companyId: string | null;
   companyName: string | null;
-  action: "list_companies" | "view_company" | "set_module";
+  action: "list_companies" | "view_company" | "set_module" | "set_subscription";
   detail: Record<string, unknown>;
 }
 
@@ -125,6 +125,7 @@ export const ACTION_LABEL: Record<AdminLogRow["action"], string> = {
   list_companies: "Buscou contas",
   view_company: "Abriu a ficha",
   set_module: "Mudou módulo",
+  set_subscription: "Mudou assinatura",
 };
 
 /** Situação do acesso: quem é admin e em que nível de autenticação está. */
@@ -143,5 +144,43 @@ export function useAdminAccess() {
       const totp = f?.totp?.find((x) => x.status === "verified");
       return totp ? { state: "verify", factorId: totp.id } : { state: "enroll" };
     },
+  });
+}
+
+export interface AdminSubscription {
+  state: SubscriptionState;
+  status: "trial" | "active" | "canceled";
+  trial_ends_at: string | null;
+  paid_until: string | null;
+  price_cents: number | null;
+  notes: string | null;
+}
+
+export function useAdminSubscription(id: string) {
+  return useQuery({
+    queryKey: ["admin", "subscription", id],
+    queryFn: async (): Promise<AdminSubscription> => {
+      const { data, error } = await supabase.rpc("admin_subscription", { p_company: id });
+      erro(error);
+      return data as unknown as AdminSubscription;
+    },
+  });
+}
+
+export function useAdminSetSubscription(companyId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { status: "trial" | "active" | "canceled"; trialEndsAt: string | null; paidUntil: string | null; priceCents: number | null; notes: string }) => {
+      const { error } = await supabase.rpc("admin_set_subscription", {
+        p_company: companyId,
+        p_status: v.status,
+        p_trial_ends_at: v.trialEndsAt ?? undefined,
+        p_paid_until: v.paidUntil ?? undefined,
+        p_price_cents: v.priceCents ?? undefined,
+        p_notes: v.notes,
+      });
+      erro(error);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin"] }),
   });
 }
