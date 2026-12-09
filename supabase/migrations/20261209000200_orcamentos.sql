@@ -243,7 +243,7 @@ end;
 $$;
 
 -- Cliente aprova ou recusa pelo link. Guarda data e IP no próprio orçamento e na auditoria.
-create or replace function public.decide_quote(p_code text, p_approve boolean)
+create or replace function public.decide_quote(p_code text, p_approve boolean, p_ip text default null)
 returns jsonb
 language plpgsql
 security definer
@@ -270,7 +270,8 @@ begin
     end if;
     raise exception 'Este orçamento já foi respondido.' using errcode = '22023';
   end if;
-  v_ip := coalesce(nullif(split_part(coalesce(current_setting('request.headers', true)::jsonb ->> 'x-forwarded-for', ''), ',', 1), ''), 'desconhecido');
+  -- p_ip vem do servidor do app (IP de quem abriu o link); sem ele, vale o cabeçalho da requisição.
+  v_ip := coalesce(nullif(btrim(p_ip), ''), nullif(split_part(coalesce(current_setting('request.headers', true)::jsonb ->> 'x-forwarded-for', ''), ',', 1), ''), 'desconhecido');
   update public.quotes
     set status = case when p_approve then 'approved' else 'declined' end, decided_at = now(), decided_ip = left(btrim(v_ip), 64)
   where id = v_q.id;
@@ -321,8 +322,8 @@ end;
 $$;
 
 revoke all on function public.quote_effective_status(text, date), public.save_quote(uuid, jsonb),
-  public.decline_quote_internal(uuid), public.public_quote(text), public.decide_quote(text, boolean),
+  public.decline_quote_internal(uuid), public.public_quote(text), public.decide_quote(text, boolean, text),
   public.convert_quote_to_sale(uuid, jsonb) from public, anon, authenticated;
 grant execute on function public.quote_effective_status(text, date), public.save_quote(uuid, jsonb),
   public.decline_quote_internal(uuid), public.convert_quote_to_sale(uuid, jsonb) to authenticated;
-grant execute on function public.public_quote(text), public.decide_quote(text, boolean) to anon, authenticated;
+grant execute on function public.public_quote(text), public.decide_quote(text, boolean, text) to anon, authenticated;
