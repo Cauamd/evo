@@ -18,3 +18,4 @@ export * from './summary';
 export * from './audit';
 export * from './subscription';
 export * from './plans';
+export * from './quotes';
