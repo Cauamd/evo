@@ -20,7 +20,10 @@ export const newCompanySchema = z.object({
   name: z.string().trim().min(2, 'Digite o nome da empresa').max(120, 'Use até 120 letras'),
   document: z
     .string()
-    .refine((v) => v.replace(/\D/g, '') === '' || cpfCnpjValido(v), 'CPF ou CNPJ inválido. Confira os números'),
+    .refine(
+      (v) => v.replace(/\D/g, '') === '' || cpfCnpjValido(v),
+      'CPF ou CNPJ inválido. Confira os números',
+    ),
   segment: z.union([z.enum(segmentValues), z.literal('')]),
 });
 export type NewCompanyValues = z.input<typeof newCompanySchema>;
@@ -36,3 +39,19 @@ export const inviteStaffSchema = z.object({
 export type InviteStaffValues = z.input<typeof inviteStaffSchema>;
 
 export const ROLE_LABEL = { owner: 'Dono', staff: 'Funcionário' } as const;
+
+/** Dados cadastrais da empresa (configurações e início guiado). */
+export const companyProfileSchema = newCompanySchema.extend({
+  phone: z.string().refine((v) => {
+    const d = v.replace(/\D/g, '');
+    return d === '' || (d.length >= 10 && d.length <= 11);
+  }, 'Telefone com DDD, ex.: (14) 99112-1573'),
+  email: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === '' || z.string().email().safeParse(v).success,
+      'Esse e-mail parece incompleto',
+    ),
+});
+export type CompanyProfileValues = z.input<typeof companyProfileSchema>;

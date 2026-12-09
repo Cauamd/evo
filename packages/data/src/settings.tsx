@@ -1,0 +1,159 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { useCompany } from './company';
+import { fail } from './errors';
+
+export type Permission = 'cancel_sales' | 'adjust_stock' | 'edit_products' | 'see_costs';
+
+export const PERMISSIONS: { key: Permission; label: string; description: string }[] = [
+  {
+    key: 'edit_products',
+    label: 'Cadastrar e editar produtos',
+    description: 'Inclui preços e categorias.',
+  },
+  {
+    key: 'see_costs',
+    label: 'Ver custo e lucro',
+    description: 'Custo dos produtos e lucro das vendas.',
+  },
+  { key: 'adjust_stock', label: 'Mexer no estoque', description: 'Entradas e ajustes com motivo.' },
+  {
+    key: 'cancel_sales',
+    label: 'Cancelar vendas',
+    description: 'Sempre com motivo; o estoque volta.',
+  },
+];
+
+export interface CompanySettings {
+  stockPolicy: 'warn' | 'block';
+  permissions: Record<Permission, boolean>;
+  onboardedAt: string | null;
+}
+
+export interface CompanyProfile {
+  id: string;
+  name: string;
+  document: string | null;
+  segment: string | null;
+  phone: string | null;
+  email: string | null;
+  logoUrl: string | null;
+  settings: CompanySettings;
+}
+
+function lerSettings(raw: unknown): CompanySettings {
+  const s = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const p = (s.permissions && typeof s.permissions === 'object' ? s.permissions : {}) as Record<
+    string,
+    unknown
+  >;
+  return {
+    stockPolicy: s.stock_policy === 'block' ? 'block' : 'warn',
+    permissions: {
+      cancel_sales: p.cancel_sales === true,
+      adjust_stock: p.adjust_stock === true,
+      edit_products: p.edit_products === true,
+      see_costs: p.see_costs === true,
+    },
+    onboardedAt: typeof s.onboarded_at === 'string' ? s.onboarded_at : null,
+  };
+}
+
+/** Dados e configurações da empresa em uso. */
+export function useCompanyProfile() {
+  const { client, active } = useCompany();
+  const companyId = active?.id ?? null;
+  return useQuery({
+    queryKey: ['company-profile', companyId],
+    enabled: !!companyId,
+    queryFn: async (): Promise<CompanyProfile> => {
+      const { data, error } = await client
+        .from('companies')
+        .select('id, name, document, segment, phone, email, logo_url, settings')
+        .eq('id', companyId!)
+        .single();
+      if (error) fail(error);
+      return {
+        id: data.id,
+        name: data.name,
+        document: data.document,
+        segment: data.segment,
+        phone: data.phone,
+        email: data.email,
+        logoUrl: data.logo_url,
+        settings: lerSettings(data.settings),
+      };
+    },
+  });
+}
+
+/** O que a pessoa pode fazer na empresa em uso (dono pode tudo). */
+export function usePermissions() {
+  const { active } = useCompany();
+  const profile = useCompanyProfile();
+  const isOwner = active?.role === 'owner';
+  const perms = profile.data?.settings.permissions;
+  return {
+    isOwner,
+    loading: profile.isLoading,
+    can: (p: Permission) => isOwner || !!perms?.[p],
+  };
+}
+
+/** Dono muda política de estoque e permissões do funcionário. */
+export function useSaveSettings() {
+  const { client, active } = useCompany();
+  const queryClient = useQueryClient();
+  const companyId = active?.id ?? null;
+  return useMutation({
+    mutationFn: async (input: {
+      stockPolicy?: 'warn' | 'block';
+      permissions?: Partial<Record<Permission, boolean>>;
+    }) => {
+      const body: Record<string, unknown> = {};
+      if (input.stockPolicy) body.stock_policy = input.stockPolicy;
+      if (input.permissions) body.permissions = input.permissions;
+      const { error } = await client.rpc('set_company_settings', {
+        p_company: companyId!,
+        p_settings: body as never,
+      });
+      if (error) fail(error);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['company-profile', companyId] }),
+  });
+}
+
+/** Dono altera os dados cadastrais da empresa. */
+export function useSaveCompanyProfile() {
+  const { client, active } = useCompany();
+  const queryClient = useQueryClient();
+  const companyId = active?.id ?? null;
+  return useMutation({
+    mutationFn: async (input: {
+      name: string;
+      document: string | null;
+      segment: string | null;
+      phone: string | null;
+      email: string | null;
+      logoUrl?: string | null;
+    }) => {
+      const { error } = await client
+        .from('companies')
+        .update({
+          name: input.name.trim(),
+          document: input.document?.replace(/\D/g, '') || null,
+          segment: input.segment || null,
+          phone: input.phone?.replace(/\D/g, '') || null,
+          email: input.email?.trim().toLowerCase() || null,
+          ...(input.logoUrl !== undefined ? { logo_url: input.logoUrl } : {}),
+        })
+        .eq('id', companyId!);
+      if (error) fail(error);
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['company-profile', companyId] }),
+        queryClient.invalidateQueries({ queryKey: ['companies'] }),
+      ]),
+  });
+}

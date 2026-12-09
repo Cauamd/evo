@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 
 import { activeCompanyStorage } from '@/lib/active-company-storage';
+import { FilaVendasProvider } from '@/lib/fila-vendas';
 import { supabase } from '@/lib/supabase';
 import { Carregando } from '@/ui/primitives';
 
@@ -17,8 +18,10 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider client={supabase}>
         <CompanyProvider client={supabase} storage={activeCompanyStorage}>
-          <StatusBar style="light" />
-          <Navegacao />
+          <FilaVendasProvider>
+            <StatusBar style="light" />
+            <Navegacao />
+          </FilaVendasProvider>
         </CompanyProvider>
       </AuthProvider>
     </QueryClientProvider>
@@ -53,7 +56,25 @@ function Navegacao() {
         <Stack.Screen name="index" />
         <Stack.Screen name="equipe" />
         <Stack.Screen name="modulos" />
+        <Stack.Screen name="comecar" />
         <Stack.Screen name="modulo/[key]" />
+        <Stack.Screen name="produtos/index" />
+        <Stack.Screen name="produtos/form" />
+        <Stack.Screen name="estoque/index" />
+        <Stack.Screen name="estoque/[id]" />
+        <Stack.Screen name="clientes/index" />
+        <Stack.Screen name="clientes/form" />
+        <Stack.Screen name="clientes/[id]" />
+        <Stack.Screen name="vendas/index" />
+        <Stack.Screen name="vendas/nova" />
+        <Stack.Screen name="vendas/[id]" />
+        <Stack.Screen name="resumo" />
+        <Stack.Screen name="avisos" />
+        <Stack.Screen name="receber/index" />
+        <Stack.Screen name="receber/[id]" />
+        <Stack.Screen name="compras/index" />
+        <Stack.Screen name="compras/nova" />
+        <Stack.Screen name="compras/[id]" />
       </Stack.Protected>
     </Stack>
   );

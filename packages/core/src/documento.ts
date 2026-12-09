@@ -24,7 +24,8 @@ function cpfValido(d: string): boolean {
 function cnpjValido(d: string): boolean {
   if (/^(\d)\1{13}$/.test(d)) return false;
   const digito = (n: number) => {
-    const pesos = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const pesos =
+      n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
     const soma = pesos.reduce((s, p, i) => s + p * num(d, i), 0);
     const r = soma % 11;
     return r < 2 ? 0 : 11 - r;

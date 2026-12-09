@@ -27,16 +27,66 @@ export interface ModuleInfo {
 
 /** Na ordem em que aparecem no menu. */
 export const MODULES: readonly ModuleInfo[] = [
-  { key: 'dashboard', label: 'Dashboard', description: 'Faturamento, gráficos e alertas do negócio.', dependsOn: ['sales'] },
-  { key: 'sales', label: 'Vendas', description: 'Registrar vendas, pagamentos e cancelamentos.', dependsOn: ['products'] },
-  { key: 'customers', label: 'Clientes', description: 'Cadastro e busca de clientes.', dependsOn: [] },
-  { key: 'customer_history', label: 'Histórico por cliente', description: 'Tudo que cada cliente já comprou.', dependsOn: ['customers', 'sales'] },
-  { key: 'products', label: 'Produtos', description: 'Produtos, insumos e serviços.', dependsOn: [] },
-  { key: 'stock', label: 'Estoque', description: 'Saldo, entradas, ajustes e alertas.', dependsOn: ['products'] },
-  { key: 'purchases', label: 'Compras e fornecedores', description: 'Fornecedores e compras com entrada no estoque.', dependsOn: ['products'] },
-  { key: 'quotes', label: 'Orçamentos', description: 'Orçamentos enviados por link.', dependsOn: ['customers', 'products'] },
-  { key: 'funnel', label: 'Funil de clientes', description: 'Acompanhe cada cliente por etapa.', dependsOn: ['customers'] },
-  { key: 'reports', label: 'Relatórios', description: 'Resumo de vendas e compras por período.', dependsOn: ['sales'] },
+  {
+    key: 'dashboard',
+    label: 'Dashboard',
+    description: 'Faturamento, gráficos e alertas do negócio.',
+    dependsOn: ['sales'],
+  },
+  {
+    key: 'sales',
+    label: 'Vendas',
+    description: 'Registrar vendas, pagamentos e cancelamentos.',
+    dependsOn: ['products'],
+  },
+  {
+    key: 'customers',
+    label: 'Clientes',
+    description: 'Cadastro e busca de clientes.',
+    dependsOn: [],
+  },
+  {
+    key: 'customer_history',
+    label: 'Histórico por cliente',
+    description: 'Tudo que cada cliente já comprou.',
+    dependsOn: ['customers', 'sales'],
+  },
+  {
+    key: 'products',
+    label: 'Produtos',
+    description: 'Produtos, insumos e serviços.',
+    dependsOn: [],
+  },
+  {
+    key: 'stock',
+    label: 'Estoque',
+    description: 'Saldo, entradas, ajustes e alertas.',
+    dependsOn: ['products'],
+  },
+  {
+    key: 'purchases',
+    label: 'Compras e fornecedores',
+    description: 'Fornecedores e compras com entrada no estoque.',
+    dependsOn: ['products'],
+  },
+  {
+    key: 'quotes',
+    label: 'Orçamentos',
+    description: 'Orçamentos enviados por link.',
+    dependsOn: ['customers', 'products'],
+  },
+  {
+    key: 'funnel',
+    label: 'Funil de clientes',
+    description: 'Acompanhe cada cliente por etapa.',
+    dependsOn: ['customers'],
+  },
+  {
+    key: 'reports',
+    label: 'Relatórios',
+    description: 'Resumo de vendas e compras por período.',
+    dependsOn: ['sales'],
+  },
 ];
 
 const byKey = new Map(MODULES.map((m) => [m.key, m]));

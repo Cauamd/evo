@@ -5,118 +5,184 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Plus, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
+import { PAYMENT_METHODS, addDays, changeFor, checkSale, formatQuantity, isoDay, lineTotal, mascararTelefone, remainingToPay, saleProblemMessage, saleTotals, unitAllowsFraction, type PaymentMethod } from "@evo/core";
+import { useCompanyProfile, useCreateSale, useCustomers, useModules, useProducts, sellableProducts, type Product } from "@evo/data";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
-import { Checkbox, Field, Input } from "@/components/ui/Field";
+import { Field, Input } from "@/components/ui/Field";
 import { Combobox } from "@/components/ui/Combobox";
-import { MoneyInput } from "@/components/ui/MoneyInput";
+import { CentsInput } from "@/components/ui/CentsInput";
 import { CountUp } from "@/components/ui/primitives";
 import { CustomerForm } from "@/components/features/customers/CustomerForm";
-import { useCustomers } from "@/lib/store/customers";
-import { useProducts } from "@/lib/store/products";
-import { salesApi, StockError } from "@/lib/store/sales";
-import { int, money, uid, cn } from "@/lib/format";
-import { sumProfit } from "@/lib/profit";
-import { ProfitLine } from "@/components/ui/Profit";
-import { notifyStockAfterSale } from "@/lib/stockAlerts";
+import { errorText } from "@/components/ui/LoadError";
+import { brl, cn } from "@/lib/format";
 
 interface Line {
   key: string;
   productId: string;
-  qty: number;
-  unitPrice: number;
+  quantity: number;
+  unitPriceCents: number;
+  discountCents: number;
+  surchargeCents: number;
 }
-const newLine = (): Line => ({ key: uid("l"), productId: "", qty: 1, unitPrice: 0 });
+
+interface Pay {
+  key: string;
+  method: PaymentMethod;
+  amountCents: number;
+  receivedCents: number;
+  dueDate: string;
+}
+
+const uid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 
 export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; onClose: () => void; initialCustomerId?: string | null }) {
   const router = useRouter();
-  const customers = useCustomers();
-  const products = useProducts();
+  const { has } = useModules();
+  const { data: customers = [] } = useCustomers();
+  const { data: products = [] } = useProducts();
+  const { data: profile } = useCompanyProfile();
+  const create = useCreateSale();
+  const [saleId, setSaleId] = useState(uid);
   const [customerId, setCustomerId] = useState("");
-  const [lines, setLines] = useState<Line[]>([newLine()]);
-  const [received, setReceived] = useState(true);
-  const [errors, setErrors] = useState<{ customer?: string; lines?: string; stock?: string }>({});
-  const [saving, setSaving] = useState(false);
+  const [lines, setLines] = useState<Line[]>([]);
+  const [discountCents, setDiscount] = useState(0);
+  const [surchargeCents, setSurcharge] = useState(0);
+  const [showAdjust, setShowAdjust] = useState(false);
+  const [pays, setPays] = useState<Pay[]>([]);
+  const [split, setSplit] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [newCustomer, setNewCustomer] = useState(false);
+  const [picker, setPicker] = useState("");
+
+  const blockNoStock = profile?.settings.stockPolicy === "block";
+  const sellable = useMemo(() => sellableProducts(products), [products]);
+  const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
 
   useEffect(() => {
     if (!open) return;
+    setSaleId(uid());
     setCustomerId(initialCustomerId && customers.some((c) => c.id === initialCustomerId) ? initialCustomerId : "");
-    setLines([newLine()]);
-    setReceived(true);
-    setErrors({});
+    setLines([]);
+    setDiscount(0);
+    setSurcharge(0);
+    setShowAdjust(false);
+    setPays([
+      {
+        key: uid(),
+        method: "pix",
+        amountCents: 0,
+        receivedCents: 0,
+        dueDate: addDays(isoDay(), 30),
+      },
+    ]);
+    setSplit(false);
+    setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialCustomerId]);
 
-  const total = useMemo(() => lines.reduce((s, l) => s + (l.qty || 0) * l.unitPrice, 0), [lines]);
-  // lucro ao vivo com o custo atual de cada produto (é o custo que a venda vai gravar)
-  const lineProfit = (l: Line) => {
-    const p = products.find((x) => x.id === l.productId);
-    return p ? sumProfit([{ qty: l.qty || 0, unitPrice: l.unitPrice, unitCost: p.cost }]) : null;
-  };
-  const totalProfit = useMemo(
-    () =>
-      sumProfit(
-        lines.flatMap((l) => {
-          const p = products.find((x) => x.id === l.productId);
-          return p ? [{ qty: l.qty || 0, unitPrice: l.unitPrice, unitCost: p.cost }] : [];
-        }),
-      ),
-    [lines, products],
-  );
-  const hasItems = lines.some((l) => l.productId);
+  const totals = useMemo(() => saleTotals(lines, discountCents, surchargeCents), [lines, discountCents, surchargeCents]);
 
-  // estoque pedido por produto, somando linhas repetidas
+  // Pagamento único acompanha o total sozinho.
+  const effectivePays = useMemo(() => (split ? pays : pays.slice(0, 1).map((p) => ({ ...p, amountCents: Math.max(0, totals.totalCents) }))), [split, pays, totals.totalCents]);
+
   const requested = useMemo(() => {
     const m = new Map<string, number>();
-    for (const l of lines) if (l.productId) m.set(l.productId, (m.get(l.productId) ?? 0) + (l.qty || 0));
+    for (const l of lines) m.set(l.productId, (m.get(l.productId) ?? 0) + (l.quantity || 0));
     return m;
   }, [lines]);
+  const shortages = useMemo(() => [...requested.entries()].map(([id, q]) => ({ p: byId.get(id), q })).filter((x): x is { p: Product; q: number } => !!x.p && x.p.trackStock && x.q > x.p.stock), [requested, byId]);
 
+  const addProduct = (id: string) => {
+    const p = byId.get(id);
+    if (!p) return;
+    setLines((ls) => {
+      const found = ls.find((l) => l.productId === id && l.unitPriceCents === p.priceCents && !l.discountCents);
+      if (found) return ls.map((l) => (l.key === found.key ? { ...l, quantity: l.quantity + 1 } : l));
+      return [
+        ...ls,
+        {
+          key: uid(),
+          productId: id,
+          quantity: 1,
+          unitPriceCents: p.priceCents,
+          discountCents: 0,
+          surchargeCents: 0,
+        },
+      ];
+    });
+    setPicker("");
+    setError(null);
+  };
   const update = (key: string, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+  const updatePay = (key: string, patch: Partial<Pay>) => setPays((ps) => ps.map((p) => (p.key === key ? { ...p, ...patch } : p)));
 
-  const productOptions = products.map((p) => ({
+  const remaining = remainingToPay(totals.totalCents, effectivePays);
+  const methods = PAYMENT_METHODS.filter((m) => m.value !== "store_credit" || has("customers"));
+
+  const submit = async () => {
+    const payments = effectivePays
+      .filter((p) => p.amountCents > 0)
+      .map((p) => ({
+        method: p.method,
+        amountCents: p.amountCents,
+        receivedCents: p.method === "cash" && p.receivedCents ? p.receivedCents : null,
+        dueDate: p.method === "store_credit" ? p.dueDate : null,
+      }));
+    const problems = checkSale({
+      lines,
+      discountCents,
+      surchargeCents,
+      payments,
+      customerId: customerId || null,
+    });
+    if (problems.length) return setError(saleProblemMessage(problems[0]));
+    if (blockNoStock && shortages.length) return setError(`Sem saldo de ${shortages[0].p.name}. Sua empresa bloqueia venda sem estoque.`);
+    setError(null);
+    try {
+      const r = await create.mutateAsync({
+        id: saleId,
+        customerId: customerId || null,
+        discountCents,
+        surchargeCents,
+        lines: lines.map((l) => ({
+          productId: l.productId,
+          quantity: l.quantity,
+          unitPriceCents: l.unitPriceCents,
+          discountCents: l.discountCents,
+          surchargeCents: l.surchargeCents,
+        })),
+        payments,
+      });
+      const c = customers.find((x) => x.id === customerId);
+      toast.success(`Venda #${r.number} registrada`, {
+        description: `${brl(r.totalCents)}${c ? ` para ${c.name}` : ""}${r.changeCents ? ` · troco ${brl(r.changeCents)}` : ""}. Estoque atualizado.`,
+        action: c && has("customer_history") ? { label: "Ver cliente", onClick: () => router.push(`/clientes/${c.id}`) } : undefined,
+      });
+      for (const w of r.warnings)
+        toast.warning(`${w.name} ficou com saldo ${formatQuantity(w.quantity)}`, {
+          description: "Registre uma entrada quando chegar mercadoria.",
+        });
+      onClose();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const productOptions = sellable.map((p) => ({
     value: p.id,
     label: p.name,
     hint: (
       <span className="t-data">
-        {money(p.price)} · {p.stock === 0 ? "sem estoque" : `${int(p.stock)} un.`}
+        {brl(p.priceCents)}
+        {p.trackStock ? ` · ${p.stock <= 0 ? "sem estoque" : formatQuantity(p.stock, p.unit)}` : ""}
       </span>
     ),
-    keywords: p.category,
-    disabled: p.stock === 0,
+    keywords: `${p.categoryName} ${p.sku ?? ""}`,
   }));
 
-  const submit = async () => {
-    const e: typeof errors = {};
-    if (!customerId) e.customer = "Escolha o cliente da venda";
-    const valid = lines.filter((l) => l.productId && l.qty > 0);
-    if (!valid.length) e.lines = "Adicione pelo menos um produto com quantidade";
-    else if (lines.some((l) => l.productId && (!l.qty || l.qty < 1))) e.lines = "A quantidade precisa ser 1 ou mais";
-    else if (valid.some((l) => l.unitPrice <= 0)) e.lines = "Confira o preço: precisa ser maior que zero";
-    setErrors(e);
-    if (Object.keys(e).length) return;
-    setSaving(true);
-    await new Promise((r) => setTimeout(r, 450));
-    try {
-      const sale = salesApi.create({
-        customerId,
-        status: received ? "recebida" : "a-receber",
-        items: valid.map((l) => ({ productId: l.productId, name: products.find((p) => p.id === l.productId)!.name, qty: Math.round(l.qty), unitPrice: l.unitPrice })),
-      });
-      const c = customers.find((x) => x.id === customerId);
-      toast.success("Venda registrada", {
-        description: `${money(sale.total)} para ${c?.name ?? "cliente"}. Estoque atualizado.`,
-        action: { label: "Ver cliente", onClick: () => router.push(`/clientes/${customerId}`) },
-      });
-      notifyStockAfterSale(sale.items.map((i) => i.productId), (href) => router.push(href));
-      onClose();
-    } catch (err) {
-      setErrors({ stock: err instanceof StockError ? err.message : "Não deu para registrar agora. Tente de novo." });
-    } finally {
-      setSaving(false);
-    }
-  };
+  const cash = effectivePays.find((p) => p.method === "cash");
+  const change = cash ? changeFor(cash.receivedCents || null, cash.amountCents) : 0;
 
   return (
     <>
@@ -125,156 +191,222 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
         onClose={onClose}
         size="lg"
         title="Registrar venda"
-        description="O estoque baixa sozinho e o preço fica no histórico do cliente."
+        description="O estoque baixa sozinho e a compra entra no histórico do cliente."
         footer={
-          <div className="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Checkbox checked={received} onChange={setReceived} label="Já recebi o pagamento" />
-            <div className="flex flex-col-reverse gap-2 sm:flex-row">
-              <Button variant="secondary" onClick={onClose}>
-                Cancelar
-              </Button>
-              <Button variant="primary" onClick={submit} loading={saving}>
-                Registrar venda
-              </Button>
-            </div>
+          <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="secondary" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button variant="primary" onClick={() => void submit()} loading={create.isPending} disabled={lines.length === 0}>
+              Confirmar {totals.totalCents > 0 ? brl(totals.totalCents) : "venda"}
+            </Button>
           </div>
         }
       >
         <div className="space-y-5">
-          <Field label="Cliente" htmlFor="sale-customer" error={errors.customer}>
+          <Field label="Adicionar item" htmlFor="sale-product">
             <Combobox
-              id="sale-customer"
-              value={customerId}
-              onChange={(v) => (setCustomerId(v), setErrors((e) => ({ ...e, customer: undefined })))}
-              options={customers.map((c) => ({ value: c.id, label: c.name, hint: [c.phone, c.city].filter(Boolean).join(" · "), keywords: `${c.cpf} ${c.cnpj} ${c.email}` }))}
-              placeholder="Escolha o cliente"
-              searchPlaceholder="Buscar por nome, telefone ou documento"
-              emptyText="Nenhum cliente com esse nome."
-              invalid={!!errors.customer}
-              footer={
-                <button type="button" onClick={() => setNewCustomer(true)} className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-[14px] text-indigo hover:bg-lav-clara">
-                  <UserPlus className="h-4 w-4" strokeWidth={1.75} /> Cadastrar cliente novo
-                </button>
-              }
+              id="sale-product"
+              value={picker}
+              onChange={addProduct}
+              options={productOptions}
+              placeholder="Buscar produto ou serviço"
+              searchPlaceholder="Nome, código ou categoria"
+              emptyText={sellable.length ? "Nada com esse nome." : "Cadastre produtos primeiro."}
             />
           </Field>
 
-          <div>
-            <div className="mb-2 flex items-center justify-between">
-              <p className="text-[14px] font-medium text-ink">Produtos</p>
-              <p className="t-caption text-ink-soft">Preço vem do cadastro e pode ser mudado</p>
-            </div>
-            <div className="hidden grid-cols-[minmax(0,1fr)_96px_140px_110px_36px] gap-2 px-1 pb-1.5 text-[12px] text-ink-soft sm:grid">
-              <span>Produto</span>
-              <span>Qtd.</span>
-              <span>Preço unit.</span>
-              <span className="text-right">Subtotal</span>
-              <span />
-            </div>
+          {lines.length > 0 && (
             <ul className="space-y-2.5">
               <AnimatePresence initial={false}>
                 {lines.map((l, idx) => {
-                  const p = products.find((x) => x.id === l.productId);
-                  const short = p && (requested.get(p.id) ?? 0) > p.stock;
-                  const lp = lineProfit(l);
-                  const belowCost = !!p && l.unitPrice > 0 && l.unitPrice <= p.cost;
+                  const p = byId.get(l.productId);
+                  const short = p && p.trackStock && (requested.get(p.id) ?? 0) > p.stock;
+                  const step = p && unitAllowsFraction(p.unit) ? "0.001" : "1";
                   return (
-                    <motion.li
-                      key={l.key}
-                      layout
-                      initial={{ opacity: 0, y: -6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, height: 0 }}
-                      className="rounded-[14px] border border-[var(--line-light)] p-2.5 sm:border-0 sm:p-0"
-                    >
-                      <div className="grid grid-cols-[1fr_1fr] gap-2 sm:grid-cols-[minmax(0,1fr)_96px_140px_110px_36px] sm:items-center">
-                        <div className="col-span-2 sm:col-span-1">
-                          <Combobox
-                            aria-label={`Produto da linha ${idx + 1}`}
-                            value={l.productId}
-                            onChange={(v) => {
-                              const prod = products.find((x) => x.id === v);
-                              update(l.key, { productId: v, unitPrice: prod?.price ?? 0 });
-                            }}
-                            options={productOptions}
-                            placeholder="Escolha o produto"
-                            searchPlaceholder="Buscar produto"
-                            emptyText="Nenhum produto com esse nome."
-                          />
+                    <motion.li key={l.key} layout initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="rounded-[14px] border border-[var(--line-light)] p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-ink">{p?.name ?? "Item"}</p>
+                          {p?.trackStock && (
+                            <p className={cn("t-caption", short ? "text-erro-ink" : "text-ink-soft")}>
+                              {short ? `Só tem ${formatQuantity(p.stock, p.unit)} em estoque` : `Em estoque: ${formatQuantity(p.stock, p.unit)}`}
+                            </p>
+                          )}
                         </div>
-                        <Input
-                          aria-label={`Quantidade da linha ${idx + 1}`}
-                          type="number"
-                          inputMode="numeric"
-                          min={1}
-                          step={1}
-                          value={Number.isNaN(l.qty) ? "" : l.qty}
-                          onChange={(e) => update(l.key, { qty: e.target.valueAsNumber })}
-                          invalid={!!short}
-                          className="t-data"
-                        />
-                        <MoneyInput aria-label={`Preço unitário da linha ${idx + 1}`} value={l.unitPrice} onChange={(v) => update(l.key, { unitPrice: v })} />
-                        <span className="t-data flex items-center text-[14px] text-ink sm:justify-end">{money((l.qty || 0) * l.unitPrice)}</span>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          className="justify-self-end hover:text-erro-ink"
-                          aria-label={`Remover linha ${idx + 1}`}
-                          disabled={lines.length === 1}
-                          onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
-                        >
+                        <Button variant="ghost" size="icon-sm" className="hover:text-erro-ink" aria-label={`Remover ${p?.name ?? "item"}`} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>
                           <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                         </Button>
                       </div>
-                      {p && (
-                        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-1">
-                          <p className={cn("t-caption", short ? "text-erro-ink" : "text-ink-soft")}>
-                            {short ? `Restam ${int(p.stock)} un. de ${p.name}` : `Em estoque: ${int(p.stock)} un. · custo ${money(p.cost)}`}
-                          </p>
-                          {lp && (
-                            <span className="flex items-center gap-2 text-[12px]">
-                              {belowCost && <span className="font-medium text-erro-ink">Vendendo abaixo do custo</span>}
-                              <ProfitLine profit={lp.profit} percent={lp.percent} />
-                            </span>
-                          )}
-                        </div>
-                      )}
+                      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[96px_1fr_1fr_110px] sm:items-end">
+                        <Field label="Qtd." htmlFor={`q-${l.key}`}>
+                          <Input
+                            id={`q-${l.key}`}
+                            type="number"
+                            inputMode="decimal"
+                            min={0}
+                            step={step}
+                            className="t-data"
+                            invalid={!!short || !(l.quantity > 0)}
+                            value={Number.isNaN(l.quantity) ? "" : l.quantity}
+                            onChange={(e) => update(l.key, { quantity: e.target.valueAsNumber })}
+                          />
+                        </Field>
+                        <Field label="Preço unit." htmlFor={`p-${l.key}`}>
+                          <CentsInput id={`p-${l.key}`} value={l.unitPriceCents} onChange={(v) => update(l.key, { unitPriceCents: v })} aria-label={`Preço da linha ${idx + 1}`} />
+                        </Field>
+                        <Field label="Desconto" htmlFor={`d-${l.key}`} optional>
+                          <CentsInput id={`d-${l.key}`} value={l.discountCents} onChange={(v) => update(l.key, { discountCents: v })} />
+                        </Field>
+                        <p className="t-data self-center text-right text-[15px] text-ink sm:self-end sm:pb-2.5">{brl(lineTotal(l))}</p>
+                      </div>
                     </motion.li>
                   );
                 })}
               </AnimatePresence>
             </ul>
-            <Button variant="ghost" size="sm" className="mt-2" icon={<Plus className="h-4 w-4" strokeWidth={1.75} />} onClick={() => setLines((ls) => [...ls, newLine()])}>
-              Adicionar produto
-            </Button>
-            {errors.lines && (
-              <p role="alert" className="t-caption animate-shake mt-1 text-erro-ink">
-                {errors.lines}
-              </p>
+          )}
+
+          {has("customers") && (
+            <Field label="Cliente" htmlFor="sale-customer" optional>
+              <Combobox
+                id="sale-customer"
+                value={customerId}
+                onChange={setCustomerId}
+                options={[
+                  { value: "", label: "Sem cliente" },
+                  ...customers
+                    .filter((c) => c.active)
+                    .map((c) => ({
+                      value: c.id,
+                      label: c.name,
+                      hint: c.phone ? mascararTelefone(c.phone) : undefined,
+                      keywords: `${c.document ?? ""} ${c.phone ?? ""}`,
+                    })),
+                ]}
+                placeholder="Sem cliente"
+                searchPlaceholder="Buscar por nome, telefone ou documento"
+                emptyText="Nenhum cliente com esse nome."
+                footer={
+                  <button type="button" onClick={() => setNewCustomer(true)} className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-[14px] text-indigo hover:bg-lav-clara">
+                    <UserPlus className="h-4 w-4" strokeWidth={1.75} /> Cadastrar cliente novo
+                  </button>
+                }
+              />
+            </Field>
+          )}
+
+          <div>
+            <button type="button" className="text-[14px] text-indigo underline underline-offset-4" onClick={() => setShowAdjust((v) => !v)} aria-expanded={showAdjust}>
+              {showAdjust ? "Esconder desconto e acréscimo" : "Desconto ou acréscimo no total"}
+            </button>
+            {showAdjust && (
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <Field label="Desconto no total" htmlFor="sale-disc">
+                  <CentsInput id="sale-disc" value={discountCents} onChange={setDiscount} />
+                </Field>
+                <Field label="Acréscimo (ex.: entrega)" htmlFor="sale-sur">
+                  <CentsInput id="sale-sur" value={surchargeCents} onChange={setSurcharge} />
+                </Field>
+              </div>
             )}
           </div>
 
+          <fieldset className="space-y-3">
+            <legend className="mb-2 text-[14px] font-medium text-ink">Pagamento</legend>
+            {effectivePays.map((p, i) => (
+              <div key={p.key} className="rounded-[14px] border border-[var(--line-light)] p-3">
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`Forma de pagamento ${i + 1}`}>
+                  {methods.map((m) => (
+                    <button
+                      key={m.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={p.method === m.value}
+                      onClick={() => updatePay(p.key, { method: m.value })}
+                      className={cn(
+                        "min-h-[44px] rounded-ctl border px-4 text-[15px] transition-colors",
+                        p.method === m.value ? "border-indigo bg-indigo text-white" : "border-[var(--line-light)] text-ink hover:bg-lav-clara",
+                      )}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                  {split && effectivePays.length > 1 && (
+                    <Button variant="ghost" size="icon-sm" aria-label="Tirar esta forma de pagamento" onClick={() => setPays((ps) => ps.filter((x) => x.key !== p.key))}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  {split && (
+                    <Field label="Valor" htmlFor={`pv-${p.key}`}>
+                      <CentsInput id={`pv-${p.key}`} value={p.amountCents} onChange={(v) => updatePay(p.key, { amountCents: v })} />
+                    </Field>
+                  )}
+                  {p.method === "cash" && (
+                    <Field label="Recebi em dinheiro" htmlFor={`pr-${p.key}`} hint={change > 0 ? `Troco: ${brl(change)}` : "Para calcular o troco"} optional>
+                      <CentsInput id={`pr-${p.key}`} value={p.receivedCents} onChange={(v) => updatePay(p.key, { receivedCents: v })} />
+                    </Field>
+                  )}
+                  {p.method === "store_credit" && (
+                    <Field label="Vence em" htmlFor={`pd-${p.key}`} hint={customerId ? undefined : "Fiado precisa de cliente"}>
+                      <Input id={`pd-${p.key}`} type="date" value={p.dueDate} onChange={(e) => updatePay(p.key, { dueDate: e.target.value })} />
+                    </Field>
+                  )}
+                </div>
+              </div>
+            ))}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<Plus className="h-4 w-4" strokeWidth={1.75} />}
+                onClick={() => {
+                  const base = effectivePays;
+                  setSplit(true);
+                  setPays([
+                    ...base,
+                    {
+                      key: uid(),
+                      method: "cash",
+                      amountCents: Math.max(0, remainingToPay(totals.totalCents, base)),
+                      receivedCents: 0,
+                      dueDate: addDays(isoDay(), 30),
+                    },
+                  ]);
+                }}
+              >
+                Dividir em outra forma
+              </Button>
+              {split && remaining !== 0 && <p className={cn("t-caption", remaining > 0 ? "text-aviso-ink" : "text-erro-ink")}>{remaining > 0 ? `Falta ${brl(remaining)}` : `Passou ${brl(-remaining)}`}</p>}
+            </div>
+          </fieldset>
+
           <AnimatePresence>
-            {errors.stock && (
-              <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} role="alert" className="animate-shake flex items-start gap-3 rounded-[14px] border border-erro/40 bg-erro/[0.08] px-4 py-3 text-[14px] text-ink">
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-erro-ink" strokeWidth={1.75} aria-hidden />
-                {errors.stock}
+            {(error || (shortages.length > 0 && !blockNoStock)) && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                role="alert"
+                className={cn("flex items-start gap-3 rounded-[14px] border px-4 py-3 text-[14px] text-ink", error ? "animate-shake border-erro/40 bg-erro/[0.08]" : "border-aviso/40 bg-aviso/[0.10]")}
+              >
+                <AlertTriangle className={cn("mt-0.5 h-5 w-5 shrink-0", error ? "text-erro-ink" : "text-aviso-ink")} strokeWidth={1.75} aria-hidden />
+                {error ?? `Sem saldo suficiente de ${shortages.map((s) => s.p.name).join(", ")}. A venda passa e o estoque fica negativo.`}
               </motion.div>
             )}
           </AnimatePresence>
 
           <div className="flex items-center justify-between gap-4 rounded-[14px] bg-lav-clara px-4 py-3.5">
             <span className="text-[15px] text-ink-soft">Total da venda</span>
-            <span className="flex flex-col items-end">
-              <motion.span key={Math.round(total * 100)} initial={{ scale: 1.04 }} animate={{ scale: 1 }} className="t-data text-[22px] font-medium text-ink">
-                <CountUp value={total} format={money} duration={0.4} />
-              </motion.span>
-              {hasItems && <ProfitLine profit={totalProfit.profit} percent={totalProfit.percent} label="Lucro total" className="text-[13px]" />}
+            <span className="t-data text-[22px] font-medium text-ink">
+              <CountUp value={totals.totalCents} format={brl} duration={0.4} />
             </span>
           </div>
         </div>
       </Modal>
-      <CustomerForm open={newCustomer} onClose={() => setNewCustomer(false)} onSaved={(c) => setCustomerId(c.id)} />
+      <CustomerForm open={newCustomer} onClose={() => setNewCustomer(false)} quick onSaved={(c) => setCustomerId(c.id)} />
     </>
   );
 }

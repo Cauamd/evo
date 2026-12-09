@@ -26,7 +26,8 @@ export function formatEixo(cents: Cents): string {
   const abs = Math.abs(reais);
   if (abs >= 1000) {
     const mil = abs / 1000;
-    const texto = mil >= 10 ? String(Math.round(mil)) : mil.toFixed(1).replace('.', ',').replace(',0', '');
+    const texto =
+      mil >= 10 ? String(Math.round(mil)) : mil.toFixed(1).replace('.', ',').replace(',0', '');
     return `${sinal}R$ ${texto} mil`;
   }
   return `${sinal}R$ ${Math.round(abs)}`;
@@ -44,7 +45,11 @@ export function centsFromDigits(digits: string): Cents {
 
 /** Converte "12,50" ou "12.50" ou "12" para centavos. Retorna null se não for número. */
 export function parseBRL(texto: string): Cents | null {
-  const normalizado = texto.trim().replace(/[R$\s]/g, '').replace(/\./g, '').replace(',', '.');
+  const normalizado = texto
+    .trim()
+    .replace(/[R$\s]/g, '')
+    .replace(/\./g, '')
+    .replace(',', '.');
   if (!normalizado) return null;
   const valor = Number(normalizado);
   if (!Number.isFinite(valor)) return null;

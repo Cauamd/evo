@@ -6,12 +6,14 @@ import { moduleInfo, type ModuleKey } from "@evo/core";
 import { useCompany, useModules } from "@evo/data";
 import { Skeleton } from "@/components/ui/primitives";
 
+/** Módulos cujas telas já leem os dados reais da empresa. Os outros mostram "em breve". */
+export const READY_MODULES: readonly ModuleKey[] = ["products", "stock", "customers", "sales", "customer_history", "funnel", "purchases", "reports", "dashboard"];
+
 /**
  * Porta de cada módulo. Módulo desligado: explica e leva a Configurações (dono).
- * Módulo ligado: "em breve" até a Fase 1 trocar a tela de demonstração pela real,
- * que lê os dados da empresa no Supabase.
+ * Módulo ligado e pronto: mostra a tela; ainda não pronto: "em breve".
  */
-export function ModuleGate({ module }: { module: ModuleKey }) {
+export function ModuleGate({ module, children }: { module: ModuleKey; children?: React.ReactNode }) {
   const { active } = useCompany();
   const { has, loading, error, refetch } = useModules();
   const info = moduleInfo(module);
@@ -30,6 +32,7 @@ export function ModuleGate({ module }: { module: ModuleKey }) {
   }
 
   const on = has(module);
+  if (on && READY_MODULES.includes(module)) return <>{children}</>;
   const Icon = on ? Hammer : PowerOff;
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">

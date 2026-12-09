@@ -3,6 +3,120 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      admin_access_logs: {
+        Row: {
+          action: string;
+          admin_id: string | null;
+          company_id: string | null;
+          created_at: string;
+          detail: NonNullable<Json>;
+          id: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          admin_id?: string | null;
+          company_id?: string | null;
+          created_at?: string;
+          detail?: NonNullable<Json>;
+          id?: never;
+        };
+        Update: {
+          action?: string;
+          admin_id?: string | null;
+          company_id?: string | null;
+          created_at?: string;
+          detail?: NonNullable<Json>;
+          id?: never;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'admin_access_logs_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      audit_logs: {
+        Row: {
+          action: string;
+          company_id: string;
+          created_at: string;
+          detail: NonNullable<Json>;
+          id: number;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          company_id: string;
+          created_at?: string;
+          detail?: NonNullable<Json>;
+          id?: never;
+          user_id?: string | null;
+        };
+        Update: {
+          action?: string;
+          company_id?: string;
+          created_at?: string;
+          detail?: NonNullable<Json>;
+          id?: never;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'audit_logs_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      categories: {
+        Row: {
+          active: boolean;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: string;
+          name: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: string;
+          name: string;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: string;
+          name?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'categories_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       companies: {
         Row: {
           created_at: string;
@@ -45,6 +159,42 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      company_counters: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          key: string;
+          updated_at: string;
+          value: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          key: string;
+          updated_at?: string;
+          value?: number;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          key?: string;
+          updated_at?: string;
+          value?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'company_counters_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       company_invites: {
         Row: {
@@ -175,12 +325,1006 @@ export type Database = {
           },
         ];
       };
+      customer_notes: {
+        Row: {
+          body: string;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          customer_id: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id: string;
+          id?: string;
+        };
+        Update: {
+          body?: string;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id?: string;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'customer_notes_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'customer_notes_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'customers';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      customers: {
+        Row: {
+          active: boolean;
+          address: NonNullable<Json>;
+          birthday: string | null;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          document: string | null;
+          email: string | null;
+          id: string;
+          name: string;
+          notes: string | null;
+          phone: string | null;
+          stage: string;
+          stage_since: string;
+          tags: string[];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          address?: NonNullable<Json>;
+          birthday?: string | null;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          document?: string | null;
+          email?: string | null;
+          id?: string;
+          name: string;
+          notes?: string | null;
+          phone?: string | null;
+          stage?: string;
+          stage_since?: string;
+          tags?: string[];
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          address?: NonNullable<Json>;
+          birthday?: string | null;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          document?: string | null;
+          email?: string | null;
+          id?: string;
+          name?: string;
+          notes?: string | null;
+          phone?: string | null;
+          stage?: string;
+          stage_since?: string;
+          tags?: string[];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'customers_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      notifications: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          dedupe_key: string;
+          id: string;
+          kind: string;
+          read_at: string | null;
+          ref_id: string | null;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          dedupe_key: string;
+          id?: string;
+          kind: string;
+          read_at?: string | null;
+          ref_id?: string | null;
+          title: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          dedupe_key?: string;
+          id?: string;
+          kind?: string;
+          read_at?: string | null;
+          ref_id?: string | null;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'notifications_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      products: {
+        Row: {
+          active: boolean;
+          category_id: string | null;
+          company_id: string;
+          cost_cents: number;
+          created_at: string;
+          created_by: string | null;
+          description: string | null;
+          id: string;
+          kind: string;
+          min_stock: number;
+          name: string;
+          parent_id: string | null;
+          photo_url: string | null;
+          price_cents: number;
+          sku: string | null;
+          track_stock: boolean;
+          unit: string;
+          updated_at: string;
+          variant: Json | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          category_id?: string | null;
+          company_id: string;
+          cost_cents?: number;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          id?: string;
+          kind?: string;
+          min_stock?: number;
+          name: string;
+          parent_id?: string | null;
+          photo_url?: string | null;
+          price_cents?: number;
+          sku?: string | null;
+          track_stock?: boolean;
+          unit?: string;
+          updated_at?: string;
+          variant?: Json | null;
+        };
+        Update: {
+          active?: boolean;
+          category_id?: string | null;
+          company_id?: string;
+          cost_cents?: number;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          id?: string;
+          kind?: string;
+          min_stock?: number;
+          name?: string;
+          parent_id?: string | null;
+          photo_url?: string | null;
+          price_cents?: number;
+          sku?: string | null;
+          track_stock?: boolean;
+          unit?: string;
+          updated_at?: string;
+          variant?: Json | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'products_category_id_fkey';
+            columns: ['category_id'];
+            isOneToOne: false;
+            referencedRelation: 'categories';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'products_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'products_parent_id_fkey';
+            columns: ['parent_id'];
+            isOneToOne: false;
+            referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      purchase_items: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          id: string;
+          position: number;
+          product_id: string | null;
+          purchase_id: string;
+          quantity: number;
+          total_cents: number;
+          unit_cost_cents: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          description: string;
+          id?: string;
+          position: number;
+          product_id?: string | null;
+          purchase_id: string;
+          quantity: number;
+          total_cents: number;
+          unit_cost_cents: number;
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          id?: string;
+          position?: number;
+          product_id?: string | null;
+          purchase_id?: string;
+          quantity?: number;
+          total_cents?: number;
+          unit_cost_cents?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'purchase_items_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'purchase_items_product_id_fkey';
+            columns: ['product_id'];
+            isOneToOne: false;
+            referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'purchase_items_purchase_id_fkey';
+            columns: ['purchase_id'];
+            isOneToOne: false;
+            referencedRelation: 'purchases';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      purchases: {
+        Row: {
+          cancel_reason: string | null;
+          canceled_at: string | null;
+          canceled_by: string | null;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          due_date: string | null;
+          id: string;
+          installments: number | null;
+          notes: string | null;
+          number: number;
+          paid_at: string | null;
+          payment_method: string | null;
+          purchased_at: string;
+          received_at: string | null;
+          status: string;
+          supplier_id: string | null;
+          total_cents: number;
+          update_cost: boolean;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancel_reason?: string | null;
+          canceled_at?: string | null;
+          canceled_by?: string | null;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          due_date?: string | null;
+          id?: string;
+          installments?: number | null;
+          notes?: string | null;
+          number: number;
+          paid_at?: string | null;
+          payment_method?: string | null;
+          purchased_at?: string;
+          received_at?: string | null;
+          status?: string;
+          supplier_id?: string | null;
+          total_cents: number;
+          update_cost?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          cancel_reason?: string | null;
+          canceled_at?: string | null;
+          canceled_by?: string | null;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          due_date?: string | null;
+          id?: string;
+          installments?: number | null;
+          notes?: string | null;
+          number?: number;
+          paid_at?: string | null;
+          payment_method?: string | null;
+          purchased_at?: string;
+          received_at?: string | null;
+          status?: string;
+          supplier_id?: string | null;
+          total_cents?: number;
+          update_cost?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'purchases_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'purchases_supplier_id_fkey';
+            columns: ['supplier_id'];
+            isOneToOne: false;
+            referencedRelation: 'suppliers';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      receivable_payments: {
+        Row: {
+          amount_cents: number;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          method: string;
+          paid_at: string;
+          sale_payment_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          method: string;
+          paid_at?: string;
+          sale_payment_id: string;
+        };
+        Update: {
+          amount_cents?: number;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          method?: string;
+          paid_at?: string;
+          sale_payment_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'receivable_payments_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'receivable_payments_sale_payment_id_fkey';
+            columns: ['sale_payment_id'];
+            isOneToOne: false;
+            referencedRelation: 'sale_payments';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      recipe_items: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          product_id: string;
+          quantity: number;
+          supply_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          product_id: string;
+          quantity: number;
+          supply_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          product_id?: string;
+          quantity?: number;
+          supply_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'recipe_items_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'recipe_items_product_id_fkey';
+            columns: ['product_id'];
+            isOneToOne: false;
+            referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'recipe_items_supply_id_fkey';
+            columns: ['supply_id'];
+            isOneToOne: false;
+            referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      sale_items: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          discount_cents: number;
+          id: string;
+          position: number;
+          product_id: string;
+          quantity: number;
+          sale_id: string;
+          surcharge_cents: number;
+          total_cents: number;
+          unit_cost_cents: number;
+          unit_price_cents: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          description: string;
+          discount_cents?: number;
+          id?: string;
+          position?: number;
+          product_id: string;
+          quantity: number;
+          sale_id: string;
+          surcharge_cents?: number;
+          total_cents: number;
+          unit_cost_cents?: number;
+          unit_price_cents: number;
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          discount_cents?: number;
+          id?: string;
+          position?: number;
+          product_id?: string;
+          quantity?: number;
+          sale_id?: string;
+          surcharge_cents?: number;
+          total_cents?: number;
+          unit_cost_cents?: number;
+          unit_price_cents?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'sale_items_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'sale_items_product_id_fkey';
+            columns: ['product_id'];
+            isOneToOne: false;
+            referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'sale_items_sale_id_fkey';
+            columns: ['sale_id'];
+            isOneToOne: false;
+            referencedRelation: 'sales';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      sale_payments: {
+        Row: {
+          amount_cents: number;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          due_date: string | null;
+          id: string;
+          method: string;
+          paid_at: string | null;
+          received_cents: number | null;
+          sale_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          due_date?: string | null;
+          id?: string;
+          method: string;
+          paid_at?: string | null;
+          received_cents?: number | null;
+          sale_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          due_date?: string | null;
+          id?: string;
+          method?: string;
+          paid_at?: string | null;
+          received_cents?: number | null;
+          sale_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'sale_payments_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'sale_payments_sale_id_fkey';
+            columns: ['sale_id'];
+            isOneToOne: false;
+            referencedRelation: 'sales';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      sales: {
+        Row: {
+          cancel_reason: string | null;
+          canceled_at: string | null;
+          canceled_by: string | null;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          customer_id: string | null;
+          discount_cents: number;
+          id: string;
+          notes: string | null;
+          number: number;
+          receipt_token: string;
+          sold_at: string;
+          status: string;
+          subtotal_cents: number;
+          surcharge_cents: number;
+          total_cents: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancel_reason?: string | null;
+          canceled_at?: string | null;
+          canceled_by?: string | null;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id?: string | null;
+          discount_cents?: number;
+          id?: string;
+          notes?: string | null;
+          number: number;
+          receipt_token?: string;
+          sold_at?: string;
+          status?: string;
+          subtotal_cents: number;
+          surcharge_cents?: number;
+          total_cents: number;
+          updated_at?: string;
+        };
+        Update: {
+          cancel_reason?: string | null;
+          canceled_at?: string | null;
+          canceled_by?: string | null;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id?: string | null;
+          discount_cents?: number;
+          id?: string;
+          notes?: string | null;
+          number?: number;
+          receipt_token?: string;
+          sold_at?: string;
+          status?: string;
+          subtotal_cents?: number;
+          surcharge_cents?: number;
+          total_cents?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'sales_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'sales_customer_id_fkey';
+            columns: ['customer_id'];
+            isOneToOne: false;
+            referencedRelation: 'customers';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      stock_levels: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          product_id: string;
+          quantity: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          product_id: string;
+          quantity?: number;
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          product_id?: string;
+          quantity?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'stock_levels_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'stock_levels_product_id_fkey';
+            columns: ['product_id'];
+            isOneToOne: true;
+            referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      stock_movements: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: string;
+          note: string | null;
+          product_id: string;
+          quantity: number;
+          reason: string | null;
+          ref_id: string | null;
+          ref_type: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind: string;
+          note?: string | null;
+          product_id: string;
+          quantity: number;
+          reason?: string | null;
+          ref_id?: string | null;
+          ref_type?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: string;
+          note?: string | null;
+          product_id?: string;
+          quantity?: number;
+          reason?: string | null;
+          ref_id?: string | null;
+          ref_type?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'stock_movements_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'stock_movements_product_id_fkey';
+            columns: ['product_id'];
+            isOneToOne: false;
+            referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      subscriptions: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          notes: string | null;
+          paid_until: string | null;
+          price_cents: number | null;
+          status: string;
+          trial_ends_at: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          notes?: string | null;
+          paid_until?: string | null;
+          price_cents?: number | null;
+          status?: string;
+          trial_ends_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          notes?: string | null;
+          paid_until?: string | null;
+          price_cents?: number | null;
+          status?: string;
+          trial_ends_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'subscriptions_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: true;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      suppliers: {
+        Row: {
+          active: boolean;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          link: string | null;
+          links: NonNullable<Json>;
+          name: string;
+          notes: string | null;
+          phone: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          link?: string | null;
+          links?: NonNullable<Json>;
+          name: string;
+          notes?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          link?: string | null;
+          links?: NonNullable<Json>;
+          name?: string;
+          notes?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'suppliers_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
       accept_invite: { Args: { p_invite: string }; Returns: string };
+      adjust_stock: {
+        Args: {
+          p_kind?: string;
+          p_note?: string;
+          p_product: string;
+          p_quantity: number;
+          p_reason?: string;
+        };
+        Returns: number;
+      };
+      admin_access_log: {
+        Args: { p_company?: string; p_limit?: number };
+        Returns: {
+          action: string;
+          admin_email: string;
+          company_id: string;
+          company_name: string;
+          created_at: string;
+          detail: Json;
+          id: number;
+        }[];
+      };
+      admin_company_detail: { Args: { p_company: string }; Returns: Json };
+      admin_list_companies: {
+        Args: { p_search?: string };
+        Returns: {
+          created_at: string;
+          customers: number;
+          document: string;
+          id: string;
+          last_sale_at: string;
+          members: number;
+          modules: string[];
+          name: string;
+          onboarded: boolean;
+          owner_email: string;
+          products: number;
+          sales: number;
+          segment: string;
+        }[];
+      };
+      admin_set_module: {
+        Args: { p_company: string; p_enabled: boolean; p_key: string };
+        Returns: undefined;
+      };
+      admin_set_subscription: {
+        Args: {
+          p_company: string;
+          p_notes?: string;
+          p_paid_until?: string;
+          p_price_cents?: number;
+          p_status: string;
+          p_trial_ends_at?: string;
+        };
+        Returns: undefined;
+      };
+      admin_subscription: { Args: { p_company: string }; Returns: Json };
+      apply_company_module: {
+        Args: { p_company: string; p_enabled: boolean; p_key: string };
+        Returns: undefined;
+      };
+      apply_purchase_receipt: {
+        Args: { p_purchase: string; p_update_cost: boolean };
+        Returns: undefined;
+      };
+      audit_entries: {
+        Args: { p_before?: number; p_company: string; p_limit?: number };
+        Returns: {
+          action: string;
+          created_at: string;
+          detail: Json;
+          id: number;
+          user_id: string;
+          user_name: string;
+        }[];
+      };
+      audit_write: {
+        Args: { p_action: string; p_company: string; p_detail: Json };
+        Returns: undefined;
+      };
+      can: { Args: { p_company: string; p_perm: string }; Returns: boolean };
+      can_purchase: { Args: { p_company: string }; Returns: boolean };
+      can_write: { Args: { p_company: string }; Returns: boolean };
+      cancel_purchase: { Args: { p_purchase: string; p_reason: string }; Returns: undefined };
+      cancel_sale: { Args: { p_reason: string; p_sale: string }; Returns: undefined };
       company_team: {
         Args: { p_company: string };
         Returns: {
@@ -195,8 +1339,56 @@ export type Database = {
         Args: { p_document?: string; p_modules?: string[]; p_name: string; p_segment?: string };
         Returns: string;
       };
+      create_purchase: { Args: { p_company: string; p_purchase: Json }; Returns: string };
+      create_sale: { Args: { p_company: string; p_sale: Json }; Returns: Json };
+      customer_stats: {
+        Args: { p_company: string; p_customer?: string };
+        Returns: {
+          avg_ticket_cents: number;
+          customer_id: string;
+          last_purchase_at: string;
+          purchases: number;
+          total_cents: number;
+        }[];
+      };
+      customer_top_products: {
+        Args: { p_customer: string };
+        Returns: {
+          last_at: string;
+          name: string;
+          product_id: string;
+          quantity: number;
+          total_cents: number;
+        }[];
+      };
+      dashboard_metrics: {
+        Args: { p_company: string; p_month: number; p_year: number };
+        Returns: Json;
+      };
+      export_company_data: { Args: { p_company: string; p_what: string }; Returns: Json };
+      find_duplicate_customers: {
+        Args: { p_company: string; p_document: string; p_exclude?: string; p_phone: string };
+        Returns: {
+          customer_id: string;
+          document: string;
+          name: string;
+          phone: string;
+          reason: string;
+        }[];
+      };
+      finish_onboarding: { Args: { p_company: string }; Returns: string };
       has_role: { Args: { p_company: string; p_role: string }; Returns: boolean };
+      import_rows: { Args: { p_company: string; p_kind: string; p_rows: Json }; Returns: Json };
+      is_evo_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_member: { Args: { p_company: string }; Returns: boolean };
+      log_admin_access: {
+        Args: { p_action: string; p_company: string; p_detail?: Json };
+        Returns: undefined;
+      };
+      mark_notifications_read: {
+        Args: { p_company: string; p_ids?: string[] };
+        Returns: undefined;
+      };
       module_dependencies: { Args: { p_key: string }; Returns: string[] };
       module_enabled: { Args: { p_company: string; p_key: string }; Returns: boolean };
       my_pending_invites: {
@@ -209,10 +1401,97 @@ export type Database = {
           role: string;
         }[];
       };
+      my_subscription: { Args: { p_company: string }; Returns: Json };
+      next_number: { Args: { p_company: string; p_key: string }; Returns: number };
+      product_costs: {
+        Args: { p_company: string };
+        Returns: {
+          cost_cents: number;
+          product_id: string;
+        }[];
+      };
+      product_has_history: { Args: { p_product: string }; Returns: boolean };
+      public_receipt: { Args: { p_token: string }; Returns: Json };
+      purchases_summary: {
+        Args: { p_company: string; p_from: string; p_group?: string; p_to: string };
+        Returns: Json;
+      };
+      receivables: {
+        Args: { p_company: string };
+        Returns: {
+          amount_cents: number;
+          customer_id: string;
+          customer_name: string;
+          customer_phone: string;
+          due_date: string;
+          received_cents: number;
+          sale_id: string;
+          sale_number: number;
+          sale_payment_id: string;
+          sold_at: string;
+        }[];
+      };
+      receive_payment: {
+        Args: {
+          p_amount_cents: number;
+          p_method: string;
+          p_paid_at?: string;
+          p_sale_payment: string;
+        };
+        Returns: number;
+      };
+      receive_purchase: {
+        Args: { p_purchase: string; p_update_cost?: boolean };
+        Returns: undefined;
+      };
+      recipe_cost: { Args: { p_product: string }; Returns: number };
+      refresh_notifications: { Args: { p_company: string }; Returns: undefined };
+      require_evo_admin: { Args: Record<PropertyKey, never>; Returns: undefined };
+      restock_list: {
+        Args: { p_company: string };
+        Returns: {
+          kind: string;
+          last_supplier_id: string;
+          last_supplier_name: string;
+          min_stock: number;
+          name: string;
+          product_id: string;
+          quantity: number;
+          suggested: number;
+          unit: string;
+        }[];
+      };
+      sale_costs: {
+        Args: { p_company: string; p_sales: string[] };
+        Returns: {
+          cost_cents: number;
+          sale_id: string;
+        }[];
+      };
+      sales_in_period: {
+        Args: { p_company: string; p_from: string; p_to: string };
+        Returns: {
+          dia: string;
+          id: string;
+          status: string;
+          total_cents: number;
+        }[];
+      };
+      sales_summary: {
+        Args: { p_company: string; p_from: string; p_group?: string; p_to: string };
+        Returns: Json;
+      };
       set_company_module: {
         Args: { p_company: string; p_enabled: boolean; p_key: string };
         Returns: undefined;
       };
+      set_company_settings: { Args: { p_company: string; p_settings: Json }; Returns: Json };
+      set_initial_stock: { Args: { p_product: string; p_quantity: number }; Returns: number };
+      set_purchase_paid: { Args: { p_paid: boolean; p_purchase: string }; Returns: undefined };
+      set_recipe: { Args: { p_items: Json; p_product: string }; Returns: undefined };
+      stock_policy: { Args: { p_company: string }; Returns: string };
+      storage_company: { Args: { p_name: string }; Returns: string };
+      subscription_state: { Args: { p_company: string }; Returns: string };
     };
     Enums: {
       [_ in never]: never;

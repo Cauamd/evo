@@ -1,18 +1,42 @@
-import { activeModules } from '@evo/core';
-import { useAuth, useCompany, useModules } from '@evo/data';
+import { activeModules, formatBRL, periodRange } from '@evo/core';
+import { useAuth, useCompany, useCompanyProfile, useModules, useNotifications, useSalesSummary, useWritable } from '@evo/data';
 import { Link, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useFilaVendas } from '@/lib/fila-vendas';
+import { FaixaAssinatura } from '@/ui/assinatura';
 import { Aviso, Botao, LinkTexto, Pilula, Secao } from '@/ui/primitives';
 
-// Tela provisória da Fase 0: o menu por módulos chega na T7.
+/** Telas prontas no app; os outros módulos abrem "em breve". customer_history vive dentro de Clientes. */
+const ROTAS: Partial<Record<string, '/produtos' | '/estoque' | '/clientes' | '/vendas' | '/compras' | '/resumo'>> = {
+  products: '/produtos',
+  stock: '/estoque',
+  customers: '/clientes',
+  sales: '/vendas',
+  purchases: '/compras',
+  reports: '/resumo',
+};
+
 export default function Inicio() {
   const { user, signOut } = useAuth();
   const { companies, active, setActive } = useCompany();
   const router = useRouter();
   const { modules, loading, error, refetch } = useModules();
-  const menu = activeModules(modules);
+  const menu = activeModules(modules).filter((m) => m.key !== 'customer_history' && m.key !== 'dashboard');
+  const { pendentes } = useFilaVendas();
+  const perfil = useCompanyProfile();
+  const falta = active?.role === 'owner' && !!perfil.data && !perfil.data.settings.onboardedAt;
+  const escreve = useWritable();
+  const temVendas = menu.some((m) => m.key === 'sales');
+  const vende = temVendas && escreve;
+  const avisos = useNotifications();
+  const novosAvisos = (avisos.data ?? []).filter((n) => !n.read).length;
+  const comResumo = modules.includes('reports');
+  const hoje = periodRange('today');
+  const mes = periodRange('month');
+  const resumoHoje = useSalesSummary(hoje.from, hoje.to, 'day', comResumo);
+  const resumoMes = useSalesSummary(mes.from, mes.to, 'day', comResumo);
   const nome = typeof user?.user_metadata?.name === 'string' ? user.user_metadata.name : (user?.email ?? '');
 
   return (
@@ -28,6 +52,38 @@ export default function Inicio() {
           </Text>
         </View>
 
+        <FaixaAssinatura />
+
+        {falta ? (
+          <Secao titulo="Começar">
+            <Text className="text-[15px] leading-6 text-lav-suave">Faltam poucos passos: dados da empresa, módulos e primeiros produtos.</Text>
+            <Botao titulo="Configurar minha empresa" onPress={() => router.push('/comecar')} />
+          </Secao>
+        ) : null}
+
+        {comResumo && resumoHoje.data && resumoMes.data ? (
+          <Secao titulo="Resumo">
+            <View className="flex-row gap-3">
+              <View className="flex-1 gap-1">
+                <Text className="text-[13px] text-lav-suave">Hoje</Text>
+                <Text className="text-[20px] font-bold text-lav-clara">{formatBRL(resumoHoje.data.totalCents)}</Text>
+                <Text className="text-[13px] text-lav-suave">{resumoHoje.data.count} {resumoHoje.data.count === 1 ? 'venda' : 'vendas'}</Text>
+              </View>
+              <View className="flex-1 gap-1">
+                <Text className="text-[13px] text-lav-suave">No mês</Text>
+                <Text className="text-[20px] font-bold text-lav-clara">{formatBRL(resumoMes.data.totalCents)}</Text>
+                <Text className="text-[13px] text-lav-suave">{resumoMes.data.count} {resumoMes.data.count === 1 ? 'venda' : 'vendas'}</Text>
+              </View>
+            </View>
+          </Secao>
+        ) : null}
+
+        {novosAvisos ? <Botao titulo={`${novosAvisos} ${novosAvisos === 1 ? 'aviso novo' : 'avisos novos'}`} variante="secundario" onPress={() => router.push('/avisos')} /> : null}
+        {vende ? <Botao titulo="Nova venda" onPress={() => router.push('/vendas/nova')} /> : null}
+        {pendentes.length ? (
+          <Aviso tom="erro" texto={`${pendentes.length} ${pendentes.length === 1 ? 'venda esperando' : 'vendas esperando'} internet. Sobem sozinhas; veja em Vendas.`} />
+        ) : null}
+
         <Secao titulo="Menu">
           {loading ? <Text className="text-[15px] text-lav-suave">Carregando módulos…</Text> : null}
           {error ? (
@@ -42,8 +98,9 @@ export default function Inicio() {
             </Text>
           ) : null}
           {menu.map((m) => (
-            <Botao key={m.key} titulo={m.label} variante="secundario" onPress={() => router.push(`/modulo/${m.key}`)} />
+            <Botao key={m.key} titulo={m.label} variante="secundario" onPress={() => router.push(ROTAS[m.key] ?? `/modulo/${m.key}`)} />
           ))}
+          {temVendas ? <Botao titulo="A receber" variante="secundario" onPress={() => router.push('/receber')} /> : null}
         </Secao>
 
         <Secao titulo="Suas empresas">

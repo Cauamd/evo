@@ -1,0 +1,183 @@
+import { UNITS, kindLabel, productSchema, profitOf, unitAllowsFraction, formatBRL, type ProductKind, type ProductValues } from '@evo/core';
+import { usePermissions, useProducts, useRecipes, useSaveProduct, useSetProductActive } from '@evo/data';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+
+import { voltar } from '@/lib/voltar';
+import { Aviso, Botao, Campo, Carregando } from '@/ui/primitives';
+import { CampoValor, Chip, Interruptor, Tela } from '@/ui/kit';
+
+const num = (t: string) => {
+  const n = Number(t.replace(',', '.'));
+  return Number.isFinite(n) ? n : 0;
+};
+
+export default function FormProduto() {
+  const { id, tipo } = useLocalSearchParams<{ id?: string; tipo?: ProductKind }>();
+  const router = useRouter();
+  const { data: produtos, isLoading } = useProducts();
+  const { can } = usePermissions();
+  const verCusto = can('see_costs');
+  const { data: fichas } = useRecipes();
+  const salvar = useSaveProduct();
+  const ativar = useSetProductActive();
+  const [erro, setErro] = useState<string | null>(null);
+  const p = id ? produtos?.find((x) => x.id === id) : undefined;
+  const temFicha = !!p && !!fichas?.get(p.id)?.length;
+  const kind: ProductKind = p?.kind ?? (tipo === 'supply' || tipo === 'service' ? tipo : 'product');
+
+  const {
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ProductValues>({
+    resolver: zodResolver(productSchema),
+    values: p
+      ? {
+          kind: p.kind,
+          name: p.name,
+          sku: p.sku ?? '',
+          categoryName: p.categoryName,
+          unit: p.unit as ProductValues['unit'],
+          priceCents: p.priceCents,
+          costCents: p.costCents ?? 0,
+          minStock: p.minStock,
+          initialStock: 0,
+          trackStock: p.trackStock,
+          description: p.description ?? '',
+        }
+      : {
+          kind,
+          name: '',
+          sku: '',
+          categoryName: '',
+          unit: 'un',
+          priceCents: 0,
+          costCents: 0,
+          minStock: 0,
+          initialStock: 0,
+          trackStock: kind !== 'service',
+          description: '',
+        },
+  });
+  const [preco, custo, unidade, controla] = useWatch({ control, name: ['priceCents', 'costCents', 'unit', 'trackStock'] });
+
+  if (id && isLoading) return <Carregando />;
+
+  const enviar = async (v: ProductValues) => {
+    setErro(null);
+    try {
+      await salvar.mutateAsync({ id, values: { ...v, trackStock: v.kind === 'service' ? false : v.trackStock }, withCost: verCusto && !temFicha });
+      voltar(router, '/produtos');
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não deu para salvar.');
+    }
+  };
+  const lucro = profitOf(preco ?? 0, custo ?? 0);
+
+  return (
+    <Tela titulo={p ? 'Editar' : `Novo ${kindLabel(kind).toLowerCase()}`}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
+        <ScrollView contentContainerClassName="gap-4 px-4 pb-12" keyboardShouldPersistTaps="handled">
+          <Controller
+            control={control}
+            name="name"
+            render={({ field }) => <Campo rotulo="Nome" value={field.value} onChangeText={field.onChange} erro={errors.name?.message} autoFocus={!p} />}
+          />
+          <Controller
+            control={control}
+            name="categoryName"
+            render={({ field }) => <Campo rotulo="Categoria (opcional)" value={field.value} onChangeText={field.onChange} erro={errors.categoryName?.message} placeholder="Ex.: Camisetas" />}
+          />
+          <View className="gap-1.5">
+            <Text className="text-[14px] font-medium text-lav-suave">Unidade</Text>
+            <Controller
+              control={control}
+              name="unit"
+              render={({ field }) => (
+                <View className="flex-row flex-wrap gap-2">
+                  {UNITS.map((u) => (
+                    <Chip key={u.value} texto={u.short} ativo={field.value === u.value} onPress={() => field.onChange(u.value)} />
+                  ))}
+                </View>
+              )}
+            />
+          </View>
+          {verCusto && temFicha ? (
+            <View className="gap-1 rounded-dd bg-surface-1 p-3">
+              <Text className="text-[13px] text-lav-suave">Custo pela ficha técnica</Text>
+              <Text className="text-[18px] font-semibold text-lav-clara">{formatBRL(custo ?? 0)}</Text>
+              <Text className="text-[13px] text-lav-suave">A ficha técnica é editada na web.</Text>
+            </View>
+          ) : verCusto ? (
+            <Controller control={control} name="costCents" render={({ field }) => <CampoValor rotulo="Custo (quanto você paga)" valor={field.value} onChange={field.onChange} erro={errors.costCents?.message} />} />
+          ) : null}
+          {kind !== 'supply' ? (
+            <Controller control={control} name="priceCents" render={({ field }) => <CampoValor rotulo="Preço de venda" valor={field.value} onChange={field.onChange} erro={errors.priceCents?.message} />} />
+          ) : null}
+          {verCusto && kind !== 'supply' && (preco ?? 0) > 0 ? (
+            <Text className={`text-[14px] ${lucro.profitCents < 0 ? 'text-erro' : 'text-sucesso'}`}>
+              Lucro por unidade: {formatBRL(lucro.profitCents)} ({lucro.percent.toFixed(0)}%)
+            </Text>
+          ) : null}
+          {kind !== 'service' ? (
+            <Controller control={control} name="trackStock" render={({ field }) => <Interruptor rotulo="Controlar estoque deste item" valor={field.value} onChange={field.onChange} />} />
+          ) : null}
+          {kind !== 'service' && controla ? (
+            <>
+              {!p ? (
+                <Controller
+                  control={control}
+                  name="initialStock"
+                  render={({ field }) => (
+                    <Campo
+                      rotulo="Quantidade em estoque hoje"
+                      keyboardType={unitAllowsFraction(unidade ?? 'un') ? 'decimal-pad' : 'number-pad'}
+                      value={field.value ? String(field.value) : ''}
+                      onChangeText={(t) => field.onChange(num(t))}
+                      erro={errors.initialStock?.message}
+                      placeholder="0"
+                    />
+                  )}
+                />
+              ) : null}
+              <Controller
+                control={control}
+                name="minStock"
+                render={({ field }) => (
+                  <Campo
+                    rotulo="Avisar quando chegar a"
+                    keyboardType="decimal-pad"
+                    value={field.value ? String(field.value) : ''}
+                    onChangeText={(t) => field.onChange(num(t))}
+                    erro={errors.minStock?.message}
+                    placeholder="0"
+                  />
+                )}
+              />
+            </>
+          ) : null}
+          <Controller control={control} name="sku" render={({ field }) => <Campo rotulo="Código (opcional)" value={field.value} onChangeText={field.onChange} erro={errors.sku?.message} autoCapitalize="characters" />} />
+          <Controller
+            control={control}
+            name="description"
+            render={({ field }) => <Campo rotulo="Descrição (opcional)" value={field.value} onChangeText={field.onChange} multiline erro={errors.description?.message} />}
+          />
+          {erro ? <Aviso tom="erro" texto={erro} /> : null}
+          <Botao titulo={p ? 'Salvar' : `Cadastrar ${kindLabel(kind).toLowerCase()}`} onPress={handleSubmit(enviar)} carregando={salvar.isPending} />
+          {p ? (
+            <Botao
+              titulo={p.active ? 'Inativar (sai das vendas, o histórico fica)' : 'Reativar'}
+              variante="secundario"
+              carregando={ativar.isPending}
+              onPress={() => void ativar.mutateAsync({ id: p.id, active: !p.active }).then(() => voltar(router, '/produtos'), (e: Error) => setErro(e.message))}
+            />
+          ) : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Tela>
+  );
+}
