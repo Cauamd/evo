@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, ImagePlus, TrendingUp, X } from "lucide-react";
 import { toast } from "sonner";
 import { PRODUCT_KINDS, UNITS, productSchema, profitOf, stockProfitPotential, unitAllowsFraction, type ProductValues } from "@evo/core";
-import { useCategories, usePermissions, useSaveProduct, useUploadProductPhoto, type Product } from "@evo/data";
+import { useCategories, usePermissions, useRecipes, useSaveProduct, useUploadProductPhoto, type Product } from "@evo/data";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/Field";
@@ -91,6 +91,8 @@ export function ProductForm({
   const { data: categories = [] } = useCategories();
   const { can } = usePermissions();
   const seeCost = can("see_costs");
+  const { data: recipes } = useRecipes();
+  const hasRecipe = !!product && !!recipes?.get(product.id)?.length;
   const save = useSaveProduct();
   const upload = useUploadProductPhoto();
   const [photo, setPhoto] = useState<string | null>(null);
@@ -152,7 +154,7 @@ export function ProductForm({
         id: product?.id,
         values: v,
         photoUrl: photo,
-        withCost: seeCost,
+        withCost: seeCost && !hasRecipe,
       });
       toast.success(product ? "Salvo" : "Cadastrado", { description: v.name });
       onSaved?.(id);
@@ -220,8 +222,8 @@ export function ProductForm({
           </Select>
         </Field>
         {seeCost && (
-          <Field label="Custo" htmlFor="p-cost" error={errors.costCents?.message} hint="Quanto você paga por unidade" optional>
-            <Controller control={control} name="costCents" render={({ field }) => <CentsInput id="p-cost" value={field.value} onChange={field.onChange} invalid={!!errors.costCents} />} />
+          <Field label="Custo" htmlFor="p-cost" error={errors.costCents?.message} hint={hasRecipe ? "Calculado pela ficha técnica" : "Quanto você paga por unidade"} optional>
+            <Controller control={control} name="costCents" render={({ field }) => <CentsInput id="p-cost" value={field.value} onChange={field.onChange} invalid={!!errors.costCents} disabled={hasRecipe} />} />
           </Field>
         )}
         {kind !== "supply" && (

@@ -4,10 +4,10 @@ import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Archive, ArchiveRestore, FileSpreadsheet, Package, Pencil, Plus, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ClipboardList, FileSpreadsheet, Layers, Package, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { PRODUCT_KINDS, profitOf, stockStatus, type ProductKind } from "@evo/core";
-import { useDeleteProduct, useModules, usePermissions, useProducts, useSetProductActive, type Product } from "@evo/data";
+import { PRODUCT_KINDS, profitOf, stockStatus, variantLabel, type ProductKind } from "@evo/core";
+import { useDeleteProduct, useModules, usePermissions, useProducts, useRecipes, useSetProductActive, type Product } from "@evo/data";
 import { useQueryParam } from "@/lib/useQuery";
 import { brl, cn } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
@@ -15,6 +15,8 @@ import { Badge, Card, ConfirmDialog, EmptyState, PageHeader, PageSkeleton, Secti
 import { FilterChips, SearchInput, SortHeader, TableShell, Th, matches, tdClass, trClass, useSort } from "@/components/ui/Table";
 import { ProductForm } from "@/components/features/products/ProductForm";
 import { StockBadge } from "@/components/features/products/StockBadge";
+import { VariationsModal } from "@/components/features/products/VariationsModal";
+import { RecipeModal } from "@/components/features/products/RecipeModal";
 import { Checkbox, Select } from "@/components/ui/Field";
 import { ProfitCell, ProfitLine } from "@/components/ui/Profit";
 import { LoadError, errorText } from "@/components/ui/LoadError";
@@ -44,6 +46,9 @@ function ProductsInner() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [toDelete, setToDelete] = useState<Product | null>(null);
+  const [variationsOf, setVariationsOf] = useState<Product | null>(null);
+  const [recipeOf, setRecipeOf] = useState<Product | null>(null);
+  const { data: recipes } = useRecipes();
 
   useEffect(() => {
     if (filtroParam === "baixo" || filtroParam === "sem") setFilter(filtroParam);
@@ -109,6 +114,16 @@ function ProductsInner() {
   const actions = (p: Product) =>
     canEdit ? (
       <div className="flex justify-end gap-1">
+        {p.kind === "product" && !p.parentId && (
+          <Button variant="ghost" size="icon-sm" aria-label={`Variações de ${p.name}`} onClick={() => setVariationsOf(p)}>
+            <Layers className="h-4 w-4" strokeWidth={1.75} />
+          </Button>
+        )}
+        {p.kind !== "supply" && (
+          <Button variant="ghost" size="icon-sm" aria-label={`Ficha técnica de ${p.name}`} onClick={() => setRecipeOf(p)}>
+            <ClipboardList className="h-4 w-4" strokeWidth={1.75} />
+          </Button>
+        )}
         <Button variant="ghost" size="icon-sm" aria-label={`Editar ${p.name}`} onClick={() => (setEditing(p), setFormOpen(true))}>
           <Pencil className="h-4 w-4" strokeWidth={1.75} />
         </Button>
@@ -122,6 +137,14 @@ function ProductsInner() {
         )}
       </div>
     ) : null;
+
+  const nVariacoes = (p: Product) => products.filter((x) => x.parentId === p.id && x.active).length;
+  const subtitulo = (p: Product) => {
+    if (p.parentId) return `variação ${variantLabel(p.variant)}`.trim();
+    const n = nVariacoes(p);
+    if (n) return `${n} ${n === 1 ? "variação" : "variações"}`;
+    return recipes?.has(p.id) ? "com ficha técnica" : "";
+  };
 
   const kindInfo = PRODUCT_KINDS.find((k) => k.value === kind)!;
   const showStock = kind !== "service";
@@ -249,7 +272,7 @@ function ProductsInner() {
                                 <span className="block truncate text-ink">
                                   {p.name} {!p.active && <Badge tone="neutral">Inativo</Badge>}
                                 </span>
-                                <span className="t-caption block text-ink-soft">{[p.categoryName, p.sku].filter(Boolean).join(" · ") || "Sem categoria"}</span>
+                                <span className="t-caption block text-ink-soft">{[p.categoryName, p.sku, subtitulo(p)].filter(Boolean).join(" · ") || "Sem categoria"}</span>
                               </span>
                             </div>
                           </td>
@@ -313,6 +336,8 @@ function ProductsInner() {
         )}
       </Card>
 
+      <VariationsModal open={!!variationsOf} onClose={() => setVariationsOf(null)} parent={variationsOf} />
+      <RecipeModal open={!!recipeOf} onClose={() => setRecipeOf(null)} product={recipeOf} />
       <ProductForm open={formOpen} onClose={() => setFormOpen(false)} product={editing} defaultKind={kind} />
       <ConfirmDialog
         open={!!toDelete}

@@ -11,7 +11,7 @@ import {
   saleTotals,
   type PaymentMethod,
 } from '@evo/core';
-import { useCompany, useCompanyProfile, useCustomers, useModules, useProducts } from '@evo/data';
+import { sellableProducts, useCompany, useCompanyProfile, useCustomers, useModules, useProducts } from '@evo/data';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
@@ -64,9 +64,8 @@ export default function NovaVenda() {
   // Catálogo do servidor; sem internet, a última cópia guardada no aparelho.
   const catalogoOnline = useMemo(
     () =>
-      produtos.data
-        ?.filter((p) => p.active && p.kind !== 'supply')
-        .map((p) => ({ id: p.id, name: p.name, priceCents: p.priceCents, unit: p.unit, trackStock: p.trackStock, stock: p.stock })) ?? null,
+      (produtos.data ? sellableProducts(produtos.data) : null)
+        ?.map((p) => ({ id: p.id, name: p.name, priceCents: p.priceCents, unit: p.unit, trackStock: p.trackStock, stock: p.stock })) ?? null,
     [produtos.data],
   );
   const clientesOnline = useMemo(() => clientes.data?.filter((c) => c.active).map((c) => ({ id: c.id, name: c.name })) ?? null, [clientes.data]);

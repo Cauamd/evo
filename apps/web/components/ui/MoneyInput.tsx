@@ -7,8 +7,8 @@ import { parseMoney } from "@/lib/format";
 const fmt = (n: number) => (n ? n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "");
 
 /** Campo de valor em reais: aceita "12,5" ou "12.50" e formata ao sair do campo */
-export const MoneyInput = forwardRef<HTMLInputElement, { value: number; onChange: (v: number) => void; id?: string; invalid?: boolean; className?: string; "aria-label"?: string; placeholder?: string }>(
-  function MoneyInput({ value, onChange, id, invalid, className, placeholder = "0,00", ...aria }, ref) {
+export const MoneyInput = forwardRef<HTMLInputElement, { value: number; onChange: (v: number) => void; id?: string; invalid?: boolean; disabled?: boolean; className?: string; "aria-label"?: string; placeholder?: string }>(
+  function MoneyInput({ value, onChange, id, invalid, disabled, className, placeholder = "0,00", ...aria }, ref) {
     const [text, setText] = useState(fmt(value));
     const [focused, setFocused] = useState(false);
     useEffect(() => {
@@ -20,6 +20,7 @@ export const MoneyInput = forwardRef<HTMLInputElement, { value: number; onChange
         id={id}
         inputMode="decimal"
         invalid={invalid}
+        disabled={disabled}
         aria-label={aria["aria-label"]}
         placeholder={placeholder}
         leading={<span className="t-data text-[13px]">R$</span>}
