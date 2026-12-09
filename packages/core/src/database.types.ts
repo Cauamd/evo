@@ -681,6 +681,57 @@ export type Database = {
           },
         ];
       };
+      payables: {
+        Row: {
+          amount_cents: number;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          due_on: string;
+          id: string;
+          note: string | null;
+          paid_at: string | null;
+          paid_by: string | null;
+          supplier: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          description: string;
+          due_on: string;
+          id?: string;
+          note?: string | null;
+          paid_at?: string | null;
+          paid_by?: string | null;
+          supplier?: string | null;
+        };
+        Update: {
+          amount_cents?: number;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          due_on?: string;
+          id?: string;
+          note?: string | null;
+          paid_at?: string | null;
+          paid_by?: string | null;
+          supplier?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payables_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       payroll_advances: {
         Row: {
           amount_cents: number;
@@ -1822,6 +1873,17 @@ export type Database = {
     };
     Functions: {
       accept_invite: { Args: { p_invite: string }; Returns: string };
+      add_payable: {
+        Args: {
+          p_amount_cents: number;
+          p_company: string;
+          p_description: string;
+          p_due_on: string;
+          p_note?: string;
+          p_supplier: string;
+        };
+        Returns: string;
+      };
       add_payroll_advance: {
         Args: {
           p_amount_cents: number;
@@ -2017,6 +2079,7 @@ export type Database = {
         Returns: Json;
       };
       decline_quote_internal: { Args: { p_quote: string }; Returns: undefined };
+      delete_payable: { Args: { p_id: string }; Returns: undefined };
       dismiss_notifications: {
         Args: { p_company: string; p_ids?: string[] };
         Returns: undefined;
@@ -2072,6 +2135,10 @@ export type Database = {
         Args: { p_company: string; p_ids?: string[] };
         Returns: undefined;
       };
+      mark_payable_paid: {
+        Args: { p_id: string; p_paid?: boolean };
+        Returns: undefined;
+      };
       mark_payroll_paid: { Args: { p_payment: string }; Returns: undefined };
       module_dependencies: { Args: { p_key: string }; Returns: string[] };
       module_enabled: {
@@ -2101,6 +2168,7 @@ export type Database = {
         Args: { p_company: string; p_opening_cents?: number };
         Returns: string;
       };
+      payables_guard: { Args: { p_company: string }; Returns: undefined };
       payroll_guard: { Args: { p_company: string }; Returns: undefined };
       plan_allows: {
         Args: { p_company: string; p_feature: string };
