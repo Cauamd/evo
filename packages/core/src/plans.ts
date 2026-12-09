@@ -137,7 +137,7 @@ export const hasModuleLevel = (plan: PlanId, module: LeveledModule, need: Module
 
 /** Plano mais barato que libera o módulo no nível pedido (modal "Liberar"). */
 export function minPlanForModule(module: LeveledModule, need: ModuleLevel = 'basico'): PlanId {
-  return (PLANS.find((p) => levelAtLeast(p.levels[module], need)) ?? PLANS[PLANS.length - 1]).id;
+  return (PLANS.find((p) => levelAtLeast(p.levels[module], need)) ?? planById('deluxe')).id;
 }
 
 export const LIMIT_LABEL: Record<LimitKind, { one: string; many: string; per?: string }> = {
