@@ -227,7 +227,7 @@ as $$
       when e.kind in ('sale', 'deposit') then e.amount_cents
       else -e.amount_cents end), 0)::bigint
   from public.cash_sessions s left join public.cash_entries e on e.session_id = s.id
-  where s.id = p_session
+  where s.id = p_session and public.is_member(s.company_id)
   group by s.id;
 $$;
 
@@ -264,4 +264,4 @@ $$;
 revoke all on function public.cash_guard(uuid), public.open_cash_session(uuid, bigint), public.cash_move(uuid, text, bigint, text),
   public.cash_expected(uuid), public.close_cash_session(uuid, bigint) from public, anon, authenticated;
 grant execute on function public.open_cash_session(uuid, bigint), public.cash_move(uuid, text, bigint, text),
-  public.close_cash_session(uuid, bigint) to authenticated;
+  public.cash_expected(uuid), public.close_cash_session(uuid, bigint) to authenticated;
