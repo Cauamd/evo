@@ -444,6 +444,7 @@ export type Database = {
           company_id: string;
           created_at: string;
           dedupe_key: string;
+          dismissed_at: string | null;
           id: string;
           kind: string;
           read_at: string | null;
@@ -455,6 +456,7 @@ export type Database = {
           company_id: string;
           created_at?: string;
           dedupe_key: string;
+          dismissed_at?: string | null;
           id?: string;
           kind: string;
           read_at?: string | null;
@@ -465,6 +467,7 @@ export type Database = {
           company_id?: string;
           created_at?: string;
           dedupe_key?: string;
+          dismissed_at?: string | null;
           id?: string;
           kind?: string;
           read_at?: string | null;
@@ -1619,6 +1622,10 @@ export type Database = {
         Returns: Json;
       };
       decline_quote_internal: { Args: { p_quote: string }; Returns: undefined };
+      dismiss_notifications: {
+        Args: { p_company: string; p_ids?: string[] };
+        Returns: undefined;
+      };
       export_company_data: {
         Args: { p_company: string; p_what: string };
         Returns: Json;
@@ -1764,6 +1771,10 @@ export type Database = {
           suggested: number;
           unit: string;
         }[];
+      };
+      restore_notifications: {
+        Args: { p_company: string; p_ids: string[] };
+        Returns: undefined;
       };
       sale_costs: {
         Args: { p_company: string; p_sales: string[] };

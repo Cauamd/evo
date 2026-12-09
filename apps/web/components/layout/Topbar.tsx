@@ -9,7 +9,7 @@ import { useCommand } from "./CommandMenu";
 import { usePeriod } from "@/lib/insights";
 import { toast } from "sonner";
 import { notificationHref } from "@evo/core";
-import { useCompany, useMarkNotificationsRead, useNotifications } from "@evo/data";
+import { useCompany, useDismissNotifications, useMarkNotificationsRead, useNotifications, useRestoreNotifications } from "@evo/data";
 import { useAuth } from "@/lib/store/auth";
 import { useUI } from "@/lib/store/ui";
 import { PLAN_LABEL } from "@/lib/plans";
@@ -92,6 +92,15 @@ function PeriodPicker() {
 function Notifications() {
   const { data: all = [] } = useNotifications();
   const markRead = useMarkNotificationsRead();
+  const dismiss = useDismissNotifications();
+  const restore = useRestoreNotifications();
+  const apagar = (ids?: string[]) => {
+    const alvo = ids ?? all.map((n) => n.id);
+    if (!alvo.length) return;
+    dismiss.mutate(ids, {
+      onSuccess: () => toast(alvo.length === 1 ? "Aviso excluído" : "Avisos excluídos", { action: { label: "Desfazer", onClick: () => restore.mutate(alvo) } }),
+    });
+  };
   const unread = all.filter((n) => !n.read);
   return (
     <Popover
@@ -110,6 +119,11 @@ function Notifications() {
             <p className="t-h6">
               Avisos <span className="t-tag ml-1 text-lav-suave">{unread.length}</span>
             </p>
+            {all.length > 0 && (
+              <button type="button" onClick={() => apagar()} className="rounded-[8px] px-2 py-1 text-[13px] text-lav-deco transition-colors hover:bg-surface-2 hover:text-lav-clara">
+                Limpar tudo
+              </button>
+            )}
             {unread.length > 0 && (
               <button type="button" onClick={() => markRead.mutate(undefined)} className="rounded-[8px] px-2 py-1 text-[13px] text-lav-deco transition-colors hover:bg-surface-2 hover:text-lav-clara">
                 Marcar como lidos
@@ -126,7 +140,7 @@ function Notifications() {
             {all.map((n) => {
               const Icon = n.kind === "stock_low" ? AlertTriangle : Info;
               return (
-                <li key={n.id}>
+                <li key={n.id} className="group relative">
                   <Link
                     href={notificationHref(n)}
                     onClick={() => {
@@ -136,8 +150,11 @@ function Notifications() {
                     className={cn("flex gap-3 rounded-[10px] px-3 py-2.5 transition-colors hover:bg-surface-2", n.read && "opacity-60")}
                   >
                     <Icon className={cn("mt-0.5 h-[18px] w-[18px] shrink-0", n.kind === "stock_low" ? "text-aviso" : "text-info")} strokeWidth={1.75} aria-hidden />
-                    <span className="block min-w-0 text-[14px] leading-5 text-lav-clara">{n.title}</span>
+                    <span className="block min-w-0 flex-1 pr-6 text-[14px] leading-5 text-lav-clara">{n.title}</span>
                   </Link>
+                  <button type="button" aria-label="Excluir aviso" onClick={() => apagar([n.id])} className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full text-lav-suave transition-colors hover:bg-surface-2 hover:text-lav-clara">
+                    <X className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                  </button>
                 </li>
               );
             })}

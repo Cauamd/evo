@@ -19,6 +19,7 @@ export function useNotifications() {
         .from('notifications')
         .select('id, kind, title, ref_id, created_at, read_at')
         .eq('company_id', companyId!)
+        .is('dismissed_at', null)
         .order('created_at', { ascending: false })
         .limit(50);
       if (error) fail(error);
@@ -41,6 +42,33 @@ export function useMarkNotificationsRead() {
   return useMutation({
     mutationFn: async (ids?: string[]) => {
       const { error } = await client.rpc('mark_notifications_read', { p_company: companyId!, p_ids: ids });
+      if (error) fail(error);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications', companyId] }),
+  });
+}
+
+/** Exclui avisos do sino (todos, se não vier lista). Devolve os ids para o "Desfazer". */
+export function useDismissNotifications() {
+  const { client, active } = useCompany();
+  const queryClient = useQueryClient();
+  const companyId = active?.id ?? null;
+  return useMutation({
+    mutationFn: async (ids?: string[]) => {
+      const { error } = await client.rpc('dismiss_notifications', { p_company: companyId!, p_ids: ids });
+      if (error) fail(error);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications', companyId] }),
+  });
+}
+
+export function useRestoreNotifications() {
+  const { client, active } = useCompany();
+  const queryClient = useQueryClient();
+  const companyId = active?.id ?? null;
+  return useMutation({
+    mutationFn: async (ids: string[]) => {
+      const { error } = await client.rpc('restore_notifications', { p_company: companyId!, p_ids: ids });
       if (error) fail(error);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications', companyId] }),
