@@ -1,6 +1,7 @@
 import {
   Boxes,
   FileBarChart,
+  FilePlus2,
   FileSpreadsheet,
   HandCoins,
   KanbanSquare,
@@ -26,6 +27,7 @@ export const NAV: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, module: "dashboard" },
   { href: "/funil", label: "Funil de clientes", icon: KanbanSquare, module: "funnel", tour: "nav-funil" },
   { href: "/vendas", label: "Vendas", icon: ShoppingBag, module: "sales", tour: "nav-vendas" },
+  { href: "/orcamentos", label: "Orçamentos", icon: FilePlus2, module: "quotes" },
   { href: "/receber", label: "A receber", icon: HandCoins, module: "sales" },
   { href: "/relatorio-vendas", label: "Relatório de Vendas", icon: FileBarChart, module: "reports" },
   { href: "/clientes", label: "Clientes", icon: Users, module: "customers" },
@@ -40,6 +42,7 @@ export const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
   "/funil": "Funil de clientes",
   "/vendas": "Vendas",
+  "/orcamentos": "Orçamentos",
   "/receber": "A receber",
   "/relatorio-vendas": "Relatório de Vendas",
   "/clientes": "Clientes",

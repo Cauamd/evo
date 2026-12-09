@@ -69,3 +69,21 @@ export function receiptWhatsAppMessage(v: { companyName: string; customerFirstNa
   const oi = v.customerFirstName ? `Olá, ${v.customerFirstName}!` : 'Olá!';
   return `${oi} Obrigado pela compra na ${v.companyName}. Comprovante da venda nº ${v.number} (${formatBRL(v.totalCents)}): ${v.url}`;
 }
+
+/** Código público do orçamento: 64 caracteres hexadecimais (dois UUIDs sem hífen). */
+export const isQuoteCode = (s: string): boolean => /^[0-9a-f]{64}$/.test(s);
+
+export interface PublicQuote {
+  company_name: string;
+  company_phone: string | null;
+  company_logo_url: string | null;
+  number: number;
+  status: QuoteStatus;
+  valid_until: string;
+  customer_first_name: string | null;
+  notes: string | null;
+  subtotal_cents: number;
+  discount_cents: number;
+  total_cents: number;
+  items: { description: string; quantity: number; unit_price_cents: number; discount_cents: number; total_cents: number }[];
+}
