@@ -13,6 +13,7 @@ import {
   LogOut,
   Package,
   Receipt,
+  Truck,
   UsersRound,
   Wallet,
   type LucideIcon,
@@ -51,6 +52,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
     .map((m) => TELAS[m.key] ?? { chave: m.key, rotulo: m.label, icone: LayoutGrid, rota: `/modulo/${m.key}` });
   const itens: Item[] = [
     ...doModulo,
+    ...(modules.includes('purchases') ? [{ chave: 'fornecedores', rotulo: 'Fornecedores', icone: Truck, rota: '/fornecedores' }] : []),
     ...(modules.includes('sales') ? [{ chave: 'receber', rotulo: 'A receber', icone: Wallet, rota: '/receber' }] : []),
     { chave: 'avisos', rotulo: 'Avisos', icone: Bell, rota: '/avisos' },
     ...(dono

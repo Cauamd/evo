@@ -110,3 +110,13 @@ Sem dependência nativa nova (o V3 já trouxe tudo). Os componentes novos (`Busc
 6. **Item do estoque:** saldo grande, histórico de movimentos com + verde e − vermelho. "Entrada" abre folha com quantidade e observação. "Ajustar" pede Tirar/Somar, quantidade, motivo e passa por uma **tela de confirmação** que mostra o saldo antes e depois.
 7. Funcionário sem permissão de ajustar estoque não vê Entrada nem Ajustar.
 8. **Contagem:** "Ler código de barras" pede permissão da câmera; lê um código e filtra o produto; sem câmera, busque pelo nome. Digite o contado nos itens e "Aplicar contagem" ajusta de uma vez e mostra quantos itens mudaram. (A leitura de código só vale testar no aparelho.)
+
+## V7 Compras, fornecedores e contas
+
+1. **Mais, Compras** (só quem vê custo): chips Compras e O que repor (com contagem). Cada compra mostra número, fornecedor, data, total e selo A caminho, A pagar, Paga ou Cancelada. **Deslize uma compra para a direita**: marca como paga na hora (some o aviso "A pagar" e o selo muda).
+2. **O que repor:** itens no mínimo, com a quantidade sugerida. Tocar abre Registrar compra já com produto, quantidade e último fornecedor.
+3. **Registrar compra:** fornecedor em chips (e "Novo fornecedor" ali mesmo), itens com produto do estoque, quantidade e valor em reais; forma de pagamento, parcelas no crédito, vencimento `dd/mm/aaaa`, "Já paguei" e "Já recebi a mercadoria" (com a prévia do custo médio). O **total fica fixo no pé com o botão** e sobe com o teclado.
+4. **Detalhe da compra:** itens e totais. "Recebi a mercadoria" abre confirmação (atualizar custo); "Marcar como paga" alterna; "Cancelar compra" pede o motivo em folha.
+5. **Fornecedores (tela nova, só consulta):** em Mais. Cartões que abrem e fecham; telefone, WhatsApp, links de pedido (abrem o navegador) e Compartilhar contato.
+6. **A receber (fiado):** total e atrasado em cima; busca por cliente; cada cartão tem avatar, valor que falta e selo de vencimento. Receber: valor com o botão "Receber tudo", forma de pagamento e "Cobrar pelo WhatsApp".
+7. **Contas a pagar** (dono, plano Completo): totais, lista por vencimento, **deslizar marca como paga**, tocar abre a confirmação (marcar ou desfazer), "Nova conta" abre folha. Fora do plano mostra o convite para ver os planos.
