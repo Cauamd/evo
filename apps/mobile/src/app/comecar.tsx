@@ -2,14 +2,15 @@ import { SEGMENTS, companyProfileSchema, maskDocument, mascararTelefone, type Co
 import { useCompany, useCompanyProfile, useFinishOnboarding, useModules, useProducts, useSaveCompanyProfile } from '@evo/data';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
+import { Rocket } from 'lucide-react-native';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Aviso, Botao, Campo, Carregando, LinkTexto, Secao } from '@/ui/primitives';
-import { Chip, Tela, Vazio } from '@/ui/kit';
+import { Page } from '@/ui/casca/Page';
+import { Aviso, Botao, Campo, Chip, Skeleton, Texto, Vazio } from '@/ui/evo';
 
-type Texto = Exclude<keyof CompanyProfileValues, 'segment'>;
+type TextoCampo = Exclude<keyof CompanyProfileValues, 'segment'>;
 const PASSOS = ['Sua empresa', 'Módulos', 'Primeiros produtos'] as const;
 
 /** Início guiado do dono (ADR 0009). A importação de planilha fica na web. */
@@ -31,23 +32,22 @@ export default function Comecar() {
   } = useForm<CompanyProfileValues>({
     resolver: zodResolver(companyProfileSchema),
     values: perfil
-      ? {
-          name: perfil.name,
-          document: maskDocument(perfil.document ?? ''),
-          segment: (perfil.segment ?? '') as CompanyProfileValues['segment'],
-          phone: mascararTelefone(perfil.phone ?? ''),
-          email: perfil.email ?? '',
-        }
+      ? { name: perfil.name, document: maskDocument(perfil.document ?? ''), segment: (perfil.segment ?? '') as CompanyProfileValues['segment'], phone: mascararTelefone(perfil.phone ?? ''), email: perfil.email ?? '' }
       : { name: '', document: '', segment: '', phone: '', email: '' },
   });
 
   if (active?.role !== 'owner')
     return (
-      <Tela titulo="Começar">
-        <Vazio titulo="Só o dono faz o início guiado" texto="Peça ao dono da empresa para configurar o Evo." />
-      </Tela>
+      <Page titulo="Começar" voltar>
+        <Vazio icone={Rocket} titulo="Só o dono faz o início guiado" texto="Peça ao dono da empresa para configurar o Evo." />
+      </Page>
     );
-  if (isLoading) return <Carregando />;
+  if (isLoading)
+    return (
+      <Page titulo="Começar" voltar>
+        <Skeleton className="h-48 rounded-card" />
+      </Page>
+    );
 
   const guardar = async (v: CompanyProfileValues) => {
     setErro(null);
@@ -69,74 +69,76 @@ export default function Comecar() {
     }
   };
 
-  const campo = (name: Texto, rotulo: string, extra: Partial<React.ComponentProps<typeof Campo>> = {}, mascara?: (t: string) => string) => (
-    <Controller
-      control={control}
-      name={name}
-      render={({ field }) => (
-        <Campo rotulo={rotulo} value={field.value} onChangeText={(t) => field.onChange(mascara ? mascara(t) : t)} erro={errors[name]?.message} {...extra} />
-      )}
-    />
+  const campo = (name: TextoCampo, rotulo: string, extra: Partial<React.ComponentProps<typeof Campo>> = {}, mascara?: (t: string) => string) => (
+    <Controller control={control} name={name} render={({ field }) => <Campo rotulo={rotulo} value={field.value} onChangeText={(t) => field.onChange(mascara ? mascara(t) : t)} erro={errors[name]?.message} {...extra} />} />
   );
 
   const n = produtos.data?.length ?? 0;
+  const rodape =
+    passo === 0 ? (
+      <Botao titulo="Salvar e continuar" cheio tamanho="lg" carregando={salvar.isPending} onPress={handleSubmit(guardar)} />
+    ) : passo === 1 ? (
+      <Botao titulo="Continuar" cheio tamanho="lg" onPress={() => setPasso(2)} />
+    ) : has('sales') ? (
+      <Botao titulo="Concluir e fazer a primeira venda" cheio tamanho="lg" carregando={concluir.isPending} onPress={() => void terminar('/vendas/nova')} />
+    ) : (
+      <Botao titulo="Concluir" cheio tamanho="lg" carregando={concluir.isPending} onPress={() => void terminar('/')} />
+    );
 
   return (
-    <Tela titulo="Começar" acao={<LinkTexto texto="Pular" onPress={() => void terminar('/')} />}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
-        <ScrollView contentContainerClassName="gap-5 px-4 pb-12" keyboardShouldPersistTaps="handled">
-          <Text className="text-[15px] text-lav-suave">
-            Passo {passo + 1} de {PASSOS.length}: <Text className="font-semibold text-lav-clara">{PASSOS[passo]}</Text>
-          </Text>
-          {erro ? <Aviso tom="erro" texto={erro} /> : null}
+    <Page titulo="Começar" sub={`· passo ${passo + 1} de ${PASSOS.length}`} voltar acoes={<Botao titulo="Pular" variante="escuro" onPress={() => void terminar('/')} />} semIcones rodape={rodape}>
+      <View className="gap-4">
+        <Texto v="h4">{PASSOS[passo]}</Texto>
+        {erro ? <Aviso tom="erro" texto={erro} /> : null}
 
-          {passo === 0 ? (
-            <>
-              {campo('name', 'Nome da empresa', { autoComplete: 'organization' })}
-              {campo('document', 'CPF ou CNPJ (opcional)', { keyboardType: 'number-pad' }, maskDocument)}
-              <Secao titulo="Tipo de negócio">
-                <Controller
-                  control={control}
-                  name="segment"
-                  render={({ field }) => (
-                    <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
-                      {SEGMENTS.map((s) => (
-                        <Chip key={s.value} texto={s.label} ativo={field.value === s.value} onPress={() => field.onChange(field.value === s.value ? '' : s.value)} />
-                      ))}
-                    </View>
-                  )}
-                />
-              </Secao>
-              {campo('phone', 'Telefone ou WhatsApp (opcional)', { keyboardType: 'phone-pad', autoComplete: 'tel' }, mascararTelefone)}
-              {campo('email', 'E-mail (opcional)', { keyboardType: 'email-address', autoCapitalize: 'none', autoComplete: 'email' })}
-              <Text className="text-[13px] text-lav-suave">O logo da empresa você envia pelo Evo no computador, em Configurações.</Text>
-              <Botao titulo="Salvar e continuar" carregando={salvar.isPending} onPress={handleSubmit(guardar)} />
-            </>
-          ) : null}
+        {passo === 0 ? (
+          <>
+            {campo('name', 'Nome da empresa', { autoComplete: 'organization' })}
+            {campo('document', 'CPF ou CNPJ (opcional)', { keyboardType: 'number-pad' }, maskDocument)}
+            <View className="gap-2">
+              <Texto v="corpo" peso={500} style={{ fontSize: 14, lineHeight: 20 }}>
+                Tipo de negócio
+              </Texto>
+              <Controller
+                control={control}
+                name="segment"
+                render={({ field }) => (
+                  <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
+                    {SEGMENTS.map((s) => (
+                      <Chip key={s.value} rotulo={s.label} ativo={field.value === s.value} onPress={() => field.onChange(field.value === s.value ? '' : s.value)} />
+                    ))}
+                  </View>
+                )}
+              />
+            </View>
+            {campo('phone', 'Telefone ou WhatsApp (opcional)', { keyboardType: 'phone-pad', autoComplete: 'tel' }, mascararTelefone)}
+            {campo('email', 'E-mail (opcional)', { keyboardType: 'email-address', autoCapitalize: 'none', autoComplete: 'email' })}
+            <Texto v="legenda" cor="inkSoft">
+              O logo da empresa você envia pelo Evo no computador, em Configurações.
+            </Texto>
+          </>
+        ) : null}
 
-          {passo === 1 ? (
-            <>
-              <Text className="text-[16px] leading-6 text-lav-clara">Escolha o que aparece no menu. Dá para mudar depois, e desligar não apaga nada.</Text>
-              <Botao titulo="Escolher módulos" variante="secundario" onPress={() => router.push('/modulos')} />
-              <Botao titulo="Continuar" onPress={() => setPasso(2)} />
-              <LinkTexto texto="Voltar" onPress={() => setPasso(0)} />
-            </>
-          ) : null}
+        {passo === 1 ? (
+          <>
+            <Texto v="corpo">Escolha o que aparece no menu. Dá para mudar depois, e desligar não apaga nada.</Texto>
+            <Botao titulo="Escolher módulos" variante="secundario" cheio onPress={() => router.push('/modulos')} />
+            <Botao titulo="Voltar" variante="fantasma" cheio onPress={() => setPasso(0)} />
+          </>
+        ) : null}
 
-          {passo === 2 ? (
-            <>
-              <Text className="text-[16px] leading-6 text-lav-clara">
-                {n ? `${n} ${n === 1 ? 'produto cadastrado' : 'produtos cadastrados'} até agora.` : 'Cadastre seus primeiros produtos para começar a vender.'}
-              </Text>
-              {has('products') ? <Botao titulo="Cadastrar um produto" variante="secundario" onPress={() => router.push('/produtos/form')} /> : null}
-              <Text className="text-[13px] text-lav-suave">Tem uma planilha? Importe pelo Evo no computador, em Produtos › Importar planilha.</Text>
-              {has('sales') ? <Botao titulo="Concluir e fazer a primeira venda" carregando={concluir.isPending} onPress={() => void terminar('/vendas/nova')} /> : null}
-              <Botao titulo="Concluir" variante={has('sales') ? 'secundario' : 'primario'} carregando={concluir.isPending} onPress={() => void terminar('/')} />
-              <LinkTexto texto="Voltar" onPress={() => setPasso(1)} />
-            </>
-          ) : null}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </Tela>
+        {passo === 2 ? (
+          <>
+            <Texto v="corpo">{n ? `${n} ${n === 1 ? 'produto cadastrado' : 'produtos cadastrados'} até agora.` : 'Cadastre seus primeiros produtos para começar a vender.'}</Texto>
+            {has('products') ? <Botao titulo="Cadastrar um produto" variante="secundario" cheio onPress={() => router.push('/produtos/form')} /> : null}
+            <Texto v="legenda" cor="inkSoft">
+              Tem uma planilha? Importe pelo Evo no computador, em Produtos › Importar planilha.
+            </Texto>
+            {has('sales') ? <Botao titulo="Concluir sem vender agora" variante="fantasma" cheio carregando={concluir.isPending} onPress={() => void terminar('/')} /> : null}
+            <Botao titulo="Voltar" variante="fantasma" cheio onPress={() => setPasso(1)} />
+          </>
+        ) : null}
+      </View>
+    </Page>
   );
 }

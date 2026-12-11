@@ -19,8 +19,7 @@ import { rota } from '@/lib/ir';
 import { supabase } from '@/lib/supabase';
 import { fontesEvo } from '@/ui/evo/fontes';
 import { CascaProvider } from '@/ui/casca/CascaContext';
-import { PortalProvider } from '@/ui/evo';
-import { Carregando } from '@/ui/primitives';
+import { Carregando, PortalProvider } from '@/ui/evo';
 
 // A splash fica na tela até as fontes carregarem, para o texto não trocar de fonte na cara do usuário.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);

@@ -142,3 +142,14 @@ Pré-requisito: build novo (entram `expo-sharing` e `expo-file-system`, código 
 5. **Módulos:** lista com chaves de liga/desliga; módulo com dependência fica travado e explica o porquê. Funcionário vê tudo travado.
 6. **Equipe (dono):** convidar por e-mail, lista de quem acessa com avatar, "Remover" pede confirmação em folha, cancelar convite.
 7. **Caixa:** valor esperado em destaque; abrir com troco, sangria, suprimento, fechar (confirma e mostra a diferença). **Orçamentos:** deslizar (ou tocar) abre o WhatsApp com o link.
+
+## V10 Entrada (login, cadastro, recuperar senha, empresa, começar) e limpeza
+
+1. **Entrar:** fundo escuro com degradê parado, marca "evo", título grande e campos de 48 px. O olho mostra/esconde a senha. Teclado aberto: o botão **Entrar continua visível** (a tela rola). Erro de senha aparece em português no aviso vermelho.
+2. **Cadastro:** cinco campos, força da senha, caixa de aceite dos termos (alvo de 48 px); sem aceitar, mostra o erro. Conta criada sem sessão mostra o aviso para confirmar o e-mail.
+3. **Esqueci a senha / Nova senha:** abrir o link do e-mail leva à tela de senha nova; link vencido mostra o aviso e "Pedir um link novo".
+4. **Empresa (primeiro acesso):** convites pendentes em cartão, escolha do tipo de negócio em chips, "Criar empresa".
+5. **Começar (dono):** três passos, título "Começar · passo N de 3", botão principal fixo no pé que sobe com o teclado, "Pular" no topo.
+6. **Bloqueio por biometria:** com a biometria ligada, ao abrir o app (ou voltar depois de 30 s) aparece "Evo bloqueado" no novo visual e o pedido de digital/rosto; "Desbloquear" tenta de novo.
+7. **Limpeza:** o kit antigo (`ui/kit`, `ui/primitives`, `TelaAuth`, `ui/assinatura`) foi removido; nenhuma tela usa mais Ionicons.
+8. **Pendente do aparelho (gate do plano):** rodar V1 a V10 num Android real antes de distribuir o APK a testadores.

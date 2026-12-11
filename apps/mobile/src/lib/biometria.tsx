@@ -1,9 +1,9 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AppState, Platform, Text, View } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
 
-import { Botao } from '@/ui/primitives';
+import { Botao, Texto } from '@/ui/evo';
 
 const CHAVE = 'evo.biometria';
 
@@ -85,9 +85,13 @@ export function BiometriaProvider({ children }: { children: ReactNode }) {
       {children}
       {bloqueado ? (
         <View accessibilityViewIsModal className="absolute inset-0 items-center justify-center gap-4 bg-base px-8">
-          <Text className="text-[22px] font-bold text-lav-clara">Evo bloqueado</Text>
-          <Text className="text-center text-[15px] text-lav-suave">Use sua digital ou rosto para continuar.</Text>
-          <Botao titulo="Desbloquear" onPress={() => void desbloquear()} />
+          <Texto v="h2" cor="lavClara">
+            Evo bloqueado
+          </Texto>
+          <Texto v="corpo" cor="lavSuave" style={{ textAlign: 'center' }}>
+            Use sua digital ou rosto para continuar.
+          </Texto>
+          <Botao titulo="Desbloquear" tamanho="lg" onPress={() => void desbloquear()} />
         </View>
       ) : null}
     </Ctx.Provider>

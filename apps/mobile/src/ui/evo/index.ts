@@ -1,10 +1,10 @@
 /**
  * Componentes do novo visual (evo-app): fundo lavanda, tokens de `@evo/ui-tokens`, fontes Inter e IBM Plex Mono.
- * Convivem com `ui/kit.tsx` e `ui/primitives.tsx` até a última tela migrar (plano-app-visual.md, V10).
  */
 export { Botao, LinhaBotoes, type BotaoProps, type TamanhoBotao, type VarianteBotao } from './Botao';
 export { Campo, CampoMoeda, type TomCampo } from './Campo';
 export { Card } from './Card';
+export { Carregando } from './Carregando';
 export { Chip, Chips, type OpcaoChip } from './Chip';
 export { fontesEvo, familia, type Peso } from './fontes';
 export { Icone } from './Icone';
