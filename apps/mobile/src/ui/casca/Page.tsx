@@ -4,11 +4,12 @@ import { ArrowLeft, Bell } from 'lucide-react-native';
 import { Children, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { rota } from '@/lib/ir';
 import { voltar as voltarTela } from '@/lib/voltar';
-import { Icone, Texto } from '@/ui/evo';
+import { Icone, Texto, colors } from '@/ui/evo';
 
 import { useCasca } from './CascaContext';
 import { iniciais, nomeDoUsuario } from './ContaSheet';
@@ -27,6 +28,8 @@ export type PageProps = {
   hero?: ReactNode;
   /** Barra fixa por cima do conteúdo, no pé da tela (total e botão coral). */
   rodapeFixo?: ReactNode;
+  /** Barra no pé da tela, no fluxo (sobe com o teclado). Use para total e botão principal de formulários. */
+  rodape?: ReactNode;
   /** A tela está dentro da barra de abas (a barra já cuida da área segura de baixo). */
   emAbas?: boolean;
   /** Esconde sino e avatar (telas de formulário). */
@@ -38,9 +41,8 @@ export type PageProps = {
  * Casca de tela do novo visual: topo escuro com título grande que encolhe ao rolar e, embaixo, a folha
  * lavanda de 28 px onde fica o conteúdo. A folha rola por cima do título e `sticky` gruda no alto dela.
  */
-export function Page({ titulo, sub, voltar, acoes, sticky, hero, rodapeFixo, emAbas, semIcones, children }: PageProps) {
+export function Page({ titulo, sub, voltar, acoes, sticky, hero, rodapeFixo, rodape, emAbas, semIcones, children }: PageProps) {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const y = useSharedValue(0);
   const aoRolar = useAnimatedScrollHandler((e) => {
     y.set(e.contentOffset.y);
@@ -86,29 +88,8 @@ export function Page({ titulo, sub, voltar, acoes, sticky, hero, rodapeFixo, emA
   );
 
   return (
-    <View className="flex-1 bg-base">
-      <View style={{ paddingTop: insets.top }} className="bg-base">
-        <View className="h-14 flex-row items-center gap-1 px-2">
-          {voltar ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Voltar"
-              onPress={() => voltarTela(router, '/')}
-              className="h-12 w-12 items-center justify-center rounded-full active:bg-surface-1">
-              <Icone icone={ArrowLeft} cor="lavClara" />
-            </Pressable>
-          ) : (
-            <View className="w-3" />
-          )}
-          <Animated.View style={estiloPequeno} className="min-w-0 flex-1" importantForAccessibility="no-hide-descendants">
-            <Texto v="h4" cor="lavClara" peso={500} numberOfLines={1}>
-              {titulo}
-            </Texto>
-          </Animated.View>
-          {acoes}
-          {semIcones ? null : <IconesDoTopo />}
-        </View>
-      </View>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.base }}>
+      <Topo titulo={titulo} voltar={voltar} acoes={acoes} semIcones={semIcones} estiloPequeno={estiloPequeno} />
       <Animated.ScrollView
         onScroll={aoRolar}
         scrollEventThrottle={16}
@@ -123,6 +104,41 @@ export function Page({ titulo, sub, voltar, acoes, sticky, hero, rodapeFixo, emA
           {rodapeFixo}
         </View>
       ) : null}
+      {rodape ? (
+        <View style={{ paddingBottom: baixo }} className="border-t border-line-light bg-white px-4 pt-3">
+          {rodape}
+        </View>
+      ) : null}
+    </KeyboardAvoidingView>
+  );
+}
+
+/** Barra do topo: voltar, título pequeno (aparece ao rolar), ações, sino e avatar. */
+export function Topo({ titulo, voltar, acoes, semIcones, estiloPequeno }: { titulo: string; voltar?: boolean | undefined; acoes?: ReactNode; semIcones?: boolean | undefined; estiloPequeno: ReturnType<typeof useAnimatedStyle> }) {
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  return (
+    <View style={{ paddingTop: insets.top }} className="bg-base">
+      <View className="h-14 flex-row items-center gap-1 px-2">
+        {voltar ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Voltar"
+            onPress={() => voltarTela(router, '/')}
+            className="h-12 w-12 items-center justify-center rounded-full active:bg-surface-1">
+            <Icone icone={ArrowLeft} cor="lavClara" />
+          </Pressable>
+        ) : (
+          <View className="w-3" />
+        )}
+        <Animated.View style={estiloPequeno} className="min-w-0 flex-1" importantForAccessibility="no-hide-descendants">
+          <Texto v="h4" cor="lavClara" peso={500} numberOfLines={1}>
+            {titulo}
+          </Texto>
+        </Animated.View>
+        {acoes}
+        {semIcones ? null : <IconesDoTopo />}
+      </View>
     </View>
   );
 }

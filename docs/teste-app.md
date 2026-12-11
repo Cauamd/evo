@@ -73,3 +73,18 @@ Pré-requisito: build novo (entra `expo-linear-gradient`, código nativo).
 11. Empresa nova (dono): aparece "Vamos configurar sua empresa" e "Primeiros passos" com itens que riscam ao concluir.
 12. Toque no cartão de avisos: abre Avisos. Bloqueio por digital continua na parte de baixo.
 13. Com fonte do sistema no máximo: nada cortado.
+
+## V4 Vendas
+
+Sem dependência nativa nova (o V3 já trouxe tudo). Os componentes novos (`Busca`, `Selo`, `Aviso`, `Linha`, `Deslizavel`, `Avatar`, `Interruptor`) e o `PageLista` (lista com título que encolhe) entram aqui e são usados nas próximas telas.
+
+1. Aba **Vendas**: topo escuro com total vendido, número de vendas e botão "Nova venda" (some no modo só leitura). Chips Hoje, 7 dias e 30 dias trocam o período e o total.
+2. Role a lista: o título grande encolhe e **a busca gruda** no alto da folha. Digite um nome ou número: a lista filtra. Nada encontrado mostra mensagem útil.
+3. Puxe a lista para baixo: atualiza e reenvia vendas da fila.
+4. Cada venda é um cartão (número, cliente, data, forma de pagamento, total). Cancelada fica apagada com o selo vermelho.
+5. **Nova venda:** busque um produto, toque nele (+1) e use − e +. Escolha a forma de pagamento nos chips. Dinheiro mostra "Recebi" e o troco. O rodapé **sobe junto com o teclado** e não cobre o campo.
+6. "Cliente (opcional)" abre uma folha cheia com a lista; "Cadastrar cliente novo" volta com o cliente já escolhido.
+7. Confirmar volta para Vendas com o aviso verde "Venda #N registrada" (e troco).
+8. **Modo avião:** faça uma venda sem internet. Aparece "Venda guardada no aparelho" e, em Vendas, o aviso amarelo com "Enviar agora". Volte a internet: sobe sozinha, sem duplicar (confira no web).
+9. **Detalhe da venda:** itens, total, pagamento, fiado com "Receber". "Compartilhar comprovante" abre o compartilhamento. "Cancelar venda" (só dono ou quem pode) abre uma folha com o motivo; sem motivo mostra erro; confirmada, a venda fica cancelada e o estoque volta.
+10. Funcionário sem permissão não vê "Cancelar venda".
