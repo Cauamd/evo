@@ -55,3 +55,21 @@ Pré-requisito: build novo (entram `expo-haptics` e `react-native-keyboard-contr
 18. Com "remover animações" ligado no Android: as folhas abrem e fecham sem movimento.
 
 **Não está neste PR (de propósito):** o botão de busca no topo (entra no V9 com a tela de busca) e o conteúdo novo das telas.
+
+## V3 Início
+
+Pré-requisito: build novo (entra `expo-linear-gradient`, código nativo).
+
+1. Abra o app: saudação "Bom dia/Boa tarde/Boa noite, <nome>" no topo escuro, nome da empresa e botão do mês.
+2. O primeiro indicador (degradê escuro) mostra o arrecadado do mês e a variação sobre o mês anterior (↑ verde ou ↓ vermelha). Arraste para o lado: os outros indicadores (ano, a receber, a pagar, clientes, estoque baixo) aparecem e o carrossel encaixa.
+3. Funcionário **não** vê lucro, "A pagar" nem custo. Dono vê.
+4. "Ver quem deve", "Ver contas" e "Ver estoque" abrem as telas certas.
+5. Toque no botão do mês: abre a folha com duas rodas (mês e ano). Role e toque em Pronto: os números e o gráfico mudam.
+6. Gráfico "Vendas por mês": toque numa barra e o valor dela aparece em cima. Empresa sem vendas no ano mostra a mensagem em vez do gráfico.
+7. "Mais vendidos no mês": barras horizontais com valor.
+8. Faixa de teste grátis/vencimento aparece só quando faz sentido. Aviso de vendas esperando internet continua aparecendo (desligue a internet e faça uma venda para ver).
+9. Módulo Painel desligado: mensagem explicando, com botão "Ver módulos" só para o dono.
+10. Sem internet/erro do servidor: cartão com "Tentar de novo".
+11. Empresa nova (dono): aparece "Vamos configurar sua empresa" e "Primeiros passos" com itens que riscam ao concluir.
+12. Toque no cartão de avisos: abre Avisos. Bloqueio por digital continua na parte de baixo.
+13. Com fonte do sistema no máximo: nada cortado.

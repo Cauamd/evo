@@ -15,3 +15,6 @@ export { Texto, type TextoProps } from './Texto';
 export { ErroTela, Vazio } from './Vazio';
 export { Portal, PortalProvider } from './Portal';
 export { Sheet, type SheetProps } from './Sheet';
+export { BarrasH, BarrasMensais } from './Graficos';
+export { Indicador } from './Indicador';
+export { Roda } from './Roda';
