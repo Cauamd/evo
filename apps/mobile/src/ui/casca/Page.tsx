@@ -1,6 +1,6 @@
 import { useAuth, useNotifications } from '@evo/data';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, Bell } from 'lucide-react-native';
+import { ArrowLeft, Bell, Search } from 'lucide-react-native';
 import { Children, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -143,7 +143,7 @@ export function Topo({ titulo, voltar, acoes, semIcones, estiloPequeno }: { titu
   );
 }
 
-/** Sino com contador de avisos novos e avatar que abre a folha da conta. (A busca entra no V9, com a tela de busca.) */
+/** Sino com contador de avisos novos e avatar que abre a folha da conta.  */
 function IconesDoTopo() {
   const router = useRouter();
   const { abrir } = useCasca();
@@ -152,6 +152,9 @@ function IconesDoTopo() {
   const novos = (avisos.data ?? []).filter((n) => !n.read).length;
   return (
     <View className="flex-row items-center">
+      <Pressable accessibilityRole="button" accessibilityLabel="Buscar" onPress={() => router.push(rota('/busca'))} className="h-12 w-12 items-center justify-center rounded-full active:bg-surface-1">
+        <Icone icone={Search} tamanho={22} cor="lavClara" />
+      </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={novos ? `Avisos: ${novos} ${novos === 1 ? 'novo' : 'novos'}` : 'Avisos'}

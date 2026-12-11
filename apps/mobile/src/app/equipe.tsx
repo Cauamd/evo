@@ -2,13 +2,20 @@ import { inviteStaffSchema, ROLE_LABEL, type InviteStaffValues } from '@evo/core
 import { AuthError, useCancelInvite, useCompany, useInviteStaff, useRemoveMember, useTeam } from '@evo/data';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as Linking from 'expo-linking';
-import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 
-import { Aviso, Botao, Campo, LinkTexto, Secao } from '@/ui/primitives';
+import { Page } from '@/ui/casca/Page';
+import { Aviso, Avatar, Botao, Campo, Card, Confirmar, Texto } from '@/ui/evo';
+
+function Titulo({ children }: { children: string }) {
+  return (
+    <Texto v="tag" cor="inkSoft" accessibilityRole="header" style={{ textTransform: 'uppercase' }}>
+      {children}
+    </Texto>
+  );
+}
 
 /** Só o dono: convida funcionário por e-mail e remove quem saiu. */
 export default function Equipe() {
@@ -21,6 +28,7 @@ export default function Equipe() {
   const remover = useRemoveMember(companyId);
   const [erroGeral, setErroGeral] = useState('');
   const [aviso, setAviso] = useState('');
+  const [saindo, setSaindo] = useState<{ userId: string; rotulo: string } | null>(null);
   const {
     control,
     handleSubmit,
@@ -46,73 +54,78 @@ export default function Equipe() {
     }
   });
 
-  const confirmarRemocao = (userId: string, rotulo: string) =>
-    Alert.alert(`Remover ${rotulo}?`, 'Ela deixa de acessar os dados da empresa. A pessoa precisa ser convidada de novo para voltar.', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Remover', style: 'destructive', onPress: () => remover.mutate(userId) },
-    ]);
-
   return (
-    <SafeAreaView className="flex-1 bg-base">
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-6 px-6 py-8">
-        <View className="gap-1">
-          <Text accessibilityRole="header" className="text-[28px] font-bold text-lav-clara">
-            Equipe
-          </Text>
-          <Text className="text-[16px] text-lav-suave">{active?.name}. Funcionários vendem e cadastram; só você vê custos e cancela vendas.</Text>
-        </View>
-
+    <Page titulo="Equipe" voltar>
+      <View className="gap-6">
+        <Texto v="corpo" cor="inkSoft">
+          {active?.name}. Funcionários vendem e cadastram; só você vê custos e cancela vendas.
+        </Texto>
         {!dono ? <Aviso tom="erro" texto="Só o dono da empresa vê a equipe." /> : null}
-
         {dono ? (
           <>
-            <Secao titulo="Convidar funcionário">
+            <View className="gap-3">
+              <Titulo>Convidar funcionário</Titulo>
               <Controller
                 control={control}
                 name="email"
-                render={({ field }) => (
-                  <Campo rotulo="E-mail da pessoa" value={field.value} onChangeText={field.onChange} keyboardType="email-address" autoCapitalize="none" placeholder="pessoa@email.com" erro={errors.email?.message} />
-                )}
+                render={({ field }) => <Campo rotulo="E-mail da pessoa" value={field.value} onChangeText={field.onChange} keyboardType="email-address" autoCapitalize="none" placeholder="pessoa@email.com" erro={errors.email?.message} />}
               />
               {aviso ? <Aviso tom="sucesso" texto={aviso} /> : null}
               {erroGeral ? <Aviso tom="erro" texto={erroGeral} /> : null}
-              <Botao titulo="Enviar convite" onPress={enviar} carregando={convidar.isPending} />
-            </Secao>
+              <Botao titulo="Enviar convite" cheio onPress={enviar} carregando={convidar.isPending} />
+            </View>
 
-            <Secao titulo="Quem acessa">
+            <View className="gap-3">
+              <Titulo>Quem acessa</Titulo>
               {equipe.isError ? <Aviso tom="erro" texto="Não deu para carregar a equipe agora. Tente de novo em instantes." /> : null}
               {equipe.data?.members.map((m) => (
-                <View key={m.userId} className="min-h-touch flex-row items-center gap-3 border-b border-border-strong/50 py-2">
-                  <View className="flex-1">
-                    <Text className="text-[16px] text-lav-clara">{m.name || m.email}</Text>
-                    <Text className="text-[13px] text-lav-suave">
+                <Card key={m.userId} className="flex-row items-center gap-3">
+                  <Avatar nome={m.name || m.email} />
+                  <View className="min-w-0 flex-1">
+                    <Texto v="corpo" peso={500} numberOfLines={1}>
+                      {m.name || m.email}
+                    </Texto>
+                    <Texto v="legenda" cor="inkSoft" numberOfLines={1}>
                       {m.email} · {ROLE_LABEL[m.role]}
-                    </Text>
+                    </Texto>
                   </View>
-                  {m.role !== 'owner' ? <LinkTexto texto="Remover" onPress={() => confirmarRemocao(m.userId, m.name || m.email)} /> : null}
-                </View>
+                  {m.role !== 'owner' ? <Botao titulo="Remover" variante="fantasma" onPress={() => setSaindo({ userId: m.userId, rotulo: m.name || m.email })} /> : null}
+                </Card>
               ))}
-            </Secao>
+            </View>
 
-            <Secao titulo="Convites esperando resposta">
+            <View className="gap-3">
+              <Titulo>Convites esperando resposta</Titulo>
               {equipe.data?.invites.length ? (
                 equipe.data.invites.map((i) => (
-                  <View key={i.id} className="min-h-touch flex-row items-center gap-3 border-b border-border-strong/50 py-2">
-                    <Text className="flex-1 text-[15px] text-lav-clara">{i.email}</Text>
-                    <LinkTexto texto="Cancelar" onPress={() => cancelar.mutate(i.id)} />
-                  </View>
+                  <Card key={i.id} className="flex-row items-center gap-3">
+                    <Texto v="corpo" style={{ flex: 1, fontSize: 15 }} numberOfLines={1}>
+                      {i.email}
+                    </Texto>
+                    <Botao titulo="Cancelar" variante="fantasma" onPress={() => cancelar.mutate(i.id)} />
+                  </Card>
                 ))
               ) : (
-                <Text className="text-[15px] text-lav-suave">Nenhum convite pendente.</Text>
+                <Texto v="legenda" cor="inkSoft">
+                  Nenhum convite pendente.
+                </Texto>
               )}
-            </Secao>
+            </View>
           </>
         ) : null}
-
-        <Link href="/" asChild>
-          <LinkTexto texto="Voltar ao início" onPress={() => {}} />
-        </Link>
-      </ScrollView>
-    </SafeAreaView>
+      </View>
+      <Confirmar
+        aberta={!!saindo}
+        aoFechar={() => setSaindo(null)}
+        titulo={`Remover ${saindo?.rotulo ?? ''}?`}
+        texto="A pessoa deixa de acessar os dados da empresa e precisa ser convidada de novo para voltar."
+        rotuloConfirmar="Remover da equipe"
+        carregando={remover.isPending}
+        onConfirmar={() => {
+          if (saindo) remover.mutate(saindo.userId);
+          setSaindo(null);
+        }}
+      />
+    </Page>
   );
 }

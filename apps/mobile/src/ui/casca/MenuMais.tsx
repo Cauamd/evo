@@ -1,5 +1,5 @@
-import { activeModules } from '@evo/core';
-import { useAuth, useModules, useCompany, usePermissions } from '@evo/data';
+import { FEATURES, PLAN_LABEL, activeModules } from '@evo/core';
+import { useAuth, useModules, useCompany, usePermissions, useFeature } from '@evo/data';
 import { useRouter } from 'expo-router';
 import {
   Bell,
@@ -26,7 +26,7 @@ import { Botao, Sheet } from '@/ui/evo';
 
 import { Atalho } from './Atalho';
 
-type Item = { chave: string; rotulo: string; icone: LucideIcon; rota: string };
+type Item = { chave: string; rotulo: string; icone: LucideIcon; rota: string; /** Plano mínimo, quando o plano atual não cobre. */ plano?: string };
 
 /** Módulos que têm tela própria no app e a rota deles. Os que ficaram de fora abrem "em breve". */
 const TELAS: Record<string, Item> = {
@@ -49,6 +49,8 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
   const { modules } = useModules();
   const dono = active?.role === 'owner';
   const { can } = usePermissions();
+  const temPagar = useFeature('contas-pagar');
+  const planoPagar = PLAN_LABEL[FEATURES.find((f) => f.id === 'contas-pagar')?.minPlan ?? 'completo'];
 
   const doModulo: Item[] = activeModules(modules)
     .filter((m) => !FORA_DO_MAIS.has(m.key))
@@ -61,7 +63,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
     { chave: 'avisos', rotulo: 'Avisos', icone: Bell, rota: '/avisos' },
     ...(dono
       ? [
-          { chave: 'pagar', rotulo: 'Contas a pagar', icone: CalendarClock, rota: '/pagar' },
+          { chave: 'pagar', rotulo: 'Contas a pagar', icone: CalendarClock, rota: temPagar ? '/pagar' : '/planos', plano: temPagar ? undefined : planoPagar },
           { chave: 'equipe', rotulo: 'Equipe e convites', icone: UsersRound, rota: '/equipe' },
           { chave: 'modulos', rotulo: 'Módulos', icone: LayoutGrid, rota: '/modulos' },
           { chave: 'planos', rotulo: 'Planos', icone: Gem, rota: '/planos' },
@@ -78,6 +80,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
               compacto
               icone={i.icone}
               rotulo={i.rotulo}
+              texto={i.plano ? `Plano ${i.plano}` : undefined}
               onPress={() => {
                 aoFechar();
                 router.push(rota(i.rota));

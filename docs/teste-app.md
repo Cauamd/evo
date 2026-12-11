@@ -132,3 +132,13 @@ Pré-requisito: build novo (entram `expo-sharing` e `expo-file-system`, código 
 5. **Exportar planilha:** abre o Compartilhar do Android com um `.csv`. Abra no e-mail ou no Drive e depois no Excel/Sheets: acentos corretos, colunas separadas por ponto e vírgula, valores como `12,50`. Confira que os totais batem com a tela e com a planilha da web.
 6. **Relatório de compras** (Mais, só quem vê custo): comprado, número de compras (e canceladas), já pago, em aberto, barras por fornecedor e a mesma exportação.
 7. Funcionário sem permissão de ver custos não vê esse item no Mais e, se abrir o endereço, vê a mensagem de acesso.
+
+## V9 Mais, busca, avisos, planos e gestão
+
+1. **Busca:** a lupa no topo de qualquer tela abre "Buscar". Digite parte do nome, telefone (só números) ou código/categoria do produto: aparecem Clientes e Produtos (só dos módulos ligados). Tocar abre a ficha do cliente ou o produto. Sem resultado mostra a mensagem vazia.
+2. **Mais:** os módulos ligados aparecem como atalhos; "Contas a pagar" em plano abaixo do Completo mostra "Plano Completo" e leva à tela de planos.
+3. **Avisos:** deslize um aviso para a esquerda para remover; "Limpar tudo" remove todos; aparece a faixa "N avisos removidos" com **Desfazer** (traz de volta). "Marcar como lidos" zera o contador do sino. Tocar num aviso abre a tela relacionada.
+4. **Planos:** carrossel dos quatro planos (arraste de lado; os pontos mostram onde está), chips Mensal/Anual mudam o preço, o plano atual vem marcado "Seu plano". "Quero o…" envia o pedido. Funcionário vê, mas só o dono consegue pedir.
+5. **Módulos:** lista com chaves de liga/desliga; módulo com dependência fica travado e explica o porquê. Funcionário vê tudo travado.
+6. **Equipe (dono):** convidar por e-mail, lista de quem acessa com avatar, "Remover" pede confirmação em folha, cancelar convite.
+7. **Caixa:** valor esperado em destaque; abrir com troco, sangria, suprimento, fechar (confirma e mostra a diferença). **Orçamentos:** deslizar (ou tocar) abre o WhatsApp com o link.

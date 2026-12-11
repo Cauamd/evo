@@ -115,6 +115,7 @@ function Navegacao() {
         <Stack.Screen name="relatorio-compras" />
         <Stack.Screen name="funil" />
         <Stack.Screen name="avisos" />
+        <Stack.Screen name="busca" />
         <Stack.Screen name="receber/index" />
         <Stack.Screen name="receber/[id]" />
         <Stack.Screen name="fornecedores" />

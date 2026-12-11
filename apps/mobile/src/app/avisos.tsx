@@ -1,41 +1,69 @@
-import { notificationHref } from '@evo/core';
-import { useMarkNotificationsRead, useNotifications } from '@evo/data';
+import { notificationHref, type AppNotification } from '@evo/core';
+import { useDismissNotifications, useMarkNotificationsRead, useNotifications, useRestoreNotifications } from '@evo/data';
 import { useRouter } from 'expo-router';
-import { FlatList, RefreshControl, Text } from 'react-native';
+import { Bell, CheckCheck, Trash2 } from 'lucide-react-native';
+import { useState } from 'react';
+import { View } from 'react-native';
 
-import { ErroCarregar, Item, Selo, Tela, Vazio } from '@/ui/kit';
-import { Botao } from '@/ui/primitives';
+import { PageLista } from '@/ui/casca/PageLista';
+import { Aviso, Botao, Deslizavel, ErroTela, Linha, ListaSkeleton, Selo, Vazio } from '@/ui/evo';
 
 export default function Avisos() {
   const router = useRouter();
   const { data = [], isLoading, isError, refetch, isRefetching } = useNotifications();
   const marcar = useMarkNotificationsRead();
+  const apagar = useDismissNotifications();
+  const voltar = useRestoreNotifications();
+  const [apagados, setApagados] = useState<string[]>([]);
   const novos = data.filter((n) => !n.read);
 
+  const excluir = (ids?: string[]) => {
+    const alvo = ids ?? data.map((n) => n.id);
+    if (!alvo.length) return;
+    apagar.mutate(ids, { onSuccess: () => setApagados(alvo) });
+  };
+  const desfazer = () => {
+    const ids = apagados;
+    setApagados([]);
+    voltar.mutate(ids);
+  };
+
   return (
-    <Tela titulo="Avisos">
-      {novos.length ? (
-        <Text className="px-4 pb-2">
-          <Text className="text-[14px] text-lav-suave" onPress={() => marcar.mutate(undefined)} accessibilityRole="button">
-            Marcar {novos.length === 1 ? 'o aviso' : `os ${novos.length} avisos`} como {novos.length === 1 ? 'lido' : 'lidos'}
-          </Text>
-        </Text>
-      ) : null}
-      <FlatList
-        data={data}
-        keyExtractor={(n) => n.id}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor="#a8a3e3" />}
-        ListEmptyComponent={
-          isLoading ? (
-            <Text className="py-10 text-center text-lav-suave">Carregando…</Text>
-          ) : isError ? (
-            <ErroCarregar texto="Não deu para carregar os avisos." onTentar={() => void refetch()} />
-          ) : (
-            <Vazio titulo="Tudo em dia" texto="Estoque baixo e fiado vencendo aparecem aqui." acao={<Botao titulo="Voltar" onPress={() => router.back()} />} />
-          )
-        }
-        renderItem={({ item: n }) => (
-          <Item
+    <PageLista
+      titulo="Avisos"
+      voltar
+      semIcones
+      hero={
+        data.length ? (
+          <View className="flex-row flex-wrap gap-3">
+            {novos.length ? <Botao titulo={`Marcar como ${novos.length === 1 ? 'lido' : 'lidos'}`} icone={CheckCheck} variante="escuro" onPress={() => marcar.mutate(undefined)} /> : null}
+            <Botao titulo="Limpar tudo" icone={Trash2} variante="escuro" onPress={() => excluir()} />
+          </View>
+        ) : undefined
+      }
+      cabecalho={
+        apagados.length ? (
+          <Aviso tom="info" texto={`${apagados.length} ${apagados.length === 1 ? 'aviso removido' : 'avisos removidos'}.`}>
+            <Botao titulo="Desfazer" variante="secundario" carregando={voltar.isPending} onPress={desfazer} />
+          </Aviso>
+        ) : undefined
+      }
+      data={data}
+      keyExtractor={(n) => n.id}
+      onRefresh={() => void refetch()}
+      refreshing={isRefetching}
+      vazio={
+        isLoading ? (
+          <ListaSkeleton />
+        ) : isError ? (
+          <ErroTela texto="Não deu para carregar os avisos." onTentar={() => void refetch()} />
+        ) : (
+          <Vazio icone={Bell} titulo="Tudo em dia" texto="Estoque baixo, fiado vencendo, aniversários e clientes parados aparecem aqui." />
+        )
+      }
+      renderItem={({ item: n }: { item: AppNotification }) => (
+        <Deslizavel aDireita={{ rotulo: 'Remover', icone: Trash2, tom: 'erro', onAcao: () => excluir([n.id]) }}>
+          <Linha
             titulo={n.title}
             apagado={n.read}
             direita={n.read ? null : <Selo texto="Novo" tom="aviso" />}
@@ -44,8 +72,8 @@ export default function Avisos() {
               router.push(notificationHref(n));
             }}
           />
-        )}
-      />
-    </Tela>
+        </Deslizavel>
+      )}
+    />
   );
 }

@@ -1,18 +1,27 @@
 import { QUOTE_STATUS_LABEL, formatBRL, formatDate, isoDay, quoteEffectiveStatus, quotePublicUrl, quoteWhatsAppMessage, whatsappShareLink } from '@evo/core';
 import { useCompany, useModules, useQuotes } from '@evo/data';
 import * as Linking from 'expo-linking';
-import { Alert, FlatList, Text } from 'react-native';
+import { FileText, MessageCircle } from 'lucide-react-native';
+import { Alert } from 'react-native';
 
 import { webBase } from '@/lib/web-url';
-import { ErroCarregar, Item, Selo, Tela, Vazio } from '@/ui/kit';
+import { Page } from '@/ui/casca/Page';
+import { PageLista } from '@/ui/casca/PageLista';
+import { Deslizavel, ErroTela, Linha, ListaSkeleton, Selo, Vazio, type TomSelo } from '@/ui/evo';
 
-/** Orçamentos: lista e envio do link pelo WhatsApp. A criação fica no navegador por enquanto. */
+/** Orçamentos: lista e envio do link pelo WhatsApp (deslizar ou tocar). A criação fica no navegador por enquanto. */
 export default function Orcamentos() {
   const { modules } = useModules();
   const { active } = useCompany();
-  const { data = [], isLoading, isError, refetch } = useQuotes();
+  const { data = [], isLoading, isError, refetch, isRefetching } = useQuotes();
   const hoje = isoDay();
-  if (!modules.includes('quotes')) return <Tela titulo="Orçamentos"><Vazio titulo="Orçamentos desligados" texto="O dono liga o módulo Orçamentos em Módulos." /></Tela>;
+
+  if (!modules.includes('quotes'))
+    return (
+      <Page titulo="Orçamentos" voltar>
+        <Vazio icone={FileText} titulo="Orçamentos desligados" texto="O dono liga o módulo Orçamentos em Mais, Módulos." />
+      </Page>
+    );
 
   const enviar = (q: (typeof data)[number]) => {
     const base = webBase();
@@ -22,23 +31,23 @@ export default function Orcamentos() {
   };
 
   return (
-    <Tela titulo="Orçamentos">
-      <FlatList
-        data={data}
-        keyExtractor={(q) => q.id}
-        ListEmptyComponent={isLoading ? <Text className="py-10 text-center text-lav-suave">Carregando…</Text> : isError ? <ErroCarregar texto="Não deu para carregar os orçamentos." onTentar={() => void refetch()} /> : <Vazio titulo="Nenhum orçamento" texto="Crie orçamentos pelo navegador e acompanhe aqui." />}
-        renderItem={({ item: q }) => {
-          const s = quoteEffectiveStatus(q.status, q.validUntil, hoje);
-          return (
-            <Item
-              titulo={`#${q.number} · ${q.customerName ?? 'Sem cliente'}`}
-              detalhe={`${formatBRL(q.totalCents)} · válido até ${formatDate(q.validUntil)}`}
-              direita={<Selo texto={QUOTE_STATUS_LABEL[s]} tom={s === 'approved' || s === 'paid' ? 'sucesso' : s === 'declined' || s === 'expired' ? 'erro' : 'neutro'} />}
-              onPress={() => enviar(q)}
-            />
-          );
-        }}
-      />
-    </Tela>
+    <PageLista
+      titulo="Orçamentos"
+      voltar
+      data={data}
+      keyExtractor={(q) => q.id}
+      onRefresh={() => void refetch()}
+      refreshing={isRefetching}
+      vazio={isLoading ? <ListaSkeleton /> : isError ? <ErroTela texto="Não deu para carregar os orçamentos." onTentar={() => void refetch()} /> : <Vazio icone={FileText} titulo="Nenhum orçamento" texto="Crie orçamentos pelo navegador e acompanhe e envie por aqui." />}
+      renderItem={({ item: q }) => {
+        const s = quoteEffectiveStatus(q.status, q.validUntil, hoje);
+        const tom: TomSelo = s === 'approved' || s === 'paid' ? 'sucesso' : s === 'declined' || s === 'expired' ? 'erro' : 'neutro';
+        return (
+          <Deslizavel aEsquerda={{ rotulo: 'WhatsApp', icone: MessageCircle, tom: 'sucesso', onAcao: () => enviar(q) }}>
+            <Linha titulo={`#${q.number} · ${q.customerName ?? 'Sem cliente'}`} detalhe={`${formatBRL(q.totalCents)} · válido até ${formatDate(q.validUntil)}`} direita={<Selo texto={QUOTE_STATUS_LABEL[s]} tom={tom} />} onPress={() => enviar(q)} />
+          </Deslizavel>
+        );
+      }}
+    />
   );
 }

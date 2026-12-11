@@ -31,6 +31,11 @@ export function Atalho({
       <Texto v="corpo" cor="lavClara" peso={compacto ? 400 : 500} className={compacto ? 'text-center' : ''} style={{ fontSize: compacto ? 13 : 16, lineHeight: compacto ? 17 : 22 }}>
         {rotulo}
       </Texto>
+      {texto && compacto ? (
+        <Texto v="legenda" cor="coral" className="text-center" style={{ fontSize: 11, lineHeight: 14 }}>
+          {texto}
+        </Texto>
+      ) : null}
       {texto && !compacto ? (
         <Texto v="legenda" cor="lavSuave">
           {texto}
