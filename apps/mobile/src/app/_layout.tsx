@@ -10,6 +10,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { activeCompanyStorage } from '@/lib/active-company-storage';
 import { BiometriaProvider } from '@/lib/biometria';
@@ -17,6 +18,8 @@ import { FilaVendasProvider } from '@/lib/fila-vendas';
 import { rota } from '@/lib/ir';
 import { supabase } from '@/lib/supabase';
 import { fontesEvo } from '@/ui/evo/fontes';
+import { CascaProvider } from '@/ui/casca/CascaContext';
+import { PortalProvider } from '@/ui/evo';
 import { Carregando } from '@/ui/primitives';
 
 // A splash fica na tela até as fontes carregarem, para o texto não trocar de fonte na cara do usuário.
@@ -54,9 +57,15 @@ export default function RootLayout() {
         <CompanyProvider client={supabase} storage={activeCompanyStorage}>
           <FilaVendasProvider>
             <StatusBar style="light" />
-            <BiometriaProvider>
-              <Navegacao />
-            </BiometriaProvider>
+            <KeyboardProvider>
+              <PortalProvider>
+                <CascaProvider>
+                  <BiometriaProvider>
+                    <Navegacao />
+                  </BiometriaProvider>
+                </CascaProvider>
+              </PortalProvider>
+            </KeyboardProvider>
           </FilaVendasProvider>
         </CompanyProvider>
       </AuthProvider>
@@ -89,7 +98,7 @@ function Navegacao() {
       </Stack.Protected>
 
       <Stack.Protected guard={temEmpresa}>
-        <Stack.Screen name="index" />
+        <Stack.Screen name="(tabs)" />
         <Stack.Screen name="equipe" />
         <Stack.Screen name="modulos" />
         <Stack.Screen name="comecar" />
@@ -98,10 +107,8 @@ function Navegacao() {
         <Stack.Screen name="produtos/form" />
         <Stack.Screen name="estoque/index" />
         <Stack.Screen name="estoque/[id]" />
-        <Stack.Screen name="clientes/index" />
         <Stack.Screen name="clientes/form" />
         <Stack.Screen name="clientes/[id]" />
-        <Stack.Screen name="vendas/index" />
         <Stack.Screen name="vendas/nova" />
         <Stack.Screen name="vendas/[id]" />
         <Stack.Screen name="resumo" />

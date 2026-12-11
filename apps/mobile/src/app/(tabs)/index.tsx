@@ -45,7 +45,7 @@ export default function Inicio() {
   const nome = typeof user?.user_metadata?.name === 'string' ? user.user_metadata.name : (user?.email ?? '');
 
   return (
-    <SafeAreaView className="flex-1 bg-base">
+    <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-base">
       <ScrollView contentContainerClassName="gap-6 px-6 py-8">
         <View className="gap-1">
           <Text accessibilityRole="header" className="text-[28px] font-bold text-lav-clara">

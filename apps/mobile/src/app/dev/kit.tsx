@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { rota } from '@/lib/ir';
+
 import {
   Botao,
   Campo,
@@ -59,8 +61,9 @@ function Galeria() {
       <ScrollView className="flex-1" contentContainerClassName="pb-24" keyboardShouldPersistTaps="handled">
         <View className="mb-6 gap-3 px-4">
           <Texto v="legenda" cor="lavSuave">
-            Casca escura com a folha lavanda. Tudo abaixo é do novo visual (plano-app-visual.md, V1).
+            Casca escura com a folha lavanda. Tudo abaixo é do novo visual (plano-app-visual.md, V1 e V2).
           </Texto>
+          <Botao titulo="Testar a casca (Page)" variante="escuro" onPress={() => router.push(rota('/dev/pagina'))} />
           <View className="flex-row flex-wrap gap-2">
             {PALETA.map((c) => (
               <View key={c} className="items-center gap-1">

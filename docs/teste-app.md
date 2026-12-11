@@ -21,3 +21,37 @@ Pré-requisito: build novo, porque `react-native-svg` tem código nativo.
 11. **Vazio e erro.** Mensagens em português; o botão "Tentar de novo" está visível.
 12. **Texto grande.** Em Configurações do Android, aumente o tamanho da fonte para o máximo e volte à galeria: nenhum texto fica cortado nem sobrepõe outro.
 13. **App inteiro continua igual.** Entrar, abrir Vendas, Produtos e Clientes: as telas atuais aparecem como antes (ainda são as antigas, escuras).
+
+## V2 Casca (abas, (+), folhas, Page)
+
+Pré-requisito: build novo (entram `expo-haptics` e `react-native-keyboard-controller`, ambos com código nativo). **Este é o teste que libera o V3.**
+
+**Abas e navegação**
+1. Depois do login, aparece a barra inferior: Início, Vendas, (+) coral elevado, Clientes, Mais. O (+) fica acima da barra, centralizado, e o **toque na parte que sobe acima da barra funciona**.
+2. Toque em Vendas e Clientes: troca de aba sem recarregar. Cada toque dá uma vibração leve (some se o aparelho estiver no silencioso total).
+3. Em Vendas, abra uma venda e volte: volta para a aba, e a barra continua lá. Nas telas de detalhe e formulário (nova venda, produto, cliente) a barra **não** aparece.
+4. Com o módulo **Vendas** ou **Clientes** desligado (Mais, Módulos), a aba some e o (+) continua no centro.
+
+**Botão (+)**
+5. Abre a folha "Criar" subindo com mola. Mostra só o que dá para fazer: sem módulo, em modo só leitura (assinatura vencida) ou sem permissão (funcionário não cria produto nem compra), o atalho não aparece.
+6. Toque em "Nova venda": a folha fecha e abre a tela de venda.
+
+**Folhas (Criar, Mais, Conta)**
+7. Arraste a folha para baixo (por qualquer lugar da alça e do título): fecha. Arraste só um pouco e solte: volta para cima.
+8. Toque no fundo escuro: fecha. Toque no X: fecha.
+9. **Botão voltar do Android** com a folha aberta: fecha só a folha (não sai da tela). Com a folha fechada, volta normalmente.
+10. Abra "Mais": os módulos ligados aparecem em grade de 3 colunas. Dono vê também Contas a pagar, Equipe e convites, Módulos e Planos; funcionário não. "Sair da conta" sai.
+11. Em "Mais", toque em Produtos: abre a lista e o voltar leva à aba onde estava.
+
+**Page (tela de teste)**
+12. Na tela inicial, role até o fim, abra **Galeria do novo visual (dev)** e toque em **Testar a casca (Page)**.
+13. Ao rolar, o título grande diminui e some, e o título pequeno aparece no topo. A busca **gruda** no alto da folha lavanda. A barra "Total / Nova venda" fica fixa no pé.
+14. Toque na busca e digite: o teclado não cobre o campo nem a barra fixa.
+15. Sino mostra o número de avisos novos (até 9+). O círculo com iniciais abre a folha da conta: troca de empresa, "Nova empresa ou convites" e sair.
+
+**Não pode ter mudado**
+16. Início, Vendas e Clientes têm o mesmo conteúdo de antes (continuam no visual escuro antigo até o V3, V4 e V5). A fila de vendas sem internet e o bloqueio por digital continuam funcionando.
+17. Link de recuperação de senha (`evo://`) e login: abrem as mesmas telas de antes.
+18. Com "remover animações" ligado no Android: as folhas abrem e fecham sem movimento.
+
+**Não está neste PR (de propósito):** o botão de busca no topo (entra no V9 com a tela de busca) e o conteúdo novo das telas.

@@ -1,0 +1,98 @@
+import { activeModules } from '@evo/core';
+import { useAuth, useModules, useCompany } from '@evo/data';
+import { useRouter } from 'expo-router';
+import {
+  Bell,
+  Boxes,
+  CalendarClock,
+  ChartColumn,
+  FileText,
+  Gem,
+  Landmark,
+  LayoutGrid,
+  LogOut,
+  Package,
+  Receipt,
+  UsersRound,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react-native';
+import { View } from 'react-native';
+
+import { rota } from '@/lib/ir';
+import { Botao, Sheet } from '@/ui/evo';
+
+import { Atalho } from './Atalho';
+
+type Item = { chave: string; rotulo: string; icone: LucideIcon; rota: string };
+
+/** Módulos que têm tela própria no app e a rota deles. Os que ficaram de fora abrem "em breve". */
+const TELAS: Record<string, Item> = {
+  products: { chave: 'products', rotulo: 'Produtos', icone: Package, rota: '/produtos' },
+  stock: { chave: 'stock', rotulo: 'Estoque', icone: Boxes, rota: '/estoque' },
+  purchases: { chave: 'purchases', rotulo: 'Compras', icone: Receipt, rota: '/compras' },
+  reports: { chave: 'reports', rotulo: 'Resumo', icone: ChartColumn, rota: '/resumo' },
+  cash: { chave: 'cash', rotulo: 'Caixa', icone: Landmark, rota: '/caixa' },
+  quotes: { chave: 'quotes', rotulo: 'Orçamentos', icone: FileText, rota: '/orcamentos' },
+};
+/** Vivem na barra de abas ou dentro de outra tela. */
+const FORA_DO_MAIS = new Set(['sales', 'customers', 'customer_history', 'dashboard']);
+
+/** Folha "Mais": os módulos ligados que não estão na barra, mais avisos e, para o dono, gestão. */
+export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () => void }) {
+  const router = useRouter();
+  const { signOut } = useAuth();
+  const { active } = useCompany();
+  const { modules } = useModules();
+  const dono = active?.role === 'owner';
+
+  const doModulo: Item[] = activeModules(modules)
+    .filter((m) => !FORA_DO_MAIS.has(m.key))
+    .map((m) => TELAS[m.key] ?? { chave: m.key, rotulo: m.label, icone: LayoutGrid, rota: `/modulo/${m.key}` });
+  const itens: Item[] = [
+    ...doModulo,
+    ...(modules.includes('sales') ? [{ chave: 'receber', rotulo: 'A receber', icone: Wallet, rota: '/receber' }] : []),
+    { chave: 'avisos', rotulo: 'Avisos', icone: Bell, rota: '/avisos' },
+    ...(dono
+      ? [
+          { chave: 'pagar', rotulo: 'Contas a pagar', icone: CalendarClock, rota: '/pagar' },
+          { chave: 'equipe', rotulo: 'Equipe e convites', icone: UsersRound, rota: '/equipe' },
+          { chave: 'modulos', rotulo: 'Módulos', icone: LayoutGrid, rota: '/modulos' },
+          { chave: 'planos', rotulo: 'Planos', icone: Gem, rota: '/planos' },
+        ]
+      : []),
+  ];
+
+  return (
+    <Sheet aberta={aberta} aoFechar={aoFechar} escura titulo="Mais" descricao="Todos os módulos do Evo">
+      <View className="flex-row flex-wrap gap-2.5">
+        {itens.map((i) => (
+          <View key={i.chave} style={{ width: '31.5%' }}>
+            <Atalho
+              compacto
+              icone={i.icone}
+              rotulo={i.rotulo}
+              onPress={() => {
+                aoFechar();
+                router.push(rota(i.rota));
+              }}
+            />
+          </View>
+        ))}
+      </View>
+      <View className="mt-4">
+        <Botao
+          titulo="Sair da conta"
+          variante="escuro"
+          tamanho="lg"
+          cheio
+          icone={LogOut}
+          onPress={() => {
+            aoFechar();
+            void signOut();
+          }}
+        />
+      </View>
+    </Sheet>
+  );
+}

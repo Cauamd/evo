@@ -22,7 +22,7 @@ export default function Clientes() {
   }, [data, q]);
 
   return (
-    <Tela titulo="Clientes" acao={<BotaoIcone icone="add" rotulo="Novo cliente" onPress={() => router.push('/clientes/form')} />}>
+    <Tela titulo="Clientes" voltar={false} acao={<BotaoIcone icone="add" rotulo="Novo cliente" onPress={() => router.push('/clientes/form')} />}>
       <Busca valor={q} onChange={setQ} dica="Buscar por nome, telefone ou documento" />
       <FlatList
         data={lista}

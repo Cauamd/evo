@@ -23,7 +23,7 @@ export default function Vendas() {
   const avisos = params.avisos ? params.avisos.split('|').filter(Boolean) : [];
 
   return (
-    <Tela titulo="Vendas" acao={<BotaoIcone icone="add" rotulo="Nova venda" onPress={() => router.push('/vendas/nova')} />}>
+    <Tela titulo="Vendas" voltar={false} acao={<BotaoIcone icone="add" rotulo="Nova venda" onPress={() => router.push('/vendas/nova')} />}>
       <FlatList
         data={data}
         keyExtractor={(s) => s.id}
