@@ -7,14 +7,14 @@
     "icon": "./assets/images/icon.png",
     "scheme": "evo",
     "userInterfaceStyle": "dark",
-    "ios": { "icon": "./assets/images/icon.png", "supportsTablet": true, "bundleIdentifier": "com.evo.app" },
+    "ios": { "icon": "./assets/images/icon.png", "supportsTablet": true, "bundleIdentifier": "br.com.evo.app" },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#0a0b1e",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.evo.app"
+      "package": "br.com.evo.app"
     },
     "web": { "output": "single", "favicon": "./assets/images/favicon.png", "bundler": "metro" },
     "plugins": [
