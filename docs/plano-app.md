@@ -6,7 +6,7 @@ Escopo: `apps/mobile` (Expo/Expo Router/NativeWind). Não cria função nova de 
 
 ## Ponto de partida (verificado no código em 10/12/2026)
 - 34 telas em `apps/mobile/src/app`, Stack escuro, sem abas. Cobre produtos, estoque, clientes, vendas (com fila offline e id gerado no aparelho, ADR 0008), fiado, compras, resumo, avisos, módulos, equipe, caixa, orçamentos (lista e envio), contas a pagar, planos, contagem com câmera e bloqueio por digital ou rosto.
-- **Nunca rodou em aparelho.** Passou em typecheck, lint e Expo web. `"test"` do app é `echo sem testes` e o CI não toca em `apps/mobile`.
+- **Nunca rodou em aparelho.** Passou em typecheck, lint e Expo web. `"test"` do app é `echo sem testes`. O CI roda lint e typecheck do app (via turbo), mas não gera o bundle dele.
 - O redesenho (T2/T3 do `plano-fase-3.md`, ADR 0021) **não foi feito**.
 - `fix/app-rotas-protegidas` tem uma mudança sem commit em `_layout.tsx`: registra caixa, orçamentos, pagar, planos e contagem dentro de `Stack.Protected`.
 - A referência de design `referencia/evo-app` citada no `CLAUDE.md` não está no repositório. O protótipo é `github.com/Cauamd/evo-app` (Next.js + Capacitor, dados em localStorage, 7,5 MB). Foi lido, não copiado.
@@ -61,7 +61,7 @@ Hooks já prontos em `packages/data` para B1 a B5: `useSaveQuote`, `useDeclineQu
 - Validar o `reactCompiler` experimental e o Reanimated 4/worklets em aparelho; se algo quebrar, desligar o experimento e registrar em ADR.
 
 ### A3 Rede de proteção mínima
-- Hoje o CI não compila o app. Acrescentar ao `ci.yml` o `typecheck` e o `lint` de `@evo/mobile` (sem custo de serviço novo).
+- O CI já roda lint e typecheck do app, mas não gera o bundle. Acrescentar ao `ci.yml` um `expo export --platform android` (sem custo de serviço novo).
 - Teste automatizado de tela em aparelho (Maestro, Detox) **não entra** agora; ver "Decisões fechadas".
 
 ## Fase B: paridade de funções (depois de A2 sem falha grave)
@@ -76,7 +76,9 @@ Ordem pelo valor para quem vende. Cada item abre no menu só se o módulo e o pl
 - **B7 Perfil do negócio e configurações:** `/bem-vindo` depois do cadastro, vocabulário (`useVocab`), dados da empresa, permissões do funcionário (dono).
 - **B8 Auditoria e LGPD:** lista de auditoria (dono), exportar dados e excluir conta pelo app.
 
-## Fase C: redesenho visual (só depois de B fechar; bloqueada pela referência no repositório)
+## Fase C: redesenho visual
+**Substituída por [plano-app-visual.md](plano-app-visual.md)** (10/12/2026), que passa a ser a prioridade do app e faz B2 a B6 já no visual novo. O texto abaixo fica só como resumo da primeira versão.
+
 Segue T2 e T3 do `plano-fase-3.md` e a ADR 0021. Pontos que este plano acrescenta:
 - **C1 Casca:** abas Expo Router `(tabs)` Início | Vendas | (+) | Clientes | Mais, `QuickMenu`, `MoreMenu` e `Page` (título que encolhe, folha lavanda de 28 px). **Primeiro com as telas atuais dentro**, para mexer em rotas uma vez só, e conferir os atalhos tipados do Expo.
 - **C2 Componentes:** `Sheet` (bottom sheet), `SwipeRow`, `Picker`/`CreatableSelect`, háptica. Cada biblioteca nova (`@gorhom/bottom-sheet`, `lucide-react-native`, `react-native-gifted-charts`, `expo-haptics`, `react-native-keyboard-controller`) entra num PR próprio e **testa em aparelho antes da próxima**, por causa do Reanimated 4.
