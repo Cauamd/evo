@@ -1,11 +1,13 @@
 import { formatQuantity } from '@evo/core';
 import { useProducts, useStockCount } from '@evo/data';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { ScanBarcode } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Alert, FlatList, Text, View } from 'react-native';
+import { Alert, TextInput, View } from 'react-native';
 
-import { Aviso, Botao } from '@/ui/primitives';
-import { Busca, Entrada, ErroCarregar, Item, Rodape, Tela, Vazio } from '@/ui/kit';
+import { PageLista } from '@/ui/casca/PageLista';
+import { Page } from '@/ui/casca/Page';
+import { Aviso, Botao, Busca, ErroTela, Linha, ListaSkeleton, Vazio, colors, familia } from '@/ui/evo';
 
 /** Contagem de inventário (nível Avançado): bipe o código de barras ou busque, digite o contado e aplique de uma vez. */
 export default function Contagem() {
@@ -50,31 +52,51 @@ export default function Contagem() {
 
   if (lendo)
     return (
-      <Tela titulo="Ler código" voltar={false} acao={<Botao titulo="Fechar" variante="secundario" onPress={() => setLendo(false)} />}>
-        <CameraView style={{ flex: 1 }} barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'code128'] }} onBarcodeScanned={({ data: d }) => aoLer(d)} />
-      </Tela>
+      <Page titulo="Ler código" voltar semIcones acoes={<Botao titulo="Fechar" variante="escuro" onPress={() => setLendo(false)} />}>
+        <View style={{ height: 420, overflow: 'hidden', borderRadius: 20 }}>
+          <CameraView style={{ flex: 1 }} barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'code128'] }} onBarcodeScanned={({ data: d }) => aoLer(d)} />
+        </View>
+      </Page>
     );
 
   return (
-    <Tela titulo="Contagem">
-      <View className="gap-3 px-4 pb-2">
-        <Busca valor={q} onChange={setQ} dica="Buscar produto ou código" />
-        <Botao titulo="Ler código de barras" variante="secundario" onPress={() => void abrirCamera()} />
-        {mensagem ? <Aviso tom={mensagem.includes('ajustad') || mensagem.includes('conferiu') ? 'sucesso' : 'erro'} texto={mensagem} /> : null}
-      </View>
-      <FlatList
-        data={lista}
-        keyExtractor={(p) => p.id}
-        keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={isLoading ? <Text className="py-10 text-center text-lav-suave">Carregando…</Text> : isError ? <ErroCarregar texto="Não deu para carregar os produtos." onTentar={() => void refetch()} /> : <Vazio titulo="Nada para contar" texto="Ative o controle de estoque nos produtos." />}
-        renderItem={({ item: p }) => (
-          <Item titulo={p.name} detalhe={`No sistema: ${formatQuantity(p.stock)}`}
-            direita={<View className="w-24"><Entrada accessibilityLabel={`Contado: ${p.name}`} keyboardType="decimal-pad" value={contado[p.id] ?? ''} onChangeText={(v) => setContado((c) => ({ ...c, [p.id]: v }))} /></View>} />
-        )}
-      />
-      <Rodape>
-        <Botao titulo={`Aplicar contagem (${preenchidos.length})`} onPress={() => void aplicar()} carregando={contar.isPending} />
-      </Rodape>
-    </Tela>
+    <PageLista
+      titulo="Contagem"
+      voltar
+      semIcones
+      sticky={<Busca valor={q} onChange={setQ} dica="Buscar produto ou código" />}
+      cabecalho={
+        <>
+          <Botao titulo="Ler código de barras" icone={ScanBarcode} variante="secundario" cheio onPress={() => void abrirCamera()} />
+          {mensagem ? <Aviso tom={mensagem.includes('ajustad') || mensagem.includes('conferiu') ? 'sucesso' : 'erro'} texto={mensagem} /> : null}
+        </>
+      }
+      data={lista}
+      keyExtractor={(p) => p.id}
+      espaco={8}
+      vazio={isLoading ? <ListaSkeleton /> : isError ? <ErroTela texto="Não deu para carregar os produtos." onTentar={() => void refetch()} /> : <Vazio icone={ScanBarcode} titulo="Nada para contar" texto="Ative o controle de estoque nos produtos." />}
+      renderItem={({ item: p }) => (
+        <Linha
+          titulo={p.name}
+          detalhe={`No sistema: ${formatQuantity(p.stock)}`}
+          direita={
+            <TextInput
+              accessibilityLabel={`Contado: ${p.name}`}
+              keyboardType="decimal-pad"
+              placeholder="Contado"
+              placeholderTextColor="rgba(74, 79, 125, 0.6)"
+              value={contado[p.id] ?? ''}
+              onChangeText={(v) => setContado((c) => ({ ...c, [p.id]: v }))}
+              style={{ width: 96, height: 44, borderRadius: 16, borderWidth: 1, borderColor: colors.lineLightHover, paddingHorizontal: 12, fontSize: 16, fontFamily: familia(400, true), color: colors.ink, backgroundColor: '#fff' }}
+            />
+          }
+        />
+      )}
+      rodape={
+        <View className="pb-3">
+          <Botao titulo={`Aplicar contagem (${preenchidos.length})`} cheio tamanho="lg" desabilitado={!preenchidos.length} onPress={() => void aplicar()} carregando={contar.isPending} />
+        </View>
+      }
+    />
   );
 }

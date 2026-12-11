@@ -26,3 +26,4 @@ export { Interruptor } from './Interruptor';
 export { Linha } from './Linha';
 export { Selo, type TomSelo } from './Selo';
 export { Confirmar } from './Confirmar';
+export { BarraEstoque, SeloEstoque } from './SeloEstoque';

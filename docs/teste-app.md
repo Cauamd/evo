@@ -99,3 +99,14 @@ Sem dependência nativa nova (o V3 já trouxe tudo). Os componentes novos (`Busc
 6. "Cadastrar cliente novo" dentro da venda abre o formulário curto (nome e telefone) e volta para a venda com o cliente escolhido.
 7. **Ficha do cliente:** avatar, WhatsApp, Editar, Registrar venda, indicadores (compras, total, ticket médio, última compra), dados, tags, mais comprados, anotações (salvar e apagar) e histórico de compras que abre a venda.
 8. Funcionário vê tudo, cadastra e edita, mas não tem a ação de excluir.
+
+## V6 Produtos e estoque
+
+1. **Mais, Produtos:** chips Produtos, Insumos e Serviços trocam o tipo; busca fixa filtra por nome, código ou categoria. Cada cartão mostra preço, categoria, **barra do estoque** (verde, amarela ou vermelha conforme o mínimo), selo "Está acabando" ou "Sem estoque" e, **só para quem vê custo**, o lucro em R$ e %.
+2. Funcionário sem permissão de editar: cartões não abrem o formulário e não aparece "Novo cadastro".
+3. **Formulário:** unidade em chips; custo e preço em reais digitados como na maquininha; com custo e preço o aviso verde (ou vermelho se negativo) mostra **o lucro ao vivo**. Categoria nova é criada ao salvar. "Controlar estoque" liga/desliga os campos de quantidade e mínimo. Salvar fica fixo no pé e sobe com o teclado. Produto com ficha técnica mostra o custo calculado, só leitura.
+4. "Inativar" tira o produto das vendas e mantém o histórico; "Reativar" volta.
+5. **Mais, Estoque:** chips Todos, Acabando (n), Sem estoque (n); botões "O que repor" (com compras e custo) e "Contagem" (estoque avançado).
+6. **Item do estoque:** saldo grande, histórico de movimentos com + verde e − vermelho. "Entrada" abre folha com quantidade e observação. "Ajustar" pede Tirar/Somar, quantidade, motivo e passa por uma **tela de confirmação** que mostra o saldo antes e depois.
+7. Funcionário sem permissão de ajustar estoque não vê Entrada nem Ajustar.
+8. **Contagem:** "Ler código de barras" pede permissão da câmera; lê um código e filtra o produto; sem câmera, busque pelo nome. Digite o contado nos itens e "Aplicar contagem" ajusta de uma vez e mostra quantos itens mudaram. (A leitura de código só vale testar no aparelho.)

@@ -1,17 +1,19 @@
 import { PRODUCT_KINDS, formatBRL, profitOf, variantLabel, type ProductKind } from '@evo/core';
-import { usePermissions, useProducts } from '@evo/data';
+import { usePermissions, useProducts, useWritable } from '@evo/data';
 import { useRouter } from 'expo-router';
+import { Package, Plus } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { FlatList, RefreshControl, ScrollView, Text } from 'react-native';
+import { View } from 'react-native';
 
-import { BotaoIcone, Busca, Chip, ErroCarregar, Item, Tela, Vazio } from '@/ui/kit';
-import { SeloEstoque } from '@/ui/estoque';
-import { Botao } from '@/ui/primitives';
+import { rota } from '@/lib/ir';
+import { PageLista } from '@/ui/casca/PageLista';
+import { BarraEstoque, Botao, Busca, Chips, ErroTela, Linha, ListaSkeleton, SeloEstoque, Texto, Vazio } from '@/ui/evo';
 
 export default function Produtos() {
   const router = useRouter();
   const { data = [], isLoading, isError, refetch, isRefetching } = useProducts();
   const { can } = usePermissions();
+  const escreve = useWritable();
   const verCusto = can('see_costs');
   const [tipo, setTipo] = useState<ProductKind>('product');
   const [q, setQ] = useState('');
@@ -23,52 +25,61 @@ export default function Produtos() {
         .sort((a, b) => a.name.localeCompare(b.name)),
     [data, tipo, q],
   );
-  const podeEditar = can('edit_products');
+  const podeEditar = can('edit_products') && escreve;
+  const novo = () => router.push({ pathname: '/produtos/form', params: { tipo } });
 
   return (
-    <Tela
+    <PageLista
       titulo="Produtos"
-      acao={podeEditar ? <BotaoIcone icone="add" rotulo="Novo cadastro" onPress={() => router.push({ pathname: '/produtos/form', params: { tipo } })} /> : null}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="max-h-16 grow-0" contentContainerClassName="gap-2 px-4 pb-3">
-        {PRODUCT_KINDS.map((k) => (
-          <Chip key={k.value} texto={k.plural} ativo={tipo === k.value} onPress={() => setTipo(k.value)} />
-        ))}
-      </ScrollView>
-      <Busca valor={q} onChange={setQ} dica="Buscar por nome, código ou categoria" />
-      <FlatList
-        data={lista}
-        keyExtractor={(p) => p.id}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor="#a8a3e3" />}
-        ListEmptyComponent={
-          isLoading ? (
-            <Text className="py-10 text-center text-lav-suave">Carregando…</Text>
-          ) : isError ? (
-            <ErroCarregar texto="Não deu para carregar os produtos." onTentar={() => void refetch()} />
-          ) : (
-            <Vazio
-              titulo={q ? 'Nada encontrado' : 'Nenhum cadastro ainda'}
-              texto={q ? 'Tente outro nome.' : 'Cadastre o primeiro em 20 segundos: nome, preço e quanto tem em estoque.'}
-              acao={podeEditar && !q ? <Botao titulo="Cadastrar" onPress={() => router.push({ pathname: '/produtos/form', params: { tipo } })} /> : null}
-            />
-          )
-        }
-        renderItem={({ item: p }) => (
-          <Item
+      voltar
+      hero={
+        <View className="gap-4">
+          <Chips rotulo="Tipo" valor={tipo} onChange={setTipo} opcoes={PRODUCT_KINDS.map((k) => ({ id: k.value, rotulo: k.plural }))} />
+          {podeEditar ? <Botao titulo="Novo cadastro" icone={Plus} onPress={novo} /> : null}
+        </View>
+      }
+      sticky={<Busca valor={q} onChange={setQ} dica="Buscar por nome, código ou categoria" />}
+      data={lista}
+      keyExtractor={(p) => p.id}
+      onRefresh={() => void refetch()}
+      refreshing={isRefetching}
+      vazio={
+        isLoading ? (
+          <ListaSkeleton />
+        ) : isError ? (
+          <ErroTela texto="Não deu para carregar os produtos." onTentar={() => void refetch()} />
+        ) : (
+          <Vazio
+            icone={Package}
+            titulo={q ? 'Nada encontrado' : 'Nenhum cadastro ainda'}
+            texto={q ? 'Tente outro nome.' : 'Cadastre o primeiro em 20 segundos: nome, preço e quanto tem em estoque.'}
+            acao={podeEditar && !q ? <Botao titulo="Cadastrar" onPress={novo} /> : undefined}
+          />
+        )
+      }
+      renderItem={({ item: p }) => {
+        const lucro = verCusto && p.kind !== 'supply' && p.costCents != null && p.priceCents > 0 ? profitOf(p.priceCents, p.costCents) : null;
+        return (
+          <Linha
             titulo={p.name}
             detalhe={
-              [
-                p.kind !== 'supply' ? formatBRL(p.priceCents) : null,
-                verCusto && p.kind !== 'supply' && p.costCents != null && p.priceCents > 0 ? `lucro ${formatBRL(profitOf(p.priceCents, p.costCents).profitCents)} (${profitOf(p.priceCents, p.costCents).percent.toFixed(0)}%)` : null,
-                p.parentId ? `variação ${variantLabel(p.variant)}`.trim() : p.categoryName || null,
-              ]
-                .filter(Boolean)
-                .join(' · ') || 'Sem categoria'
+              <View className="gap-1.5">
+                <Texto v="legenda" cor="inkSoft" numberOfLines={1}>
+                  {[p.kind !== 'supply' ? formatBRL(p.priceCents) : null, p.parentId ? `variação ${variantLabel(p.variant)}`.trim() : p.categoryName || null].filter(Boolean).join(' · ') || 'Sem categoria'}
+                </Texto>
+                {lucro ? (
+                  <Texto v="legenda" cor={lucro.profitCents < 0 ? 'erroInk' : 'sucessoInk'}>
+                    Lucro {formatBRL(lucro.profitCents)} ({lucro.percent.toFixed(0)}%)
+                  </Texto>
+                ) : null}
+                <BarraEstoque p={p} />
+              </View>
             }
             direita={<SeloEstoque p={p} />}
-            onPress={podeEditar ? () => router.push({ pathname: '/produtos/form', params: { id: p.id } }) : undefined}
+            onPress={podeEditar ? () => router.push(rota(`/produtos/form?id=${p.id}`)) : undefined}
           />
-        )}
-      />
-    </Tela>
+        );
+      }}
+    />
   );
 }
