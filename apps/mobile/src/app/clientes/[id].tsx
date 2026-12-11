@@ -1,18 +1,31 @@
 import { customerIndicators, formatAddress, formatBRL, formatDate, formatDocument, mascararTelefone, whatsappLink } from '@evo/core';
-import { useAddCustomerNote, useCustomer, useCustomerNotes, useCustomerTopProducts, useDeleteCustomerNote, useModules, useSales } from '@evo/data';
+import { useAddCustomerNote, useCustomer, useCustomerNotes, useCustomerTopProducts, useDeleteCustomerNote, useModules, useSales, useWritable } from '@evo/data';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { MessageCircle, Pencil, ShoppingCart, Trash2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Linking, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
-import { Aviso, Botao, Campo, Carregando } from '@/ui/primitives';
-import { ErroCarregar, Item, Selo, Tela } from '@/ui/kit';
+import { recado } from '@/lib/recado';
+import { rota } from '@/lib/ir';
+import { Page } from '@/ui/casca/Page';
+import { Aviso, Avatar, Botao, Campo, Card, ErroTela, Icone, Linha, LinhaBotoes, Selo, Skeleton, Texto } from '@/ui/evo';
 
-function Indicador({ rotulo, valor }: { rotulo: string; valor: string }) {
+function Dado({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
-    <View className="min-w-[45%] flex-1 rounded-dd bg-surface-1 p-3">
-      <Text className="text-[13px] text-lav-suave">{rotulo}</Text>
-      <Text className="text-[18px] font-bold text-lav-clara">{valor}</Text>
-    </View>
+    <Card className="min-w-[45%] flex-1">
+      <Texto v="legenda" cor="inkSoft">
+        {rotulo}
+      </Texto>
+      <Texto v="h4">{valor}</Texto>
+    </Card>
+  );
+}
+
+function Titulo({ children }: { children: string }) {
+  return (
+    <Texto v="tag" cor="inkSoft" accessibilityRole="header" style={{ textTransform: 'uppercase' }}>
+      {children}
+    </Texto>
   );
 }
 
@@ -34,23 +47,33 @@ function Anotacoes({ id }: { id: string }) {
   };
   return (
     <View className="gap-3">
-      <Text accessibilityRole="header" className="text-[13px] font-semibold uppercase tracking-wide text-lav-suave/70">
-        Anotações de atendimento
-      </Text>
+      <Titulo>Anotações de atendimento</Titulo>
       <Campo rotulo="Nova anotação" value={texto} onChangeText={setTexto} multiline maxLength={1000} placeholder="O que combinou ou o cliente pediu" />
       {erro ? <Aviso tom="erro" texto={erro} /> : null}
       <Botao titulo="Salvar anotação" variante="secundario" carregando={add.isPending} onPress={() => void salvar()} />
-      {notas.length === 0 ? <Text className="text-[15px] text-lav-suave">Nenhuma anotação ainda.</Text> : null}
+      {notas.length === 0 ? (
+        <Texto v="legenda" cor="inkSoft">
+          Nenhuma anotação ainda.
+        </Texto>
+      ) : null}
       {notas.map((n) => (
-        <View key={n.id} className="gap-1 rounded-dd bg-surface-1 p-3">
-          <Text className="text-[15px] text-lav-clara">{n.body}</Text>
+        <Card key={n.id} className="gap-1.5">
+          <Texto v="corpo" style={{ fontSize: 15 }}>
+            {n.body}
+          </Texto>
           <View className="flex-row items-center justify-between">
-            <Text className="text-[13px] text-lav-suave">{formatDate(n.createdAt)}</Text>
-            <Text accessibilityRole="button" className="text-[13px] text-lav-suave underline" onPress={() => apagar.mutate({ id: n.id, customerId: id }, { onError: (e) => setErro(e.message) })}>
-              Apagar
-            </Text>
+            <Texto v="legenda" cor="inkSoft">
+              {formatDate(n.createdAt)}
+            </Texto>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Apagar anotação"
+              onPress={() => apagar.mutate({ id: n.id, customerId: id }, { onError: (e) => setErro(e.message) })}
+              className="h-11 w-11 items-center justify-center">
+              <Icone icone={Trash2} tamanho={18} cor="inkSoft" />
+            </Pressable>
           </View>
-        </View>
+        </Card>
       ))}
     </View>
   );
@@ -60,6 +83,7 @@ export default function FichaCliente() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { has } = useModules();
+  const escreve = useWritable();
   const historico = has('customer_history') && has('sales');
   const { data: c, isLoading, isError, refetch } = useCustomer(id ?? null);
   const vendas = useSales({ customerId: historico ? (id ?? null) : null, limit: 200 });
@@ -67,81 +91,135 @@ export default function FichaCliente() {
   const ind = useMemo(() => customerIndicators(lista), [lista]);
   const maisComprados = useCustomerTopProducts(id ?? null, historico);
 
-  if (isLoading) return <Carregando />;
+  if (isLoading)
+    return (
+      <Page titulo="Cliente" voltar>
+        <Skeleton className="h-40 rounded-card" />
+      </Page>
+    );
   if (isError || !c)
     return (
-      <Tela titulo="Cliente">
-        <ErroCarregar texto="Não deu para abrir o cliente." onTentar={() => void refetch()} />
-      </Tela>
+      <Page titulo="Cliente" voltar>
+        <ErroTela texto="Não deu para abrir o cliente." onTentar={() => void refetch()} />
+      </Page>
     );
   const wa = whatsappLink(c.phone, `Olá, ${c.name.split(' ')[0]}!`);
+  const endereco = formatAddress(c.address);
 
   return (
-    <Tela titulo={c.name}>
-      <ScrollView contentContainerClassName="gap-4 px-4 pb-12">
-        <View className="flex-row gap-3">
-          {wa ? (
-            <View className="flex-1">
-              <Botao titulo="WhatsApp" onPress={() => void Linking.openURL(wa)} />
-            </View>
-          ) : null}
-          <View className="flex-1">
-            <Botao titulo="Editar" variante="secundario" onPress={() => router.push({ pathname: '/clientes/form', params: { id: c.id } })} />
+    <Page titulo={c.name} voltar>
+      <View className="gap-5">
+        <View className="flex-row items-center gap-3">
+          <Avatar nome={c.name} tamanho={56} />
+          <View className="min-w-0 flex-1 gap-0.5">
+            <Texto v="h4" numberOfLines={2}>
+              {c.name}
+            </Texto>
+            <Texto v="legenda" cor="inkSoft">
+              {c.phone ? mascararTelefone(c.phone) : 'Sem telefone'}
+            </Texto>
           </View>
         </View>
+        <LinhaBotoes>
+          {wa ? <Botao titulo="WhatsApp" icone={MessageCircle} variante="secundario" onPress={() => void Linking.openURL(wa)} /> : null}
+          <Botao titulo="Editar" icone={Pencil} variante="fantasma" onPress={() => router.push({ pathname: '/clientes/form', params: { id: c.id } })} />
+        </LinhaBotoes>
+        {has('sales') && c.active && escreve ? (
+          <Botao
+            titulo="Registrar venda"
+            icone={ShoppingCart}
+            cheio
+            tamanho="lg"
+            onPress={() => {
+              recado.deixarCliente({ id: c.id, name: c.name });
+              router.push(rota('/vendas/nova'));
+            }}
+          />
+        ) : null}
         {historico ? (
           <View className="flex-row flex-wrap gap-3">
-            <Indicador rotulo="Compras" valor={String(ind.purchases)} />
-            <Indicador rotulo="Total gasto" valor={formatBRL(ind.totalCents)} />
-            <Indicador rotulo="Ticket médio" valor={formatBRL(ind.avgTicketCents)} />
-            <Indicador rotulo="Última compra" valor={ind.lastPurchaseAt ? formatDate(ind.lastPurchaseAt) : '—'} />
+            <Dado rotulo="Compras" valor={String(ind.purchases)} />
+            <Dado rotulo="Total gasto" valor={formatBRL(ind.totalCents)} />
+            <Dado rotulo="Ticket médio" valor={formatBRL(ind.avgTicketCents)} />
+            <Dado rotulo="Última compra" valor={ind.lastPurchaseAt ? formatDate(ind.lastPurchaseAt) : '—'} />
           </View>
         ) : null}
-        <View className="gap-1 rounded-dd bg-surface-1 p-4">
-          <Text className="text-[15px] text-lav-clara">{c.phone ? mascararTelefone(c.phone) : 'Sem telefone'}</Text>
-          {c.email ? <Text className="text-[15px] text-lav-clara">{c.email}</Text> : null}
-          {c.document ? <Text className="text-[15px] text-lav-clara">{formatDocument(c.document)}</Text> : null}
-          {formatAddress(c.address) ? <Text className="text-[14px] text-lav-suave">{formatAddress(c.address)}</Text> : null}
-          {c.tags.length ? <Text className="pt-1 text-[14px] text-lav-suave">Tags: {c.tags.join(', ')}</Text> : null}
-          {c.notes ? <Text className="pt-2 text-[14px] text-lav-suave">{c.notes}</Text> : null}
-        </View>
+        <Card className="gap-1">
+          {c.email ? <Texto v="corpo">{c.email}</Texto> : null}
+          {c.document ? <Texto v="corpo">{formatDocument(c.document)}</Texto> : null}
+          {endereco ? (
+            <Texto v="legenda" cor="inkSoft">
+              {endereco}
+            </Texto>
+          ) : null}
+          {c.tags.length ? (
+            <View className="flex-row flex-wrap gap-1.5 pt-1.5">
+              {c.tags.map((t) => (
+                <Selo key={t} texto={t} tom="indigo" />
+              ))}
+            </View>
+          ) : null}
+          {c.notes ? (
+            <Texto v="legenda" cor="inkSoft" className="pt-2">
+              {c.notes}
+            </Texto>
+          ) : null}
+          {!c.email && !c.document && !endereco && !c.tags.length && !c.notes ? (
+            <Texto v="legenda" cor="inkSoft">
+              Só nome e telefone cadastrados. Toque em Editar para completar.
+            </Texto>
+          ) : null}
+        </Card>
         {historico && maisComprados.data?.length ? (
-          <View className="gap-1 rounded-dd bg-surface-1 p-4">
-            <Text className="pb-1 text-[14px] font-semibold text-lav-clara">Mais comprados</Text>
+          <Card className="gap-1.5">
+            <Texto v="corpo" peso={600}>
+              Mais comprados
+            </Texto>
             {maisComprados.data.map((p) => (
               <View key={p.productId} className="flex-row justify-between gap-3">
-                <Text className="flex-1 text-[15px] text-lav-suave" numberOfLines={1}>{p.name}</Text>
-                <Text className="text-[15px] text-lav-clara">{p.quantity} un.</Text>
+                <Texto v="corpo" cor="inkSoft" style={{ flex: 1, fontSize: 15 }} numberOfLines={1}>
+                  {p.name}
+                </Texto>
+                <Texto v="dado" style={{ fontSize: 15 }}>
+                  {p.quantity} un.
+                </Texto>
               </View>
             ))}
-          </View>
+          </Card>
         ) : null}
         {has('customer_history') ? <Anotacoes id={c.id} /> : null}
-        {has('sales') && c.active ? <Botao titulo="Registrar venda" onPress={() => router.push('/vendas/nova')} /> : null}
         {historico ? (
-          <View>
-            <Text accessibilityRole="header" className="pb-2 text-[13px] font-semibold uppercase tracking-wide text-lav-suave/70">
-              Histórico de compras
-            </Text>
+          <View className="gap-2">
+            <Titulo>Histórico de compras</Titulo>
             {vendas.isError ? (
-              <ErroCarregar texto="Não deu para carregar as compras." onTentar={() => void vendas.refetch()} />
+              <ErroTela texto="Não deu para carregar as compras." onTentar={() => void vendas.refetch()} />
             ) : lista.length === 0 ? (
-              <Text className="text-[15px] text-lav-suave">{vendas.isLoading ? 'Carregando…' : 'Nenhuma compra ainda.'}</Text>
+              <Texto v="legenda" cor="inkSoft">
+                {vendas.isLoading ? 'Carregando…' : 'Nenhuma compra ainda.'}
+              </Texto>
             ) : (
               lista.map((s) => (
-                <Item
+                <Linha
                   key={s.id}
                   titulo={`#${s.number} · ${formatDate(s.soldAt)}`}
                   detalhe={s.items.map((i) => i.description).join(', ')}
                   apagado={s.status === 'canceled'}
-                  direita={s.status === 'canceled' ? <Selo texto="Cancelada" tom="erro" /> : <Text className="text-[15px] text-lav-clara">{formatBRL(s.totalCents)}</Text>}
-                  onPress={() => router.push(`/vendas/${s.id}`)}
+                  direita={
+                    s.status === 'canceled' ? (
+                      <Selo texto="Cancelada" tom="erro" />
+                    ) : (
+                      <Texto v="dado" peso={500}>
+                        {formatBRL(s.totalCents)}
+                      </Texto>
+                    )
+                  }
+                  onPress={() => router.push(rota(`/vendas/${s.id}`))}
                 />
               ))
             )}
           </View>
         ) : null}
-      </ScrollView>
-    </Tela>
+      </View>
+    </Page>
   );
 }

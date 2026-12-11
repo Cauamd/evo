@@ -88,3 +88,14 @@ Sem dependência nativa nova (o V3 já trouxe tudo). Os componentes novos (`Busc
 8. **Modo avião:** faça uma venda sem internet. Aparece "Venda guardada no aparelho" e, em Vendas, o aviso amarelo com "Enviar agora". Volte a internet: sobe sozinha, sem duplicar (confira no web).
 9. **Detalhe da venda:** itens, total, pagamento, fiado com "Receber". "Compartilhar comprovante" abre o compartilhamento. "Cancelar venda" (só dono ou quem pode) abre uma folha com o motivo; sem motivo mostra erro; confirmada, a venda fica cancelada e o estoque volta.
 10. Funcionário sem permissão não vê "Cancelar venda".
+
+## V5 Clientes
+
+1. Aba **Clientes**: lista de cartões com avatar de iniciais, nome, telefone e (com funil ligado) a etapa. Busca fixa filtra por nome, telefone ou documento.
+2. **Deslize um cliente para a direita** até passar da metade: abre a Nova venda **já com o cliente escolhido** (se o módulo Vendas estiver ligado e a assinatura em dia). Solte antes do limite: o cartão volta sem fazer nada.
+3. **Deslize para a esquerda** (só dono): abre a folha "Excluir ...?". Em cliente **sem compras** exclui. Em cliente **com compras** a folha troca para "Inativar": ele some da lista e o histórico fica.
+4. A lista rola normalmente na vertical mesmo com o gesto de deslizar (o gesto só pega no movimento para o lado).
+5. Botão "Novo cliente" (some no modo só leitura). Formulário: nome, telefone com máscara, aviso de duplicidade em amarelo, e-mail, CPF/CNPJ, aniversário, tags, etapa do funil, CEP que preenche o endereço, anotações. O botão Salvar fica **fixo no pé e sobe com o teclado**.
+6. "Cadastrar cliente novo" dentro da venda abre o formulário curto (nome e telefone) e volta para a venda com o cliente escolhido.
+7. **Ficha do cliente:** avatar, WhatsApp, Editar, Registrar venda, indicadores (compras, total, ticket médio, última compra), dados, tags, mais comprados, anotações (salvar e apagar) e histórico de compras que abre a venda.
+8. Funcionário vê tudo, cadastra e edita, mas não tem a ação de excluir.

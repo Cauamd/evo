@@ -4,14 +4,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { recado } from '@/lib/recado';
 import { voltar } from '@/lib/voltar';
-import { Aviso, Botao, Campo, Carregando } from '@/ui/primitives';
-import { Chip, Tela } from '@/ui/kit';
+import { Page } from '@/ui/casca/Page';
+import { Aviso, Botao, Campo, Chip, Skeleton, Texto } from '@/ui/evo';
 
-type Texto = Exclude<keyof CustomerValues, 'stage' | 'tags'>;
+type CampoTexto = Exclude<keyof CustomerValues, 'stage' | 'tags'>;
 
 export default function FormCliente() {
   const { id, rapido } = useLocalSearchParams<{ id?: string; rapido?: string }>();
@@ -54,8 +54,6 @@ export default function FormCliente() {
   const [telefone, documento] = useWatch({ control, name: ['phone', 'document'] });
   const { data: repetidos = [] } = useDuplicateCustomers(telefone ?? '', documento ?? '', id);
 
-  if (id && isLoading) return <Carregando />;
-
   const buscarCep = async (v: string) => {
     const d = v.replace(/\D/g, '');
     if (d.length !== 8) return;
@@ -85,7 +83,7 @@ export default function FormCliente() {
     }
   };
 
-  const campo = (name: Texto, rotulo: string, extra: Partial<React.ComponentProps<typeof Campo>> = {}, mascara?: (t: string) => string) => (
+  const campo = (name: CampoTexto, rotulo: string, extra: Partial<React.ComponentProps<typeof Campo>> = {}, mascara?: (t: string) => string) => (
     <Controller
       control={control}
       name={name}
@@ -105,52 +103,74 @@ export default function FormCliente() {
     />
   );
 
+  if (id && isLoading)
+    return (
+      <Page titulo="Editar cliente" voltar semIcones>
+        <Skeleton className="h-48 rounded-card" />
+      </Page>
+    );
+
   return (
-    <Tela titulo={c ? 'Editar cliente' : 'Novo cliente'}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
-        <ScrollView contentContainerClassName="gap-4 px-4 pb-12" keyboardShouldPersistTaps="handled">
-          {curto ? <Text className="text-[15px] text-lav-suave">Nome e telefone bastam. O resto você completa depois.</Text> : null}
-          {campo('name', 'Nome', { autoFocus: !c, autoCapitalize: 'words' })}
-          {campo('phone', 'Telefone (WhatsApp)', { keyboardType: 'phone-pad', placeholder: '(14) 99112-1573' }, mascararTelefone)}
-          {repetidos.map((d) => (
-            <Aviso key={d.customerId} tom="erro" texto={`${duplicateText(d)} Se for outra pessoa, pode salvar.`} />
-          ))}
-          {!curto ? (
-            <>
-              {campo('email', 'E-mail (opcional)', { keyboardType: 'email-address', autoCapitalize: 'none' })}
-              {campo('document', 'CPF ou CNPJ (opcional)', { keyboardType: 'number-pad' }, maskDocument)}
-              {campo('birthday', 'Aniversário (AAAA-MM-DD, opcional)', { placeholder: '1990-05-21' })}
-              <Campo rotulo="Tags (separe por vírgula, ex.: atacado, vip)" value={tagsTexto ?? (c?.tags ?? []).join(', ')} onChangeText={setTagsTexto} autoCapitalize="none" />
-              {has('funnel') ? (
-                <View className="gap-1.5">
-                  <Text className="text-[14px] font-medium text-lav-suave">Etapa no funil</Text>
-                  <Controller
-                    control={control}
-                    name="stage"
-                    render={({ field }) => (
-                      <View className="flex-row flex-wrap gap-2">
-                        {FUNNEL_STAGES.map((s) => (
-                          <Chip key={s.value} texto={s.label} ativo={field.value === s.value} onPress={() => field.onChange(s.value)} />
-                        ))}
-                      </View>
-                    )}
-                  />
-                </View>
-              ) : null}
-              {campo('cep', cep === 'buscando' ? 'CEP (buscando…)' : 'CEP (opcional)', { keyboardType: 'number-pad' }, maskCep)}
-              {cep === 'erro' ? <Text className="text-[13px] text-erro">Não achei esse CEP. Preencha o endereço à mão.</Text> : null}
-              {campo('street', 'Endereço')}
-              {campo('number', 'Número')}
-              {campo('district', 'Bairro')}
-              {campo('city', 'Cidade')}
-              {campo('state', 'UF', { autoCapitalize: 'characters', maxLength: 2 })}
-              {campo('notes', 'Anotações', { multiline: true, placeholder: 'Preferências, tamanhos, combinados…' })}
-            </>
-          ) : null}
-          {erro ? <Aviso tom="erro" texto={erro} /> : null}
-          <Botao titulo={c ? 'Salvar' : 'Cadastrar cliente'} onPress={handleSubmit(enviar)} carregando={salvar.isPending} />
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </Tela>
+    <Page
+      titulo={c ? 'Editar cliente' : 'Novo cliente'}
+      voltar
+      semIcones
+      rodape={
+        <View className="pb-3">
+          <Botao titulo={c ? 'Salvar' : 'Cadastrar cliente'} cheio tamanho="lg" onPress={handleSubmit(enviar)} carregando={salvar.isPending} />
+        </View>
+      }>
+      <View className="gap-4">
+        {curto ? (
+          <Texto v="corpo" cor="inkSoft">
+            Nome e telefone bastam. O resto você completa depois.
+          </Texto>
+        ) : null}
+        {campo('name', 'Nome', { autoFocus: !c, autoCapitalize: 'words' })}
+        {campo('phone', 'Telefone (WhatsApp)', { keyboardType: 'phone-pad', placeholder: '(14) 99112-1573' }, mascararTelefone)}
+        {repetidos.map((d) => (
+          <Aviso key={d.customerId} tom="aviso" texto={`${duplicateText(d)} Se for outra pessoa, pode salvar.`} />
+        ))}
+        {!curto ? (
+          <>
+            {campo('email', 'E-mail (opcional)', { keyboardType: 'email-address', autoCapitalize: 'none' })}
+            {campo('document', 'CPF ou CNPJ (opcional)', { keyboardType: 'number-pad' }, maskDocument)}
+            {campo('birthday', 'Aniversário (AAAA-MM-DD, opcional)', { placeholder: '1990-05-21' })}
+            <Campo rotulo="Tags (separe por vírgula, ex.: atacado, vip)" value={tagsTexto ?? (c?.tags ?? []).join(', ')} onChangeText={setTagsTexto} autoCapitalize="none" />
+            {has('funnel') ? (
+              <View className="gap-1.5">
+                <Texto v="corpo" peso={500} style={{ fontSize: 14, lineHeight: 20 }}>
+                  Etapa no funil
+                </Texto>
+                <Controller
+                  control={control}
+                  name="stage"
+                  render={({ field }) => (
+                    <View className="flex-row flex-wrap gap-2">
+                      {FUNNEL_STAGES.map((s) => (
+                        <Chip key={s.value} rotulo={s.label} ativo={field.value === s.value} onPress={() => field.onChange(s.value)} />
+                      ))}
+                    </View>
+                  )}
+                />
+              </View>
+            ) : null}
+            {campo('cep', cep === 'buscando' ? 'CEP (buscando…)' : 'CEP (opcional)', { keyboardType: 'number-pad' }, maskCep)}
+            {cep === 'erro' ? (
+              <Texto v="legenda" cor="erroInk">
+                Não achei esse CEP. Preencha o endereço à mão.
+              </Texto>
+            ) : null}
+            {campo('street', 'Endereço')}
+            {campo('number', 'Número')}
+            {campo('district', 'Bairro')}
+            {campo('city', 'Cidade')}
+            {campo('state', 'UF', { autoCapitalize: 'characters', maxLength: 2 })}
+            {campo('notes', 'Anotações', { multiline: true, placeholder: 'Preferências, tamanhos, combinados…' })}
+          </>
+        ) : null}
+        {erro ? <Aviso tom="erro" texto={erro} /> : null}
+      </View>
+    </Page>
   );
 }
