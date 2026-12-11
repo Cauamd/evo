@@ -133,6 +133,7 @@ export default function Inicio() {
         ) : null}
 
         {bio.disponivel ? <Botao titulo={bio.ativada ? 'Desligar bloqueio por digital' : 'Ligar bloqueio por digital'} variante="secundario" onPress={() => void bio.definir(!bio.ativada)} /> : null}
+        {__DEV__ ? <Botao titulo="Galeria do novo visual (dev)" variante="secundario" onPress={() => router.push(rota('/dev/kit'))} /> : null}
         <Botao titulo="Sair" variante="secundario" onPress={() => void signOut()} />
       </ScrollView>
     </SafeAreaView>
