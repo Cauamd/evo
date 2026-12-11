@@ -1,5 +1,5 @@
 import { activeModules } from '@evo/core';
-import { useAuth, useModules, useCompany } from '@evo/data';
+import { useAuth, useModules, useCompany, usePermissions } from '@evo/data';
 import { useRouter } from 'expo-router';
 import {
   Bell,
@@ -16,6 +16,7 @@ import {
   Truck,
   UsersRound,
   Wallet,
+  Workflow,
   type LucideIcon,
 } from 'lucide-react-native';
 import { View } from 'react-native';
@@ -31,6 +32,7 @@ type Item = { chave: string; rotulo: string; icone: LucideIcon; rota: string };
 const TELAS: Record<string, Item> = {
   products: { chave: 'products', rotulo: 'Produtos', icone: Package, rota: '/produtos' },
   stock: { chave: 'stock', rotulo: 'Estoque', icone: Boxes, rota: '/estoque' },
+  funnel: { chave: 'funnel', rotulo: 'Funil', icone: Workflow, rota: '/funil' },
   purchases: { chave: 'purchases', rotulo: 'Compras', icone: Receipt, rota: '/compras' },
   reports: { chave: 'reports', rotulo: 'Resumo', icone: ChartColumn, rota: '/resumo' },
   cash: { chave: 'cash', rotulo: 'Caixa', icone: Landmark, rota: '/caixa' },
@@ -46,6 +48,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
   const { active } = useCompany();
   const { modules } = useModules();
   const dono = active?.role === 'owner';
+  const { can } = usePermissions();
 
   const doModulo: Item[] = activeModules(modules)
     .filter((m) => !FORA_DO_MAIS.has(m.key))
@@ -53,6 +56,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
   const itens: Item[] = [
     ...doModulo,
     ...(modules.includes('purchases') ? [{ chave: 'fornecedores', rotulo: 'Fornecedores', icone: Truck, rota: '/fornecedores' }] : []),
+    ...(modules.includes('reports') && modules.includes('purchases') && can('see_costs') ? [{ chave: 'relatorio-compras', rotulo: 'Relatório de compras', icone: ChartColumn, rota: '/relatorio-compras' }] : []),
     ...(modules.includes('sales') ? [{ chave: 'receber', rotulo: 'A receber', icone: Wallet, rota: '/receber' }] : []),
     { chave: 'avisos', rotulo: 'Avisos', icone: Bell, rota: '/avisos' },
     ...(dono

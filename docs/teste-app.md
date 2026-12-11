@@ -120,3 +120,15 @@ Sem dependência nativa nova (o V3 já trouxe tudo). Os componentes novos (`Busc
 5. **Fornecedores (tela nova, só consulta):** em Mais. Cartões que abrem e fecham; telefone, WhatsApp, links de pedido (abrem o navegador) e Compartilhar contato.
 6. **A receber (fiado):** total e atrasado em cima; busca por cliente; cada cartão tem avatar, valor que falta e selo de vencimento. Receber: valor com o botão "Receber tudo", forma de pagamento e "Cobrar pelo WhatsApp".
 7. **Contas a pagar** (dono, plano Completo): totais, lista por vencimento, **deslizar marca como paga**, tocar abre a confirmação (marcar ou desfazer), "Nova conta" abre folha. Fora do plano mostra o convite para ver os planos.
+
+## V8 Funil e relatórios (telas novas no app)
+
+Pré-requisito: build novo (entram `expo-sharing` e `expo-file-system`, código nativo).
+
+1. **Funil** (Mais, com o módulo Funil ligado): chips Conversando, Em andamento e Finalizado, cada um com o **número de clientes**. A lista mostra os clientes da etapa, do mais antigo para o mais novo, com "Há N dias nesta etapa" (amarelo em Conversando a partir de 5 dias).
+2. "Mover para…" abre uma folha com as três etapas (a atual fica desabilitada). Escolher move o cliente e o contador dos chips muda na hora. "WhatsApp" abre o app com a mensagem pronta. Tocar no nome abre a ficha.
+3. Funcionário em modo só leitura (assinatura vencida) não vê "Mover para…". Com o funil desligado, a tela explica e não abre nada.
+4. **Resumo de vendas** (Mais, Resumo): período em chips (Hoje, Este mês, 3 meses, Este ano); cartões de vendido, entrou, média, fiado e (só quem vê custo) lucro; barras por forma de pagamento e mais vendidos. Período sem venda mostra a mensagem vazia.
+5. **Exportar planilha:** abre o Compartilhar do Android com um `.csv`. Abra no e-mail ou no Drive e depois no Excel/Sheets: acentos corretos, colunas separadas por ponto e vírgula, valores como `12,50`. Confira que os totais batem com a tela e com a planilha da web.
+6. **Relatório de compras** (Mais, só quem vê custo): comprado, número de compras (e canceladas), já pago, em aberto, barras por fornecedor e a mesma exportação.
+7. Funcionário sem permissão de ver custos não vê esse item no Mais e, se abrir o endereço, vê a mensagem de acesso.
