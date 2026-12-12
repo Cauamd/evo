@@ -10,6 +10,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { activeCompanyStorage } from '@/lib/active-company-storage';
@@ -56,24 +57,27 @@ export default function RootLayout() {
   );
   if (!fontesResolvidas) return null;
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider client={supabase}>
-        <CompanyProvider client={supabase} storage={activeCompanyStorage}>
-          <FilaVendasProvider>
-            <StatusBar style="light" />
-            <KeyboardProvider>
-              <PortalProvider>
-                <CascaProvider>
-                  <BiometriaProvider>
-                    <Navegacao />
-                  </BiometriaProvider>
-                </CascaProvider>
-              </PortalProvider>
-            </KeyboardProvider>
-          </FilaVendasProvider>
-        </CompanyProvider>
-      </AuthProvider>
-    </QueryClientProvider>
+    // Uma única raiz de gestos, em volta de tudo (navegação e folhas do portal).
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider client={supabase}>
+          <CompanyProvider client={supabase} storage={activeCompanyStorage}>
+            <FilaVendasProvider>
+              <StatusBar style="light" />
+              <KeyboardProvider>
+                <PortalProvider>
+                  <CascaProvider>
+                    <BiometriaProvider>
+                      <Navegacao />
+                    </BiometriaProvider>
+                  </CascaProvider>
+                </PortalProvider>
+              </KeyboardProvider>
+            </FilaVendasProvider>
+          </CompanyProvider>
+        </AuthProvider>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }
 
