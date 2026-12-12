@@ -642,6 +642,36 @@ export type Database = {
           },
         ];
       };
+      invite_sends: {
+        Row: {
+          company_id: string;
+          email: string;
+          id: string;
+          sent_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          email: string;
+          id?: string;
+          sent_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          email?: string;
+          id?: string;
+          sent_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'invite_sends_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       notifications: {
         Row: {
           company_id: string;
@@ -1923,10 +1953,6 @@ export type Database = {
         }[];
       };
       admin_company_detail: { Args: { p_company: string }; Returns: Json };
-      admin_pending_deletions: {
-        Args: never;
-        Returns: { company_id: string; requested_at: string; scheduled_for: string }[];
-      };
       admin_list_companies: {
         Args: { p_search?: string };
         Returns: {
@@ -1943,6 +1969,14 @@ export type Database = {
           products: number;
           sales: number;
           segment: string;
+        }[];
+      };
+      admin_pending_deletions: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          company_id: string;
+          requested_at: string;
+          scheduled_for: string;
         }[];
       };
       admin_set_module: {
@@ -1987,12 +2021,7 @@ export type Database = {
         Returns: undefined;
       };
       best_customers: {
-        Args: {
-          p_company: string;
-          p_from: string;
-          p_limit?: number;
-          p_to: string;
-        };
+        Args: { p_company: string; p_from: string; p_limit?: number; p_to: string };
         Returns: {
           customer_id: string;
           last_sale_at: string;
@@ -2001,37 +2030,21 @@ export type Database = {
           total_cents: number;
         }[];
       };
+      birthday_in_year: { Args: { p_birthday: string; p_year: number }; Returns: string };
       can: { Args: { p_company: string; p_perm: string }; Returns: boolean };
       can_purchase: { Args: { p_company: string }; Returns: boolean };
       can_write: { Args: { p_company: string }; Returns: boolean };
       cancel_company_deletion: { Args: { p_company: string }; Returns: undefined };
-      cancel_payroll_payment: {
-        Args: { p_payment: string };
-        Returns: undefined;
-      };
-      cancel_purchase: {
-        Args: { p_purchase: string; p_reason: string };
-        Returns: undefined;
-      };
-      cancel_sale: {
-        Args: { p_reason: string; p_sale: string };
-        Returns: undefined;
-      };
+      cancel_payroll_payment: { Args: { p_payment: string }; Returns: undefined };
+      cancel_purchase: { Args: { p_purchase: string; p_reason: string }; Returns: undefined };
+      cancel_sale: { Args: { p_reason: string; p_sale: string }; Returns: undefined };
       cash_expected: { Args: { p_session: string }; Returns: number };
       cash_guard: { Args: { p_company: string }; Returns: undefined };
       cash_move: {
-        Args: {
-          p_amount_cents: number;
-          p_company: string;
-          p_kind: string;
-          p_note: string;
-        };
+        Args: { p_amount_cents: number; p_company: string; p_kind: string; p_note: string };
         Returns: undefined;
       };
-      close_cash_session: {
-        Args: { p_company: string; p_counted_cents?: number };
-        Returns: Json;
-      };
+      close_cash_session: { Args: { p_company: string; p_counted_cents?: number }; Returns: Json };
       company_team: {
         Args: { p_company: string };
         Returns: {
@@ -2042,23 +2055,12 @@ export type Database = {
           user_id: string;
         }[];
       };
-      convert_quote_to_sale: {
-        Args: { p_payments: Json; p_quote: string };
-        Returns: Json;
-      };
+      convert_quote_to_sale: { Args: { p_payments: Json; p_quote: string }; Returns: Json };
       create_company: {
-        Args: {
-          p_document?: string;
-          p_modules?: string[];
-          p_name: string;
-          p_segment?: string;
-        };
+        Args: { p_document?: string; p_modules?: string[]; p_name: string; p_segment?: string };
         Returns: string;
       };
-      create_purchase: {
-        Args: { p_company: string; p_purchase: Json };
-        Returns: string;
-      };
+      create_purchase: { Args: { p_company: string; p_purchase: Json }; Returns: string };
       create_sale: { Args: { p_company: string; p_sale: Json }; Returns: Json };
       current_plan: { Args: { p_company: string }; Returns: string };
       customer_stats: {
@@ -2086,17 +2088,14 @@ export type Database = {
         Returns: Json;
       };
       decide_quote: {
-        Args: { p_approve: boolean; p_code: string; p_ip?: string };
+        Args: { p_approve: boolean; p_code: string; p_ip?: string; p_server_key?: string };
         Returns: Json;
       };
       decline_quote_internal: { Args: { p_quote: string }; Returns: undefined };
       delete_my_account: { Args: { p_confirm: string }; Returns: undefined };
-      deletion_scheduled: { Args: { p_company: string }; Returns: boolean };
       delete_payable: { Args: { p_id: string }; Returns: undefined };
-      dismiss_notifications: {
-        Args: { p_company: string; p_ids?: string[] };
-        Returns: undefined;
-      };
+      deletion_scheduled: { Args: { p_company: string }; Returns: boolean };
+      dismiss_notifications: { Args: { p_company: string; p_ids?: string[] }; Returns: undefined };
       employee_list: {
         Args: { p_company: string };
         Returns: {
@@ -2110,17 +2109,9 @@ export type Database = {
           role: string;
         }[];
       };
-      export_company_data: {
-        Args: { p_company: string; p_what: string };
-        Returns: Json;
-      };
+      export_company_data: { Args: { p_company: string; p_what: string }; Returns: Json };
       find_duplicate_customers: {
-        Args: {
-          p_company: string;
-          p_document: string;
-          p_exclude?: string;
-          p_phone: string;
-        };
+        Args: { p_company: string; p_document: string; p_exclude?: string; p_phone: string };
         Returns: {
           customer_id: string;
           document: string;
@@ -2130,14 +2121,8 @@ export type Database = {
         }[];
       };
       finish_onboarding: { Args: { p_company: string }; Returns: string };
-      has_role: {
-        Args: { p_company: string; p_role: string };
-        Returns: boolean;
-      };
-      import_rows: {
-        Args: { p_company: string; p_kind: string; p_rows: Json };
-        Returns: Json;
-      };
+      has_role: { Args: { p_company: string; p_role: string }; Returns: boolean };
+      import_rows: { Args: { p_company: string; p_kind: string; p_rows: Json }; Returns: Json };
       is_evo_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_member: { Args: { p_company: string }; Returns: boolean };
       log_admin_access: {
@@ -2148,20 +2133,12 @@ export type Database = {
         Args: { p_company: string; p_ids?: string[] };
         Returns: undefined;
       };
-      mark_payable_paid: {
-        Args: { p_id: string; p_paid?: boolean };
-        Returns: undefined;
-      };
+      mark_payable_paid: { Args: { p_id: string; p_paid?: boolean }; Returns: undefined };
       mark_payroll_paid: { Args: { p_payment: string }; Returns: undefined };
       module_dependencies: { Args: { p_key: string }; Returns: string[] };
-      module_enabled: {
-        Args: { p_company: string; p_key: string };
-        Returns: boolean;
-      };
-      module_level: {
-        Args: { p_company: string; p_module: string };
-        Returns: string;
-      };
+      module_enabled: { Args: { p_company: string; p_key: string }; Returns: boolean };
+      module_level: { Args: { p_company: string; p_module: string }; Returns: string };
+      module_writable: { Args: { p_company: string; p_key: string }; Returns: boolean };
       my_pending_invites: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2173,33 +2150,19 @@ export type Database = {
         }[];
       };
       my_subscription: { Args: { p_company: string }; Returns: Json };
-      next_number: {
-        Args: { p_company: string; p_key: string };
-        Returns: number;
-      };
-      open_cash_session: {
-        Args: { p_company: string; p_opening_cents?: number };
-        Returns: string;
-      };
+      next_birthday: { Args: { p_birthday: string; p_hoje: string }; Returns: string };
+      next_number: { Args: { p_company: string; p_key: string }; Returns: number };
+      open_cash_session: { Args: { p_company: string; p_opening_cents?: number }; Returns: string };
       payables_guard: { Args: { p_company: string }; Returns: undefined };
       payroll_guard: { Args: { p_company: string }; Returns: undefined };
-      plan_allows: {
-        Args: { p_company: string; p_feature: string };
-        Returns: boolean;
-      };
-      plan_limit: {
-        Args: { p_company: string; p_kind: string };
-        Returns: number;
-      };
+      plan_allows: { Args: { p_company: string; p_feature: string }; Returns: boolean };
+      plan_limit: { Args: { p_company: string; p_kind: string }; Returns: number };
       plan_rank: { Args: { p_plan: string }; Returns: number };
       prepare_payroll_payment: {
         Args: { p_days?: number; p_employee: string; p_period: string };
         Returns: string;
       };
-      product_by_barcode: {
-        Args: { p_barcode: string; p_company: string };
-        Returns: string;
-      };
+      product_by_barcode: { Args: { p_barcode: string; p_company: string }; Returns: string };
       product_costs: {
         Args: { p_company: string };
         Returns: {
@@ -2223,14 +2186,10 @@ export type Database = {
       public_quote: { Args: { p_code: string }; Returns: Json };
       public_receipt: { Args: { p_token: string }; Returns: Json };
       purchases_summary: {
-        Args: {
-          p_company: string;
-          p_from: string;
-          p_group?: string;
-          p_to: string;
-        };
+        Args: { p_company: string; p_from: string; p_group?: string; p_to: string };
         Returns: Json;
       };
+      purge_scheduled_companies: { Args: Record<PropertyKey, never>; Returns: number };
       quote_effective_status: {
         Args: { p_status: string; p_valid_until: string };
         Returns: string;
@@ -2265,22 +2224,15 @@ export type Database = {
       };
       recipe_cost: { Args: { p_product: string }; Returns: number };
       refresh_notifications: { Args: { p_company: string }; Returns: undefined };
-      refresh_notifications_base: {
-        Args: { p_company: string };
-        Returns: undefined;
-      };
-      request_company_deletion: {
-        Args: { p_company: string; p_confirm: string };
-        Returns: string;
-      };
+      refresh_notifications_base: { Args: { p_company: string }; Returns: undefined };
+      register_invite_send: { Args: { p_company: string; p_email: string }; Returns: undefined };
+      request_company_deletion: { Args: { p_company: string; p_confirm: string }; Returns: string };
       request_plan: {
         Args: { p_company: string; p_cycle: string; p_plan: string };
         Returns: undefined;
       };
-      require_evo_admin: {
-        Args: Record<PropertyKey, never>;
-        Returns: undefined;
-      };
+      require_evo_admin: { Args: Record<PropertyKey, never>; Returns: undefined };
+      require_module_writable: { Args: { p_company: string; p_key: string }; Returns: boolean };
       restock_list: {
         Args: { p_company: string };
         Returns: {
@@ -2295,10 +2247,7 @@ export type Database = {
           unit: string;
         }[];
       };
-      restore_notifications: {
-        Args: { p_company: string; p_ids: string[] };
-        Returns: undefined;
-      };
+      restore_notifications: { Args: { p_company: string; p_ids: string[] }; Returns: undefined };
       sale_costs: {
         Args: { p_company: string; p_sales: string[] };
         Returns: {
@@ -2316,12 +2265,7 @@ export type Database = {
         }[];
       };
       sales_summary: {
-        Args: {
-          p_company: string;
-          p_from: string;
-          p_group?: string;
-          p_to: string;
-        };
+        Args: { p_company: string; p_from: string; p_group?: string; p_to: string };
         Returns: Json;
       };
       save_quote: { Args: { p_company: string; p_quote: Json }; Returns: Json };
@@ -2329,26 +2273,11 @@ export type Database = {
         Args: { p_company: string; p_enabled: boolean; p_key: string };
         Returns: undefined;
       };
-      set_company_settings: {
-        Args: { p_company: string; p_settings: Json };
-        Returns: Json;
-      };
-      set_initial_stock: {
-        Args: { p_product: string; p_quantity: number };
-        Returns: number;
-      };
-      set_purchase_paid: {
-        Args: { p_paid: boolean; p_purchase: string };
-        Returns: undefined;
-      };
-      set_recipe: {
-        Args: { p_items: Json; p_product: string };
-        Returns: undefined;
-      };
-      set_sale_seller: {
-        Args: { p_employee: string; p_sale: string };
-        Returns: undefined;
-      };
+      set_company_settings: { Args: { p_company: string; p_settings: Json }; Returns: Json };
+      set_initial_stock: { Args: { p_product: string; p_quantity: number }; Returns: number };
+      set_purchase_paid: { Args: { p_paid: boolean; p_purchase: string }; Returns: undefined };
+      set_recipe: { Args: { p_items: Json; p_product: string }; Returns: undefined };
+      set_sale_seller: { Args: { p_employee: string; p_sale: string }; Returns: undefined };
       stock_count: { Args: { p_company: string; p_items: Json }; Returns: Json };
       stock_policy: { Args: { p_company: string }; Returns: string };
       storage_company: { Args: { p_name: string }; Returns: string };
@@ -2377,9 +2306,7 @@ export type Tables<
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
       Row: infer R;
@@ -2402,9 +2329,7 @@ export type TablesInsert<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Insert: infer I;
     }
@@ -2426,9 +2351,7 @@ export type TablesUpdate<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Update: infer U;
     }
@@ -2450,9 +2373,7 @@ export type Enums<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
     : never) = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
     ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
@@ -2466,9 +2387,7 @@ export type CompositeTypes<
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
     : never) = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
     ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
