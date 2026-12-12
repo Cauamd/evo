@@ -19,3 +19,8 @@ A ADR 0002 trocou o PowerSync por uma fila local de vendas. A Fase 1 pede venda 
 
 ## Alternativas descartadas
 Persistir todo o cache do TanStack Query (mais dependências e dados além do necessário para vender). Voltar ao PowerSync (ver ADR 0002).
+
+## Ajuste de 12/12/2026 (correções da vistoria, T1)
+- `create_sale` aceita `sold_at` só entre agora menos 7 dias e agora. Venda mais antiga entra com a data de hoje e a data original na observação. Assim a data antiga não escapa do limite de vendas do mês.
+- O reenvio do mesmo id devolve `duplicate: true` também quando dois envios chegam juntos (trava por id e captura de `unique_violation`).
+- No app, `registrar`, `sincronizar` e `descartar` passam por uma fila única de operações. Cada gravação relê o AsyncStorage e remove a venda pelo id, em vez de gravar uma cópia antiga da fila.
