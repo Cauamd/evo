@@ -6,6 +6,7 @@ import {
   Boxes,
   CalendarClock,
   ChartColumn,
+  FileSpreadsheet,
   FileText,
   Gem,
   History,
@@ -67,6 +68,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
           { chave: 'pagar', rotulo: 'Contas a pagar', icone: CalendarClock, rota: temPagar ? '/pagar' : '/planos', plano: temPagar ? undefined : planoPagar },
           { chave: 'equipe', rotulo: 'Equipe e convites', icone: UsersRound, rota: '/equipe' },
           { chave: 'modulos', rotulo: 'Módulos', icone: LayoutGrid, rota: '/modulos' },
+          ...(modules.includes('products') || modules.includes('customers') ? [{ chave: 'importar', rotulo: 'Importar planilha', icone: FileSpreadsheet, rota: '/importar' }] : []),
           { chave: 'auditoria', rotulo: 'Registro de alterações', icone: History, rota: '/auditoria' },
           { chave: 'planos', rotulo: 'Planos', icone: Gem, rota: '/planos' },
         ]

@@ -171,6 +171,13 @@ Pré-requisito: build novo (entram `expo-sharing` e `expo-file-system`, código 
 7. **Limpeza:** o kit antigo (`ui/kit`, `ui/primitives`, `TelaAuth`, `ui/assinatura`) foi removido; nenhuma tela usa mais Ionicons.
 8. **Pendente do aparelho (gate do plano):** rodar V1 a V10 num Android real antes de distribuir o APK a testadores.
 
+## V16 Importar planilha (CSV)
+1. **Mais, Importar planilha** (dono; aparece com Produtos ou Clientes ligado). Funcionário só vê o item se tiver a permissão de cadastrar produtos (ou se Clientes estiver ligado, para importar clientes).
+2. **Modelo:** **Baixar o modelo (CSV)** abre o "Compartilhar" do Android com o arquivo `modelo-produtos.csv` ou `modelo-clientes.csv`.
+3. **Escolher arquivo:** abre o seletor de arquivos do Android. Testar com: (a) o modelo preenchido; (b) um CSV salvo pelo Excel em português (com acentos); (c) um `.xlsx` (deve mostrar a mensagem para salvar como CSV); (d) um `.pdf` (deve recusar).
+4. **Conferência:** mostra "N prontas · M com problema", lista até 8 linhas com problema e o motivo em português, colunas ignoradas e colunas obrigatórias que faltam. Mais de 2000 linhas pede para dividir.
+5. **Importar:** o botão mostra a quantidade; depois aparece o aviso verde com quantos entraram e quantos já existiam. Conferir os itens em Produtos ou Clientes.
+6. **Pendente do aparelho:** `.xlsx` direto no app não foi validado no motor do celular, por isso o app aceita só CSV (no navegador o `.xlsx` continua funcionando).
 ## V15 Registro de alterações (auditoria)
 1. **Mais, Registro de alterações** (só o dono vê o item). Funcionário que abra a tela por link vê "Só o dono vê o registro".
 2. **Lista:** cada linha traz a frase ("Fulano cancelou a venda 12…") e, embaixo, data, hora e quem fez. Puxar para baixo atualiza.
