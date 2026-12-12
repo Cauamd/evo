@@ -153,3 +153,9 @@ Pré-requisito: build novo (entram `expo-sharing` e `expo-file-system`, código 
 6. **Bloqueio por biometria:** com a biometria ligada, ao abrir o app (ou voltar depois de 30 s) aparece "Evo bloqueado" no novo visual e o pedido de digital/rosto; "Desbloquear" tenta de novo.
 7. **Limpeza:** o kit antigo (`ui/kit`, `ui/primitives`, `TelaAuth`, `ui/assinatura`) foi removido; nenhuma tela usa mais Ionicons.
 8. **Pendente do aparelho (gate do plano):** rodar V1 a V10 num Android real antes de distribuir o APK a testadores.
+
+## V14 Perfil do negócio (Bem-vindo)
+1. **Dono, empresa nova:** no Início aparece o cartão **Conte sobre o seu negócio** (depois do cartão de configurar a empresa, se ele ainda aparecer). **Funcionário não vê** o cartão e, se abrir a tela, vê "Só o dono responde".
+2. **Responder:** seis perguntas em chips de 44 px (o que faz, como vende, tamanho do time, o que mais pesa, como chamar quem compra). Escolher "Outro" mostra o campo "Conte em poucas palavras". Sem marcar nenhum jeito de vender, o erro aparece em português.
+3. **Salvar e continuar** volta para o Início e o cartão some. Abrir de novo pela web mostra as mesmas respostas (e o contrário também).
+4. **Teclado:** com o campo de texto aberto, o botão do pé continua visível.
