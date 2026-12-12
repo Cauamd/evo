@@ -1,5 +1,5 @@
 import { UNITS, kindLabel, productSchema, profitOf, unitAllowsFraction, formatBRL, type ProductKind, type ProductValues } from '@evo/core';
-import { usePermissions, useProducts, useRecipes, useSaveProduct, useSetProductActive } from '@evo/data';
+import { useModules, usePermissions, useProducts, useRecipes, useSaveProduct, useSetProductActive } from '@evo/data';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -8,6 +8,7 @@ import { View } from 'react-native';
 
 import { voltar } from '@/lib/voltar';
 import { Page } from '@/ui/casca/Page';
+import { PrecoPorFornecedor } from '@/ui/produtos/PrecoPorFornecedor';
 import { Aviso, Botao, Campo, CampoMoeda, Card, Chip, Interruptor, Skeleton, Texto } from '@/ui/evo';
 
 const num = (t: string) => {
@@ -21,6 +22,7 @@ export default function FormProduto() {
   const { data: produtos, isLoading } = useProducts();
   const { can } = usePermissions();
   const verCusto = can('see_costs');
+  const { has } = useModules();
   const { data: fichas } = useRecipes();
   const salvar = useSaveProduct();
   const ativar = useSetProductActive();
@@ -174,6 +176,7 @@ export default function FormProduto() {
         ) : null}
         <Controller control={control} name="sku" render={({ field }) => <Campo rotulo="Código (opcional)" value={field.value} onChangeText={field.onChange} erro={errors.sku?.message} autoCapitalize="characters" />} />
         <Controller control={control} name="description" render={({ field }) => <Campo rotulo="Descrição (opcional)" value={field.value} onChangeText={field.onChange} multiline erro={errors.description?.message} />} />
+        {p && verCusto && has('purchases') ? <PrecoPorFornecedor produtoId={p.id} /> : null}
         {erro ? <Aviso tom="erro" texto={erro} /> : null}
         {p ? (
           <Botao
