@@ -1,0 +1,102 @@
+import { useModules } from '@evo/data';
+import { House, LayoutGrid, Plus, ShoppingBag, Users, type LucideIcon } from 'lucide-react-native';
+import { Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { toque } from '@/lib/haptica';
+import { Icone, sombra, Texto } from '@/ui/evo';
+
+import { useCasca } from './CascaContext';
+
+/** O que a barra precisa saber do navegador de abas (o Expo Router entrega mais, aqui só usamos isto). */
+type PropsBarra = {
+  state: { index: number; routes: { key: string; name: string }[] };
+  navigateToTab: (chaveDaRota: string) => void;
+};
+
+const ABAS: Record<string, { rotulo: string; icone: LucideIcon; modulo?: string }> = {
+  index: { rotulo: 'Início', icone: House },
+  vendas: { rotulo: 'Vendas', icone: ShoppingBag, modulo: 'sales' },
+  clientes: { rotulo: 'Clientes', icone: Users, modulo: 'customers' },
+};
+
+const ALTURA_BARRA = 64;
+const SALIENCIA = 28; // quanto o (+) sobe acima da barra
+
+/** Barra inferior: Início | Vendas | (+) | Clientes | Mais. O (+) e o Mais abrem folhas, não são telas. */
+export function BarraAbas({ state, navigateToTab }: PropsBarra) {
+  const insets = useSafeAreaInsets();
+  const { abrir, aberta } = useCasca();
+  const { modules } = useModules();
+  const atual = state.routes[state.index]?.name ?? 'index';
+
+  const aba = (nome: 'index' | 'vendas' | 'clientes') => {
+    const def = ABAS[nome];
+    if (!def) return null;
+    // Módulo desligado: a aba some, mas o espaço fica para o (+) continuar no centro.
+    if (def.modulo && !(modules as string[]).includes(def.modulo)) return <View key={nome} className="flex-1" />;
+    const ativa = atual === nome && aberta !== 'mais';
+    return (
+      <Pressable
+        key={nome}
+        accessibilityRole="tab"
+        accessibilityLabel={def.rotulo}
+        accessibilityState={{ selected: ativa }}
+        onPress={() => {
+          if (!ativa) toque();
+          const rota = state.routes.find((r) => r.name === nome);
+          if (rota) navigateToTab(rota.key);
+        }}
+        className="h-16 flex-1 items-center justify-center gap-1">
+        <View className={`absolute inset-x-2 inset-y-1.5 rounded-[16px] ${ativa ? 'bg-surface-2' : ''}`} />
+        <Icone icone={def.icone} cor={ativa ? 'lavClara' : 'lavSuave'} />
+        <Texto v="legenda" cor={ativa ? 'lavClara' : 'lavSuave'} peso={ativa ? 500 : 400} style={{ fontSize: 11, lineHeight: 12 }}>
+          {def.rotulo}
+        </Texto>
+      </Pressable>
+    );
+  };
+
+  const maisAtivo = aberta === 'mais';
+  return (
+    // O contêiner é um pouco mais alto que a barra para o (+) ficar dentro da área que recebe toque.
+    <View pointerEvents="box-none" style={{ height: ALTURA_BARRA + SALIENCIA + insets.bottom }}>
+      <View
+        className="absolute inset-x-0 bottom-0 flex-row items-start border-t border-line bg-surface-1 px-1"
+        style={{ height: ALTURA_BARRA + insets.bottom }}>
+        {aba('index')}
+        {aba('vendas')}
+        <View className="flex-1" />
+        {aba('clientes')}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Mais módulos"
+          accessibilityState={{ expanded: maisAtivo }}
+          onPress={() => {
+            toque();
+            abrir('mais');
+          }}
+          className="h-16 flex-1 items-center justify-center gap-1">
+          <View className={`absolute inset-x-2 inset-y-1.5 rounded-[16px] ${maisAtivo ? 'bg-surface-2' : ''}`} />
+          <Icone icone={LayoutGrid} cor={maisAtivo ? 'lavClara' : 'lavSuave'} />
+          <Texto v="legenda" cor={maisAtivo ? 'lavClara' : 'lavSuave'} peso={maisAtivo ? 500 : 400} style={{ fontSize: 11, lineHeight: 12 }}>
+            Mais
+          </Texto>
+        </Pressable>
+      </View>
+      <View pointerEvents="box-none" className="absolute inset-x-0 top-0 items-center">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Criar: nova venda, cliente, produto ou compra"
+          onPress={() => {
+            toque();
+            abrir('criar');
+          }}
+          style={sombra('fab')}
+          className="h-16 w-16 items-center justify-center rounded-fab border-[6px] border-base bg-coral active:scale-95">
+          <Icone icone={Plus} tamanho={32} cor="ink" espessura={2} />
+        </Pressable>
+      </View>
+    </View>
+  );
+}

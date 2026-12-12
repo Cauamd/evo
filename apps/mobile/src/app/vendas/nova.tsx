@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import {
   PAYMENT_METHODS,
   addDays,
@@ -14,12 +13,13 @@ import {
 import { sellableProducts, useCompany, useCompanyProfile, useCustomers, useModules, useProducts } from '@evo/data';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { ChevronRight, Minus, Plus, UserRound } from 'lucide-react-native';
+import { FlatList, Pressable, View } from 'react-native';
 
 import { cacheOffline, novoIdVenda, useFilaVendas } from '@/lib/fila-vendas';
 import { recado } from '@/lib/recado';
-import { Aviso, Botao } from '@/ui/primitives';
-import { Busca, CampoValor, Chip, Rodape, Tela } from '@/ui/kit';
+import { PageLista } from '@/ui/casca/PageLista';
+import { Aviso, Botao, Busca, CampoMoeda, Chip, Icone, ListaSkeleton, Sheet, Texto } from '@/ui/evo';
 
 interface ItemCatalogo {
   id: string;
@@ -151,9 +151,84 @@ export default function NovaVenda() {
     }
   };
 
-  if (escolherCliente) {
-    return (
-      <Tela titulo="Cliente da venda">
+  return (
+    <>
+      <PageLista
+        titulo="Nova venda"
+        voltar
+        semIcones
+        sticky={<Busca valor={q} onChange={setQ} dica="Buscar produto" />}
+        cabecalho={offline ? <Aviso tom="erro" texto="Sem internet. A venda fica guardada no aparelho e sobe sozinha quando a conexão voltar." /> : undefined}
+        data={filtrados}
+        keyExtractor={(p) => p.id}
+        espaco={8}
+        vazio={
+          produtos.isLoading ? (
+            <ListaSkeleton />
+          ) : (
+            <Texto v="corpo" cor="inkSoft" className="py-10 text-center">
+              {catalogo.length ? 'Nada com esse nome.' : 'Cadastre produtos para vender.'}
+            </Texto>
+          )
+        }
+        renderItem={({ item }) => {
+          const n = qtd[item.id] ?? 0;
+          const falta = item.trackStock && n > item.stock;
+          return (
+            <View className={`flex-row items-center gap-2 rounded-card border bg-white p-2 pl-4 ${n ? 'border-indigo' : 'border-line-light'}`}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Adicionar ${item.name}`} onPress={() => mudar(item.id, 1)} className="min-h-[48px] min-w-0 flex-1 justify-center">
+                <Texto v="corpo" peso={500} numberOfLines={1}>
+                  {item.name}
+                </Texto>
+                <Texto v="legenda" cor={falta ? 'erroInk' : 'inkSoft'}>
+                  {formatBRL(item.priceCents)}
+                  {item.trackStock ? ` · ${item.stock <= 0 ? 'sem estoque' : `${formatQuantity(item.stock, item.unit)} em estoque`}` : ''}
+                </Texto>
+              </Pressable>
+              {n > 0 ? (
+                <View className="flex-row items-center gap-1">
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Tirar um ${item.name}`} onPress={() => mudar(item.id, -1)} className="h-11 w-11 items-center justify-center rounded-full bg-indigo/10">
+                    <Icone icone={Minus} tamanho={20} cor="indigo" />
+                  </Pressable>
+                  <Texto v="dado" peso={500} style={{ minWidth: 28, textAlign: 'center', fontSize: 17 }}>
+                    {n}
+                  </Texto>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Mais um ${item.name}`} onPress={() => mudar(item.id, 1)} className="h-11 w-11 items-center justify-center rounded-full bg-indigo">
+                    <Icone icone={Plus} tamanho={20} cor="lavClara" />
+                  </Pressable>
+                </View>
+              ) : null}
+            </View>
+          );
+        }}
+        rodape={
+          <View className="gap-3 pb-3">
+            <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel="Forma de pagamento">
+              {metodos.map((m) => (
+                <Chip key={m.value} rotulo={m.label} ativo={metodo === m.value} onPress={() => (setMetodo(m.value), setErro(null))} />
+              ))}
+            </View>
+            {metodo === 'cash' ? <CampoMoeda rotulo={troco > 0 ? `Recebi em dinheiro · troco ${formatBRL(troco)}` : 'Recebi em dinheiro (para o troco)'} valor={recebido} onChange={setRecebido} /> : null}
+            {has('customers') ? (
+              <Pressable accessibilityRole="button" onPress={() => setEscolherCliente(true)} className="min-h-touch flex-row items-center gap-2">
+                <Icone icone={UserRound} tamanho={18} cor="inkSoft" />
+                <Texto v="corpo" cor="inkSoft" style={{ flex: 1, fontSize: 15 }}>
+                  {cliente ? cliente.name : metodo === 'store_credit' ? 'Escolha o cliente do fiado' : 'Cliente (opcional)'}
+                </Texto>
+                <Icone icone={ChevronRight} tamanho={18} cor="lavDeco" />
+              </Pressable>
+            ) : null}
+            {erro ? <Aviso tom="erro" texto={erro} /> : null}
+            {!erro && faltando.length > 0 && !bloqueia ? (
+              <Texto v="legenda" cor="avisoInk">
+                Sem saldo suficiente de {faltando.map((l) => porId.get(l.productId)?.name).join(', ')}. A venda passa e o estoque fica negativo.
+              </Texto>
+            ) : null}
+            <Botao titulo={linhas.length ? `Confirmar ${formatBRL(total)}` : 'Toque nos produtos'} cheio tamanho="lg" desabilitado={!linhas.length} onPress={() => void confirmar()} carregando={salvando} />
+          </View>
+        }
+      />
+      <Sheet aberta={escolherCliente} aoFechar={() => setEscolherCliente(false)} titulo="Cliente da venda" cheia>
         <FlatList
           data={[{ id: '', name: 'Sem cliente' }, ...listaClientes]}
           keyExtractor={(c) => c.id || 'nenhum'}
@@ -161,86 +236,25 @@ export default function NovaVenda() {
             <Pressable
               accessibilityRole="button"
               onPress={() => (setClienteId(item.id || null), setEscolherCliente(false))}
-              className="min-h-[56px] justify-center border-b border-border-strong/60 px-4 active:bg-surface-1">
-              <Text className="text-[16px] text-lav-clara">{item.name}</Text>
+              className="min-h-[56px] justify-center border-b border-line-light px-1 active:bg-white">
+              <Texto v="corpo">{item.name}</Texto>
             </Pressable>
           )}
           ListFooterComponent={
-            <View className="p-4">
-              <Botao titulo="Cadastrar cliente novo" variante="secundario" onPress={() => router.push({ pathname: '/clientes/form', params: { rapido: '1' } })} />
+            <View className="py-4">
+              <Botao
+                titulo="Cadastrar cliente novo"
+                variante="secundario"
+                cheio
+                onPress={() => {
+                  setEscolherCliente(false);
+                  router.push({ pathname: '/clientes/form', params: { rapido: '1' } });
+                }}
+              />
             </View>
           }
         />
-      </Tela>
-    );
-  }
-
-  return (
-    <Tela titulo="Nova venda">
-      {offline ? (
-        <View className="mx-4 mb-2">
-          <Aviso tom="erro" texto="Sem internet. A venda fica guardada no aparelho e sobe sozinha quando a conexão voltar." />
-        </View>
-      ) : null}
-      <Busca valor={q} onChange={setQ} dica="Buscar produto" />
-      <FlatList
-        data={filtrados}
-        keyExtractor={(p) => p.id}
-        contentContainerClassName="px-4 pb-4 gap-2"
-        ListEmptyComponent={
-          <Text className="px-4 py-10 text-center text-[15px] text-lav-suave">
-            {produtos.isLoading ? 'Carregando produtos…' : catalogo.length ? 'Nada com esse nome.' : 'Cadastre produtos para vender.'}
-          </Text>
-        }
-        renderItem={({ item }) => {
-          const n = qtd[item.id] ?? 0;
-          const falta = item.trackStock && n > item.stock;
-          return (
-            <View className={`flex-row items-center gap-2 rounded-dd border p-2 pl-4 ${n ? 'border-coral bg-coral/10' : 'border-border-strong bg-surface-1'}`}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Adicionar ${item.name}`} onPress={() => mudar(item.id, 1)} className="min-h-touch flex-1 justify-center">
-                <Text className="text-[16px] text-lav-clara" numberOfLines={1}>
-                  {item.name}
-                </Text>
-                <Text className={`text-[13px] ${falta ? 'text-erro' : 'text-lav-suave'}`}>
-                  {formatBRL(item.priceCents)}
-                  {item.trackStock ? ` · ${item.stock <= 0 ? 'sem estoque' : `${formatQuantity(item.stock, item.unit)} em estoque`}` : ''}
-                </Text>
-              </Pressable>
-              {n > 0 ? (
-                <View className="flex-row items-center gap-1">
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Tirar um ${item.name}`} onPress={() => mudar(item.id, -1)} className="h-11 w-11 items-center justify-center rounded-full bg-surface-2">
-                    <Ionicons name="remove" size={20} color="#eaedfe" />
-                  </Pressable>
-                  <Text className="min-w-[28px] text-center text-[17px] font-semibold text-lav-clara">{n}</Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Mais um ${item.name}`} onPress={() => mudar(item.id, 1)} className="h-11 w-11 items-center justify-center rounded-full bg-coral">
-                    <Ionicons name="add" size={20} color="#0a0b1e" />
-                  </Pressable>
-                </View>
-              ) : null}
-            </View>
-          );
-        }}
-      />
-      <Rodape>
-        <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel="Forma de pagamento">
-          {metodos.map((m) => (
-            <Chip key={m.value} texto={m.label} ativo={metodo === m.value} onPress={() => (setMetodo(m.value), setErro(null))} />
-          ))}
-        </View>
-        {metodo === 'cash' ? <CampoValor rotulo={troco > 0 ? `Recebi em dinheiro · troco ${formatBRL(troco)}` : 'Recebi em dinheiro (para o troco)'} valor={recebido} onChange={setRecebido} /> : null}
-        {has('customers') ? (
-          <Pressable accessibilityRole="button" onPress={() => setEscolherCliente(true)} className="min-h-touch flex-row items-center gap-2">
-            <Ionicons name="person-outline" size={18} color="#c6c9e7" />
-            <Text className="flex-1 text-[15px] text-lav-suave">{cliente ? cliente.name : metodo === 'store_credit' ? 'Escolha o cliente do fiado' : 'Cliente (opcional)'}</Text>
-            <Ionicons name="chevron-forward" size={18} color="#4a4f7d" />
-          </Pressable>
-        ) : null}
-        {erro ? <Aviso tom="erro" texto={erro} /> : null}
-        {!erro && faltando.length > 0 && !bloqueia ? (
-          <Text className="text-[13px] text-aviso">Sem saldo suficiente de {faltando.map((l) => porId.get(l.productId)?.name).join(', ')}. A venda passa e o estoque fica negativo.</Text>
-        ) : null}
-        <Botao titulo={linhas.length ? `Confirmar ${formatBRL(total)}` : 'Toque nos produtos'} onPress={() => void confirmar()} carregando={salvando} />
-      </Rodape>
-    </Tela>
+      </Sheet>
+    </>
   );
 }

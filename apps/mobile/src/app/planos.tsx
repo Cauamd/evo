@@ -1,18 +1,22 @@
 import { PLANS, PLAN_LABEL, evoWhatsAppLink, planPriceLabel, type BillingCycle, type PlanId } from '@evo/core';
 import { usePlan, useRequestPlan } from '@evo/data';
 import * as Linking from 'expo-linking';
+import { MessageCircle } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 
-import { Aviso, Botao, Pilula } from '@/ui/primitives';
-import { Tela } from '@/ui/kit';
+import { Page } from '@/ui/casca/Page';
+import { Aviso, Botao, Card, Chips, Selo, Texto } from '@/ui/evo';
 
-/** Planos: compara os quatro, mostra o atual e abre o pedido de mudança (o pagamento é combinado com o Evo). */
+/** Planos: carrossel dos quatro, com o atual marcado. O pedido de mudança vai para o Evo, que combina o pagamento. */
 export default function Planos() {
   const atual = usePlan();
   const pedir = useRequestPlan();
+  const { width } = useWindowDimensions();
   const [ciclo, setCiclo] = useState<BillingCycle>('monthly');
   const [msg, setMsg] = useState('');
+  const [indice, setIndice] = useState(Math.max(0, PLANS.findIndex((p) => p.id === atual)));
+  const larg = Math.round((width - 32) * 0.86);
 
   const quero = async (plano: Exclude<PlanId, 'essencial'>) => {
     setMsg('');
@@ -25,24 +29,55 @@ export default function Planos() {
   };
 
   return (
-    <Tela titulo="Planos">
-      <ScrollView contentContainerClassName="gap-4 px-4 pb-10">
-        <Text className="text-[15px] text-lav-suave">Seu plano agora: <Text className="font-semibold text-lav-clara">{PLAN_LABEL[atual]}</Text></Text>
-        <View className="flex-row gap-2">
-          <Pilula texto="Mensal" ativo={ciclo === 'monthly'} onPress={() => setCiclo('monthly')} />
-          <Pilula texto="Anual" ativo={ciclo === 'yearly'} onPress={() => setCiclo('yearly')} />
-        </View>
+    <Page
+      titulo="Planos"
+      sub={`· ${PLAN_LABEL[atual]}`}
+      voltar
+      hero={
+        <Chips
+          rotulo="Cobrança"
+          valor={ciclo}
+          onChange={setCiclo}
+          opcoes={[
+            { id: 'monthly', rotulo: 'Mensal' },
+            { id: 'yearly', rotulo: 'Anual' },
+          ]}
+        />
+      }>
+      <View className="gap-4">
         {msg ? <Aviso tom={msg.startsWith('Pedido') ? 'sucesso' : 'erro'} texto={msg} /> : null}
-        {PLANS.map((p) => (
-          <View key={p.id} className={`gap-2 rounded-dd border p-4 ${p.id === atual ? 'border-coral' : 'border-border-strong'} bg-surface-1`}>
-            <Text className="text-[20px] font-bold text-lav-clara">{p.name}</Text>
-            <Text className="text-[14px] text-lav-suave">{p.audience}</Text>
-            <Text className="text-[18px] font-semibold text-lav-clara">{planPriceLabel(p, ciclo)}</Text>
-            {p.id === atual ? <Text className="text-[14px] font-semibold text-coral">Seu plano</Text> : p.id !== 'essencial' ? <Botao titulo={`Quero o ${p.name}`} variante="secundario" carregando={pedir.isPending} onPress={() => void quero(p.id as Exclude<PlanId, 'essencial'>)} /> : null}
-          </View>
-        ))}
-        <Botao titulo="Falar com o Evo no WhatsApp" variante="secundario" onPress={() => void Linking.openURL(evoWhatsAppLink('Olá! Quero saber mais sobre os planos do Evo.'))} />
-      </ScrollView>
-    </Tela>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          snapToInterval={larg + 12}
+          decelerationRate="fast"
+          className="-mx-4"
+          contentContainerClassName="gap-3 px-4"
+          onMomentumScrollEnd={(e) => setIndice(Math.round(e.nativeEvent.contentOffset.x / (larg + 12)))}
+          accessibilityLabel="Planos">
+          {PLANS.map((p) => (
+            <Card key={p.id} className={`gap-2 ${p.id === atual ? 'border-indigo' : ''}`} style={{ width: larg }}>
+              <View className="flex-row items-center justify-between gap-2">
+                <Texto v="h3">{p.name}</Texto>
+                {p.id === atual ? <Selo texto="Seu plano" tom="indigo" /> : null}
+              </View>
+              <Texto v="legenda" cor="inkSoft">
+                {p.audience}
+              </Texto>
+              <Texto v="num" style={{ fontSize: 26, lineHeight: 30 }}>
+                {planPriceLabel(p, ciclo)}
+              </Texto>
+              {p.id !== atual && p.id !== 'essencial' ? <Botao titulo={`Quero o ${p.name}`} cheio carregando={pedir.isPending} onPress={() => void quero(p.id as Exclude<PlanId, 'essencial'>)} /> : null}
+            </Card>
+          ))}
+        </ScrollView>
+        <View accessibilityElementsHidden className="flex-row justify-center gap-1.5">
+          {PLANS.map((p, i) => (
+            <View key={p.id} className={`h-2 rounded-full ${i === indice ? 'w-5 bg-indigo' : 'w-2 bg-indigo/25'}`} />
+          ))}
+        </View>
+        <Botao titulo="Falar com o Evo no WhatsApp" icone={MessageCircle} variante="secundario" cheio onPress={() => void Linking.openURL(evoWhatsAppLink('Olá! Quero saber mais sobre os planos do Evo.'))} />
+      </View>
+    </Page>
   );
 }

@@ -1,0 +1,155 @@
+# Roteiro de teste do app (aparelho Android)
+
+Cada PR do app acrescenta aqui o roteiro das telas que mexeu (`plano-app-visual.md`). Teste em **aparelho real** com o build de desenvolvimento do EAS (`eas build --profile development --platform android`). O Expo web só serve para conferir layout, não gesto, teclado, háptica, biometria nem câmera.
+
+Marque ao testar: **OK**, **Falhou** (diga a tela e o passo) ou **Não testado**.
+
+## V1 Fundação visual
+
+Pré-requisito: build novo, porque `react-native-svg` tem código nativo.
+
+1. **Splash e fontes.** Abra o app do zero. A splash fica até o texto estar pronto; ao abrir, o texto não "pula" de fonte.
+2. **Galeria.** Na tela inicial, role até o fim e toque em **Galeria do novo visual (dev)**. (Só existe em build de desenvolvimento; em produção a rota volta para a tela inicial.)
+3. **Tipografia.** Cada linha aparece com tamanho diferente; `num` e `dado` em fonte de números (IBM Plex Mono) e `R$ 12.345,67` alinhado.
+4. **Ícones.** Quatro ícones de linha (casa, sacola, pessoas, sino) nítidos, sem borrão, e o botão coral redondo com o ✓.
+5. **Botões.** O botão coral "Nova venda" ocupa a largura toda e tem sombra laranja. Toque em **Carregando**: vira círculo girando e não responde a novo toque. "Desabilitado" fica apagado e não responde.
+6. **Campos.** Toque em "Nome do cliente": borda lavanda e teclado aparecem, e o campo não fica escondido pelo teclado ao rolar. "E-mail" mostra o erro em vermelho. "Telefone" abre o teclado numérico.
+7. **Preço de venda.** Digite `1`, `2`, `5`, `0`: o campo mostra `0,01`, `0,12`, `1,25`, `12,50`. Apague tudo e volte a vazio.
+8. **Quantidade.** `−` para em 1, `+` para em 50, e dá para digitar um número. Apagar o número e sair do campo volta para 1.
+9. **Chips.** Tocar troca o chip ativo (fundo índigo). Alvo de toque confortável com o polegar.
+10. **Esqueleto.** Os dois cartões e a barra pulsam suavemente. Com "remover animações" ligado nas configurações do Android, ficam parados.
+11. **Vazio e erro.** Mensagens em português; o botão "Tentar de novo" está visível.
+12. **Texto grande.** Em Configurações do Android, aumente o tamanho da fonte para o máximo e volte à galeria: nenhum texto fica cortado nem sobrepõe outro.
+13. **App inteiro continua igual.** Entrar, abrir Vendas, Produtos e Clientes: as telas atuais aparecem como antes (ainda são as antigas, escuras).
+
+## V2 Casca (abas, (+), folhas, Page)
+
+Pré-requisito: build novo (entram `expo-haptics` e `react-native-keyboard-controller`, ambos com código nativo). **Este é o teste que libera o V3.**
+
+**Abas e navegação**
+1. Depois do login, aparece a barra inferior: Início, Vendas, (+) coral elevado, Clientes, Mais. O (+) fica acima da barra, centralizado, e o **toque na parte que sobe acima da barra funciona**.
+2. Toque em Vendas e Clientes: troca de aba sem recarregar. Cada toque dá uma vibração leve (some se o aparelho estiver no silencioso total).
+3. Em Vendas, abra uma venda e volte: volta para a aba, e a barra continua lá. Nas telas de detalhe e formulário (nova venda, produto, cliente) a barra **não** aparece.
+4. Com o módulo **Vendas** ou **Clientes** desligado (Mais, Módulos), a aba some e o (+) continua no centro.
+
+**Botão (+)**
+5. Abre a folha "Criar" subindo com mola. Mostra só o que dá para fazer: sem módulo, em modo só leitura (assinatura vencida) ou sem permissão (funcionário não cria produto nem compra), o atalho não aparece.
+6. Toque em "Nova venda": a folha fecha e abre a tela de venda.
+
+**Folhas (Criar, Mais, Conta)**
+7. Arraste a folha para baixo (por qualquer lugar da alça e do título): fecha. Arraste só um pouco e solte: volta para cima.
+8. Toque no fundo escuro: fecha. Toque no X: fecha.
+9. **Botão voltar do Android** com a folha aberta: fecha só a folha (não sai da tela). Com a folha fechada, volta normalmente.
+10. Abra "Mais": os módulos ligados aparecem em grade de 3 colunas. Dono vê também Contas a pagar, Equipe e convites, Módulos e Planos; funcionário não. "Sair da conta" sai.
+11. Em "Mais", toque em Produtos: abre a lista e o voltar leva à aba onde estava.
+
+**Page (tela de teste)**
+12. Na tela inicial, role até o fim, abra **Galeria do novo visual (dev)** e toque em **Testar a casca (Page)**.
+13. Ao rolar, o título grande diminui e some, e o título pequeno aparece no topo. A busca **gruda** no alto da folha lavanda. A barra "Total / Nova venda" fica fixa no pé.
+14. Toque na busca e digite: o teclado não cobre o campo nem a barra fixa.
+15. Sino mostra o número de avisos novos (até 9+). O círculo com iniciais abre a folha da conta: troca de empresa, "Nova empresa ou convites" e sair.
+
+**Não pode ter mudado**
+16. Início, Vendas e Clientes têm o mesmo conteúdo de antes (continuam no visual escuro antigo até o V3, V4 e V5). A fila de vendas sem internet e o bloqueio por digital continuam funcionando.
+17. Link de recuperação de senha (`evo://`) e login: abrem as mesmas telas de antes.
+18. Com "remover animações" ligado no Android: as folhas abrem e fecham sem movimento.
+
+**Não está neste PR (de propósito):** o botão de busca no topo (entra no V9 com a tela de busca) e o conteúdo novo das telas.
+
+## V3 Início
+
+Pré-requisito: build novo (entra `expo-linear-gradient`, código nativo).
+
+1. Abra o app: saudação "Bom dia/Boa tarde/Boa noite, <nome>" no topo escuro, nome da empresa e botão do mês.
+2. O primeiro indicador (degradê escuro) mostra o arrecadado do mês e a variação sobre o mês anterior (↑ verde ou ↓ vermelha). Arraste para o lado: os outros indicadores (ano, a receber, a pagar, clientes, estoque baixo) aparecem e o carrossel encaixa.
+3. Funcionário **não** vê lucro, "A pagar" nem custo. Dono vê.
+4. "Ver quem deve", "Ver contas" e "Ver estoque" abrem as telas certas.
+5. Toque no botão do mês: abre a folha com duas rodas (mês e ano). Role e toque em Pronto: os números e o gráfico mudam.
+6. Gráfico "Vendas por mês": toque numa barra e o valor dela aparece em cima. Empresa sem vendas no ano mostra a mensagem em vez do gráfico.
+7. "Mais vendidos no mês": barras horizontais com valor.
+8. Faixa de teste grátis/vencimento aparece só quando faz sentido. Aviso de vendas esperando internet continua aparecendo (desligue a internet e faça uma venda para ver).
+9. Módulo Painel desligado: mensagem explicando, com botão "Ver módulos" só para o dono.
+10. Sem internet/erro do servidor: cartão com "Tentar de novo".
+11. Empresa nova (dono): aparece "Vamos configurar sua empresa" e "Primeiros passos" com itens que riscam ao concluir.
+12. Toque no cartão de avisos: abre Avisos. Bloqueio por digital continua na parte de baixo.
+13. Com fonte do sistema no máximo: nada cortado.
+
+## V4 Vendas
+
+Sem dependência nativa nova (o V3 já trouxe tudo). Os componentes novos (`Busca`, `Selo`, `Aviso`, `Linha`, `Deslizavel`, `Avatar`, `Interruptor`) e o `PageLista` (lista com título que encolhe) entram aqui e são usados nas próximas telas.
+
+1. Aba **Vendas**: topo escuro com total vendido, número de vendas e botão "Nova venda" (some no modo só leitura). Chips Hoje, 7 dias e 30 dias trocam o período e o total.
+2. Role a lista: o título grande encolhe e **a busca gruda** no alto da folha. Digite um nome ou número: a lista filtra. Nada encontrado mostra mensagem útil.
+3. Puxe a lista para baixo: atualiza e reenvia vendas da fila.
+4. Cada venda é um cartão (número, cliente, data, forma de pagamento, total). Cancelada fica apagada com o selo vermelho.
+5. **Nova venda:** busque um produto, toque nele (+1) e use − e +. Escolha a forma de pagamento nos chips. Dinheiro mostra "Recebi" e o troco. O rodapé **sobe junto com o teclado** e não cobre o campo.
+6. "Cliente (opcional)" abre uma folha cheia com a lista; "Cadastrar cliente novo" volta com o cliente já escolhido.
+7. Confirmar volta para Vendas com o aviso verde "Venda #N registrada" (e troco).
+8. **Modo avião:** faça uma venda sem internet. Aparece "Venda guardada no aparelho" e, em Vendas, o aviso amarelo com "Enviar agora". Volte a internet: sobe sozinha, sem duplicar (confira no web).
+9. **Detalhe da venda:** itens, total, pagamento, fiado com "Receber". "Compartilhar comprovante" abre o compartilhamento. "Cancelar venda" (só dono ou quem pode) abre uma folha com o motivo; sem motivo mostra erro; confirmada, a venda fica cancelada e o estoque volta.
+10. Funcionário sem permissão não vê "Cancelar venda".
+
+## V5 Clientes
+
+1. Aba **Clientes**: lista de cartões com avatar de iniciais, nome, telefone e (com funil ligado) a etapa. Busca fixa filtra por nome, telefone ou documento.
+2. **Deslize um cliente para a direita** até passar da metade: abre a Nova venda **já com o cliente escolhido** (se o módulo Vendas estiver ligado e a assinatura em dia). Solte antes do limite: o cartão volta sem fazer nada.
+3. **Deslize para a esquerda** (só dono): abre a folha "Excluir ...?". Em cliente **sem compras** exclui. Em cliente **com compras** a folha troca para "Inativar": ele some da lista e o histórico fica.
+4. A lista rola normalmente na vertical mesmo com o gesto de deslizar (o gesto só pega no movimento para o lado).
+5. Botão "Novo cliente" (some no modo só leitura). Formulário: nome, telefone com máscara, aviso de duplicidade em amarelo, e-mail, CPF/CNPJ, aniversário, tags, etapa do funil, CEP que preenche o endereço, anotações. O botão Salvar fica **fixo no pé e sobe com o teclado**.
+6. "Cadastrar cliente novo" dentro da venda abre o formulário curto (nome e telefone) e volta para a venda com o cliente escolhido.
+7. **Ficha do cliente:** avatar, WhatsApp, Editar, Registrar venda, indicadores (compras, total, ticket médio, última compra), dados, tags, mais comprados, anotações (salvar e apagar) e histórico de compras que abre a venda.
+8. Funcionário vê tudo, cadastra e edita, mas não tem a ação de excluir.
+
+## V6 Produtos e estoque
+
+1. **Mais, Produtos:** chips Produtos, Insumos e Serviços trocam o tipo; busca fixa filtra por nome, código ou categoria. Cada cartão mostra preço, categoria, **barra do estoque** (verde, amarela ou vermelha conforme o mínimo), selo "Está acabando" ou "Sem estoque" e, **só para quem vê custo**, o lucro em R$ e %.
+2. Funcionário sem permissão de editar: cartões não abrem o formulário e não aparece "Novo cadastro".
+3. **Formulário:** unidade em chips; custo e preço em reais digitados como na maquininha; com custo e preço o aviso verde (ou vermelho se negativo) mostra **o lucro ao vivo**. Categoria nova é criada ao salvar. "Controlar estoque" liga/desliga os campos de quantidade e mínimo. Salvar fica fixo no pé e sobe com o teclado. Produto com ficha técnica mostra o custo calculado, só leitura.
+4. "Inativar" tira o produto das vendas e mantém o histórico; "Reativar" volta.
+5. **Mais, Estoque:** chips Todos, Acabando (n), Sem estoque (n); botões "O que repor" (com compras e custo) e "Contagem" (estoque avançado).
+6. **Item do estoque:** saldo grande, histórico de movimentos com + verde e − vermelho. "Entrada" abre folha com quantidade e observação. "Ajustar" pede Tirar/Somar, quantidade, motivo e passa por uma **tela de confirmação** que mostra o saldo antes e depois.
+7. Funcionário sem permissão de ajustar estoque não vê Entrada nem Ajustar.
+8. **Contagem:** "Ler código de barras" pede permissão da câmera; lê um código e filtra o produto; sem câmera, busque pelo nome. Digite o contado nos itens e "Aplicar contagem" ajusta de uma vez e mostra quantos itens mudaram. (A leitura de código só vale testar no aparelho.)
+
+## V7 Compras, fornecedores e contas
+
+1. **Mais, Compras** (só quem vê custo): chips Compras e O que repor (com contagem). Cada compra mostra número, fornecedor, data, total e selo A caminho, A pagar, Paga ou Cancelada. **Deslize uma compra para a direita**: marca como paga na hora (some o aviso "A pagar" e o selo muda).
+2. **O que repor:** itens no mínimo, com a quantidade sugerida. Tocar abre Registrar compra já com produto, quantidade e último fornecedor.
+3. **Registrar compra:** fornecedor em chips (e "Novo fornecedor" ali mesmo), itens com produto do estoque, quantidade e valor em reais; forma de pagamento, parcelas no crédito, vencimento `dd/mm/aaaa`, "Já paguei" e "Já recebi a mercadoria" (com a prévia do custo médio). O **total fica fixo no pé com o botão** e sobe com o teclado.
+4. **Detalhe da compra:** itens e totais. "Recebi a mercadoria" abre confirmação (atualizar custo); "Marcar como paga" alterna; "Cancelar compra" pede o motivo em folha.
+5. **Fornecedores (tela nova, só consulta):** em Mais. Cartões que abrem e fecham; telefone, WhatsApp, links de pedido (abrem o navegador) e Compartilhar contato.
+6. **A receber (fiado):** total e atrasado em cima; busca por cliente; cada cartão tem avatar, valor que falta e selo de vencimento. Receber: valor com o botão "Receber tudo", forma de pagamento e "Cobrar pelo WhatsApp".
+7. **Contas a pagar** (dono, plano Completo): totais, lista por vencimento, **deslizar marca como paga**, tocar abre a confirmação (marcar ou desfazer), "Nova conta" abre folha. Fora do plano mostra o convite para ver os planos.
+
+## V8 Funil e relatórios (telas novas no app)
+
+Pré-requisito: build novo (entram `expo-sharing` e `expo-file-system`, código nativo).
+
+1. **Funil** (Mais, com o módulo Funil ligado): chips Conversando, Em andamento e Finalizado, cada um com o **número de clientes**. A lista mostra os clientes da etapa, do mais antigo para o mais novo, com "Há N dias nesta etapa" (amarelo em Conversando a partir de 5 dias).
+2. "Mover para…" abre uma folha com as três etapas (a atual fica desabilitada). Escolher move o cliente e o contador dos chips muda na hora. "WhatsApp" abre o app com a mensagem pronta. Tocar no nome abre a ficha.
+3. Funcionário em modo só leitura (assinatura vencida) não vê "Mover para…". Com o funil desligado, a tela explica e não abre nada.
+4. **Resumo de vendas** (Mais, Resumo): período em chips (Hoje, Este mês, 3 meses, Este ano); cartões de vendido, entrou, média, fiado e (só quem vê custo) lucro; barras por forma de pagamento e mais vendidos. Período sem venda mostra a mensagem vazia.
+5. **Exportar planilha:** abre o Compartilhar do Android com um `.csv`. Abra no e-mail ou no Drive e depois no Excel/Sheets: acentos corretos, colunas separadas por ponto e vírgula, valores como `12,50`. Confira que os totais batem com a tela e com a planilha da web.
+6. **Relatório de compras** (Mais, só quem vê custo): comprado, número de compras (e canceladas), já pago, em aberto, barras por fornecedor e a mesma exportação.
+7. Funcionário sem permissão de ver custos não vê esse item no Mais e, se abrir o endereço, vê a mensagem de acesso.
+
+## V9 Mais, busca, avisos, planos e gestão
+
+1. **Busca:** a lupa no topo de qualquer tela abre "Buscar". Digite parte do nome, telefone (só números) ou código/categoria do produto: aparecem Clientes e Produtos (só dos módulos ligados). Tocar abre a ficha do cliente ou o produto. Sem resultado mostra a mensagem vazia.
+2. **Mais:** os módulos ligados aparecem como atalhos; "Contas a pagar" em plano abaixo do Completo mostra "Plano Completo" e leva à tela de planos.
+3. **Avisos:** deslize um aviso para a esquerda para remover; "Limpar tudo" remove todos; aparece a faixa "N avisos removidos" com **Desfazer** (traz de volta). "Marcar como lidos" zera o contador do sino. Tocar num aviso abre a tela relacionada.
+4. **Planos:** carrossel dos quatro planos (arraste de lado; os pontos mostram onde está), chips Mensal/Anual mudam o preço, o plano atual vem marcado "Seu plano". "Quero o…" envia o pedido. Funcionário vê, mas só o dono consegue pedir.
+5. **Módulos:** lista com chaves de liga/desliga; módulo com dependência fica travado e explica o porquê. Funcionário vê tudo travado.
+6. **Equipe (dono):** convidar por e-mail, lista de quem acessa com avatar, "Remover" pede confirmação em folha, cancelar convite.
+7. **Caixa:** valor esperado em destaque; abrir com troco, sangria, suprimento, fechar (confirma e mostra a diferença). **Orçamentos:** deslizar (ou tocar) abre o WhatsApp com o link.
+
+## V10 Entrada (login, cadastro, recuperar senha, empresa, começar) e limpeza
+
+1. **Entrar:** fundo escuro com degradê parado, marca "evo", título grande e campos de 48 px. O olho mostra/esconde a senha. Teclado aberto: o botão **Entrar continua visível** (a tela rola). Erro de senha aparece em português no aviso vermelho.
+2. **Cadastro:** cinco campos, força da senha, caixa de aceite dos termos (alvo de 48 px); sem aceitar, mostra o erro. Conta criada sem sessão mostra o aviso para confirmar o e-mail.
+3. **Esqueci a senha / Nova senha:** abrir o link do e-mail leva à tela de senha nova; link vencido mostra o aviso e "Pedir um link novo".
+4. **Empresa (primeiro acesso):** convites pendentes em cartão, escolha do tipo de negócio em chips, "Criar empresa".
+5. **Começar (dono):** três passos, título "Começar · passo N de 3", botão principal fixo no pé que sobe com o teclado, "Pular" no topo.
+6. **Bloqueio por biometria:** com a biometria ligada, ao abrir o app (ou voltar depois de 30 s) aparece "Evo bloqueado" no novo visual e o pedido de digital/rosto; "Desbloquear" tenta de novo.
+7. **Limpeza:** o kit antigo (`ui/kit`, `ui/primitives`, `TelaAuth`, `ui/assinatura`) foi removido; nenhuma tela usa mais Ionicons.
+8. **Pendente do aparelho (gate do plano):** rodar V1 a V10 num Android real antes de distribuir o APK a testadores.

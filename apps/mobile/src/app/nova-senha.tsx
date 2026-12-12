@@ -1,15 +1,15 @@
-import { newPasswordSchema, parseAuthLink } from '@evo/core';
+import { newPasswordSchema, parseAuthLink, type NewPasswordValues } from '@evo/core';
 import { AuthError, useAuth } from '@evo/data';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as Linking from 'expo-linking';
-import { Link, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
-import type { NewPasswordValues } from '@evo/core';
-import { Aviso, Botao, Campo, LinkTexto } from '@/ui/primitives';
-import { TelaAuth } from '@/ui/TelaAuth';
+import { rota } from '@/lib/ir';
+import { LinkEntrada, TelaEntrada } from '@/ui/casca/TelaEntrada';
+import { Aviso, Botao, Campo } from '@/ui/evo';
 
 /** Destino do link do e-mail "Esqueci a senha": entra com os tokens do link e pede a senha nova. */
 export default function NovaSenha() {
@@ -44,38 +44,22 @@ export default function NovaSenha() {
 
   if (!session) {
     return (
-      <TelaAuth titulo="Crie uma senha nova." subtitulo="Abra o link que enviamos para o seu e-mail.">
+      <TelaEntrada titulo="Crie uma senha nova." sub="Abra o link que enviamos para o seu e-mail.">
         {erroLink ? <Aviso tom="erro" texto={erroLink} /> : null}
         <View className="items-center">
-          <Link href="/recuperar" asChild>
-            <LinkTexto texto="Pedir um link novo" onPress={() => {}} />
-          </Link>
-          <Link href="/entrar" asChild>
-            <LinkTexto texto="Voltar para o login" onPress={() => {}} />
-          </Link>
+          <LinkEntrada texto="Pedir um link novo" onPress={() => router.push(rota('/recuperar'))} />
+          <LinkEntrada texto="Voltar para o login" onPress={() => router.push(rota('/entrar'))} />
         </View>
-      </TelaAuth>
+      </TelaEntrada>
     );
   }
 
   return (
-    <TelaAuth titulo="Crie uma senha nova." subtitulo="Só mais um passo para voltar.">
-      <Controller
-        control={control}
-        name="password"
-        render={({ field }) => (
-          <Campo rotulo="Senha nova" value={field.value} onChangeText={field.onChange} secureTextEntry autoComplete="new-password" placeholder="Pelo menos 8 caracteres" erro={errors.password?.message} />
-        )}
-      />
-      <Controller
-        control={control}
-        name="confirm"
-        render={({ field }) => (
-          <Campo rotulo="Repita a senha" value={field.value} onChangeText={field.onChange} secureTextEntry autoComplete="new-password" placeholder="Digite de novo" erro={errors.confirm?.message} />
-        )}
-      />
+    <TelaEntrada titulo="Crie uma senha nova." sub="Só mais um passo para voltar.">
+      <Controller control={control} name="password" render={({ field }) => <Campo tom="escuro" rotulo="Senha nova" value={field.value} onChangeText={field.onChange} secureTextEntry autoComplete="new-password" placeholder="Pelo menos 8 caracteres" erro={errors.password?.message} />} />
+      <Controller control={control} name="confirm" render={({ field }) => <Campo tom="escuro" rotulo="Repita a senha" value={field.value} onChangeText={field.onChange} secureTextEntry autoComplete="new-password" placeholder="Digite de novo" erro={errors.confirm?.message} />} />
       {erroGeral ? <Aviso tom="erro" texto={erroGeral} /> : null}
-      <Botao titulo="Salvar senha nova" onPress={enviar} carregando={isSubmitting} />
-    </TelaAuth>
+      <Botao titulo="Salvar senha nova" cheio tamanho="lg" onPress={enviar} carregando={isSubmitting} />
+    </TelaEntrada>
   );
 }

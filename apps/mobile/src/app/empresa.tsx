@@ -1,13 +1,13 @@
 import { newCompanySchema, SEGMENTS, type NewCompanyValues } from '@evo/core';
 import { AuthError, useCompany, usePendingInvites } from '@evo/data';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Aviso, Botao, Campo, LinkTexto, Pilula, Secao } from '@/ui/primitives';
-import { TelaAuth } from '@/ui/TelaAuth';
+import { LinkEntrada, TelaEntrada } from '@/ui/casca/TelaEntrada';
+import { Aviso, Botao, Campo, Chip, Texto } from '@/ui/evo';
 
 /** Primeiro acesso: aceitar um convite ou criar a empresa. Também serve para criar outra empresa. */
 export default function Empresa() {
@@ -20,10 +20,7 @@ export default function Empresa() {
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<NewCompanyValues>({
-    resolver: zodResolver(newCompanySchema),
-    defaultValues: { name: '', document: '', segment: '' },
-  });
+  } = useForm<NewCompanyValues>({ resolver: zodResolver(newCompanySchema), defaultValues: { name: '', document: '', segment: '' } });
 
   const criar = handleSubmit(async (v) => {
     setErroGeral('');
@@ -50,56 +47,51 @@ export default function Empresa() {
   const pendentes = convites.data ?? [];
 
   return (
-    <TelaAuth titulo="Sua empresa." subtitulo="Crie a sua ou entre numa que te convidou.">
+    <TelaEntrada titulo="Sua empresa." sub="Crie a sua ou entre numa que te convidou.">
       {pendentes.length > 0 ? (
-        <Secao titulo="Você foi convidado">
+        <View className="gap-3">
+          <Texto v="tag" cor="lavSuave" accessibilityRole="header" style={{ textTransform: 'uppercase' }}>
+            Você foi convidado
+          </Texto>
           {pendentes.map((c) => (
-            <View key={c.id} className="gap-3 rounded-ctl border border-info/30 bg-info/10 p-3.5">
-              <Text className="text-[16px] font-semibold text-lav-clara">{c.companyName}</Text>
-              <Botao titulo="Entrar nesta empresa" onPress={() => void aceitar(c.id)} carregando={aceitando === c.id} />
+            <View key={c.id} className="gap-3 rounded-card border border-line bg-surface-1 p-4">
+              <Texto v="h4" cor="lavClara">
+                {c.companyName}
+              </Texto>
+              <Botao titulo="Entrar nesta empresa" cheio onPress={() => void aceitar(c.id)} carregando={aceitando === c.id} />
             </View>
           ))}
-        </Secao>
-      ) : null}
-
-      <Secao titulo={pendentes.length > 0 ? 'Ou crie uma empresa sua' : 'Criar empresa'}>
-        <Controller
-          control={control}
-          name="name"
-          render={({ field }) => <Campo rotulo="Nome da empresa" value={field.value} onChangeText={field.onChange} placeholder="Loja da Maria" erro={errors.name?.message} />}
-        />
-        <Controller
-          control={control}
-          name="document"
-          render={({ field }) => (
-            <Campo rotulo="CPF ou CNPJ (opcional)" value={field.value} onChangeText={field.onChange} keyboardType="number-pad" placeholder="Só números" erro={errors.document?.message} />
-          )}
-        />
-        <Controller
-          control={control}
-          name="segment"
-          render={({ field }) => (
-            <View className="gap-1.5">
-              <Text className="text-[14px] font-medium text-lav-suave">Tipo de negócio</Text>
-              <View className="flex-row flex-wrap gap-2">
-                {SEGMENTS.map((s) => (
-                  <Pilula key={s.value} texto={s.label} ativo={field.value === s.value} onPress={() => field.onChange(field.value === s.value ? '' : s.value)} />
-                ))}
-              </View>
-            </View>
-          )}
-        />
-        {erroGeral ? <Aviso tom="erro" texto={erroGeral} /> : null}
-        <Botao titulo="Criar empresa" onPress={criar} carregando={isSubmitting} />
-      </Secao>
-
-      {companies.length > 0 ? (
-        <View className="items-center">
-          <Link href="/" asChild>
-            <LinkTexto texto="Voltar ao início" onPress={() => {}} />
-          </Link>
         </View>
       ) : null}
-    </TelaAuth>
+
+      <Texto v="tag" cor="lavSuave" accessibilityRole="header" style={{ textTransform: 'uppercase' }}>
+        {pendentes.length > 0 ? 'Ou crie uma empresa sua' : 'Criar empresa'}
+      </Texto>
+      <Controller control={control} name="name" render={({ field }) => <Campo tom="escuro" rotulo="Nome da empresa" value={field.value} onChangeText={field.onChange} placeholder="Loja da Maria" erro={errors.name?.message} />} />
+      <Controller control={control} name="document" render={({ field }) => <Campo tom="escuro" rotulo="CPF ou CNPJ (opcional)" value={field.value} onChangeText={field.onChange} keyboardType="number-pad" placeholder="Só números" erro={errors.document?.message} />} />
+      <Controller
+        control={control}
+        name="segment"
+        render={({ field }) => (
+          <View className="gap-2">
+            <Texto v="corpo" peso={500} cor="lavClara" style={{ fontSize: 14, lineHeight: 20 }}>
+              Tipo de negócio
+            </Texto>
+            <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
+              {SEGMENTS.map((s) => (
+                <Chip key={s.value} rotulo={s.label} ativo={field.value === s.value} onPress={() => field.onChange(field.value === s.value ? '' : s.value)} />
+              ))}
+            </View>
+          </View>
+        )}
+      />
+      {erroGeral ? <Aviso tom="erro" texto={erroGeral} /> : null}
+      <Botao titulo="Criar empresa" cheio tamanho="lg" onPress={criar} carregando={isSubmitting} />
+      {companies.length > 0 ? (
+        <View className="items-center">
+          <LinkEntrada texto="Voltar ao início" onPress={() => router.replace('/')} />
+        </View>
+      ) : null}
+    </TelaEntrada>
   );
 }
