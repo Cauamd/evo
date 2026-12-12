@@ -48,6 +48,15 @@ Deno.serve(async (req) => {
   if (!auth.user) return json({ error: 'Sua sessão venceu. Entre de novo.' }, 401);
   if (email === (auth.user.email ?? '').toLowerCase()) return json({ error: 'Você já faz parte da empresa.' }, 400);
 
+  // Limites de abuso: 10 convites por hora por empresa e o mesmo e-mail só a cada 10 minutos.
+  const { error: erroLimite } = await userClient.rpc('register_invite_send', { p_company: companyId, p_email: email });
+  if (erroLimite) {
+    if (erroLimite.code === '54000') return json({ error: erroLimite.message }, 429);
+    if (erroLimite.code === '42501') return json({ error: 'Só o dono da empresa pode convidar.' }, 403);
+    console.error('invite-staff: limite', erroLimite.code);
+    return json({ error: 'Não deu para enviar o convite agora. Tente de novo em instantes.' }, 500);
+  }
+
   // Convite pendente repetido: não duplica.
   const { data: pendente } = await userClient
     .from('company_invites')
