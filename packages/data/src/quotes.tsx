@@ -109,6 +109,27 @@ export function useQuotes() {
   });
 }
 
+/** Orçamentos de um cliente (da ficha dele). Os mais novos primeiro. */
+export function useCustomerQuotes(customerId: string | null, enabled = true) {
+  const { client, active } = useCompany();
+  const companyId = active?.id ?? null;
+  return useQuery({
+    queryKey: ['quotes', companyId, 'customer', customerId],
+    enabled: !!companyId && !!customerId && enabled,
+    queryFn: async (): Promise<Quote[]> => {
+      const { data, error } = await client
+        .from('quotes')
+        .select(COLS)
+        .eq('company_id', companyId!)
+        .eq('customer_id', customerId!)
+        .order('number', { ascending: false })
+        .limit(50);
+      if (error) fail(error);
+      return ((data ?? []) as unknown as Linha[]).map(paraQuote);
+    },
+  });
+}
+
 export interface SaveQuoteInput {
   id?: string;
   customerId?: string | null;

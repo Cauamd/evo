@@ -8,6 +8,7 @@ import { Linking, Pressable, View } from 'react-native';
 import { recado } from '@/lib/recado';
 import { rota } from '@/lib/ir';
 import { Page } from '@/ui/casca/Page';
+import { Pendencias } from '@/ui/clientes/Pendencias';
 import { Aviso, Avatar, Botao, Campo, Card, ErroTela, Icone, Linha, LinhaBotoes, Selo, Skeleton, Texto } from '@/ui/evo';
 
 function Dado({ rotulo, valor }: { rotulo: string; valor: string }) {
@@ -170,6 +171,7 @@ export default function FichaCliente() {
             </Texto>
           ) : null}
         </Card>
+        <Pendencias clienteId={c.id} />
         {historico && maisComprados.data?.length ? (
           <Card className="gap-1.5">
             <Texto v="corpo" peso={600}>
