@@ -26,7 +26,7 @@ Cada módulo: `packages/data/src/<modulo>/` e `apps/*/…/<modulo>/`.
 ## Multi-empresa, permissões e segurança (regra mais importante)
 - Toda tabela de negócio tem `company_id` não nulo com índice. RLS ligado em todas, sem exceção; política padrão: só membros da empresa (`company_members`). Funções SQL `is_member(company_id)`, `has_role(company_id, role)` e checagem de módulo ativo reutilizadas nas políticas.
 - `service_role` nunca vai para o cliente (web ou app); só Edge Functions e o painel `/admin` no servidor.
-- Perfis: dono (tudo), funcionário (vende, cadastra clientes, consulta produtos e estoque; sem custo/margem, sem cancelar venda nem ajustar estoque, configurável pelo dono), admin Evo (`/admin`, acesso registrado em log).
+- Perfis: dono (tudo), funcionário (vende, cadastra clientes, consulta produtos e estoque; sem custo/margem, sem cancelar venda nem ajustar estoque, sem dar desconto nem mudar preço (permissão "Dar desconto e mudar preço", ADR 0024), configurável pelo dono), admin Evo (`/admin`, acesso registrado em log).
 - Módulos em `company_modules`: `customers`, `products`, `stock`, `sales`, `customer_history`, `purchases`, `reports`, `dashboard`, `quotes`, `cash` (exige `sales`), `payroll` (equipe e folha; comissão exige `sales`) (mais `funnel`, ver ADR 0003). Menu, rotas, telas e cards só para módulos ativos; RLS e funções SQL também checam. Desativar esconde, não apaga. Dependências: Vendas e Estoque exigem Produtos; Histórico exige Clientes e Vendas; Resumo e Dashboard exigem Vendas.
 - Validação com Zod no cliente e de novo no servidor. Senhas só pelo Supabase Auth. Log de auditoria para ações sensíveis. LGPD: exportação e exclusão de conta.
 
