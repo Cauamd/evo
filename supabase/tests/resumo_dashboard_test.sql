@@ -46,6 +46,15 @@ select public.create_sale(:'empresa', jsonb_build_object('sold_at', '2026-10-15T
   'items', jsonb_build_array(jsonb_build_object('product_id', :'caneca', 'quantity', 1, 'unit_price_cents', 3500)),
   'payments', jsonb_build_array(jsonb_build_object('method', 'pix', 'amount_cents', 3500)))) ->> 'id' as s4 \gset
 -- Fiado: recebe 2500 em 25/11
+-- create_sale agora joga para hoje a venda com mais de 7 dias; aqui voltamos a data como superusuário.
+reset role;
+update public.sales set sold_at = '2026-11-10T15:00:00-03:00' where id = :'s1';
+update public.sales set sold_at = '2026-11-10T18:00:00-03:00' where id = :'s2';
+update public.sales set sold_at = '2026-11-20T12:00:00-03:00' where id = :'s3';
+update public.sales set sold_at = '2026-11-22T12:00:00-03:00' where id = :'s5';
+update public.sales set sold_at = '2026-10-15T12:00:00-03:00' where id = :'s4';
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "aaaaaaaa-0000-0000-0000-0000000000f1", "role": "authenticated"}';
 select public.receive_payment(:'fiado', 2500, 'pix', '2026-11-25T12:00:00-03:00');
 
 -- Compras: P1 5/11 (A, 16000, em aberto), P2 15/11 (B, 15600, paga), P3 20/10 (A, 5000), P4 18/11 cancelada

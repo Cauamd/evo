@@ -7,7 +7,7 @@ import {
   QUOTE_STATUS_LABEL, addDays, isoDay, quoteEffectiveStatus, quotePublicUrl, quoteTotals, quoteWhatsAppMessage, whatsappShareLink, whatsappLink,
   QUOTE_DEFAULT_VALIDITY_DAYS, formatDate, type QuoteStatus,
 } from "@evo/core";
-import { useCompany, useConvertQuote, useCustomers, useDeclineQuote, useProducts, useQuotes, useSaveQuote, type Quote } from "@evo/data";
+import { useCompany, useConvertQuote, useCustomers, useDeclineQuote, usePermissions, useProducts, useQuotes, useSaveQuote, type Quote } from "@evo/data";
 import { brl } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -31,6 +31,7 @@ function Editor({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { data: produtos = [] } = useProducts();
   const { data: clientes = [] } = useCustomers();
   const save = useSaveQuote();
+  const livre = usePermissions().can("discount_prices");
   const [customerId, setCustomerId] = useState("");
   const [linhas, setLinhas] = useState<Linha[]>([{ key: 1, productId: "", quantity: "1", unitPriceCents: 0 }]);
   const [discount, setDiscount] = useState(0);
@@ -85,7 +86,7 @@ function Editor({ open, onClose }: { open: boolean; onClose: () => void }) {
               <Input id={`orc-q-${l.key}`} inputMode="decimal" value={l.quantity} onChange={(e) => setLinhas((ls) => ls.map((x) => (x.key === l.key ? { ...x, quantity: e.target.value } : x)))} />
             </Field>
             <Field label="Preço" htmlFor={`orc-p-${l.key}`}>
-              <CentsInput id={`orc-p-${l.key}`} value={l.unitPriceCents} onChange={(v) => setLinhas((ls) => ls.map((x) => (x.key === l.key ? { ...x, unitPriceCents: v } : x)))} />
+              <CentsInput id={`orc-p-${l.key}`} disabled={!livre} value={l.unitPriceCents} onChange={(v) => setLinhas((ls) => ls.map((x) => (x.key === l.key ? { ...x, unitPriceCents: v } : x)))} />
             </Field>
             <Button variant="ghost" aria-label="Remover item" disabled={linhas.length === 1} onClick={() => setLinhas((ls) => ls.filter((x) => x.key !== l.key))} icon={<Trash2 className="h-4 w-4" strokeWidth={1.75} />} />
           </div>
@@ -95,7 +96,7 @@ function Editor({ open, onClose }: { open: boolean; onClose: () => void }) {
         </Button>
       </div>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <Field label="Desconto" htmlFor="orc-desc" optional><CentsInput id="orc-desc" value={discount} onChange={setDiscount} /></Field>
+        <Field label="Desconto" htmlFor="orc-desc" optional><CentsInput id="orc-desc" disabled={!livre} value={discount} onChange={setDiscount} /></Field>
         <div className="flex items-end justify-end text-[18px]">Total {brl(totais.totalCents)}</div>
         <Field label="Observações" htmlFor="orc-notes" className="sm:col-span-2" optional><Textarea id="orc-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
       </div>

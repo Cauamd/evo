@@ -1,8 +1,12 @@
 "use client";
 
 import { useState } from "react";
+<<<<<<< HEAD
 import Link from "next/link";
 import { useForm, Controller } from "react-hook-form";
+=======
+import { useForm, useWatch, Controller } from "react-hook-form";
+>>>>>>> origin/main
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, Check } from "lucide-react";
@@ -12,7 +16,6 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox, Field, Input } from "@/components/ui/Field";
 import { AuthError, useAuth } from "@/lib/store/auth";
 import { useUI } from "@/lib/store/ui";
-import { db } from "@/lib/store/db";
 import { passwordStrength, signupSchema, type SignupValues } from "@/lib/validators";
 import { maskPhone, cn } from "@/lib/format";
 
@@ -30,13 +33,12 @@ export default function SignupPage() {
     register,
     handleSubmit,
     control,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm<SignupValues>({
     resolver: zodResolver(signupSchema),
     defaultValues: { name: "", business: "", email: "", phone: "", password: "", terms: false },
   });
-  const pw = watch("password");
+  const pw = useWatch({ control, name: "password" });
   const strength = passwordStrength(pw ?? "");
 
   const onSubmit = async (v: SignupValues) => {
@@ -48,11 +50,8 @@ export default function SignupPage() {
         setConfirmEmail(v.email.trim().toLowerCase());
         return;
       }
-      // conta nova: começa com dados de exemplo, teste grátis, tour e checklist zerados
-      db.resetToSample();
+      // conta nova: tour e checklist zerados (o teste grátis vem do banco, não daqui)
       setUI({
-        plan: "teste",
-        trialStartedAt: new Date().toISOString(),
         onboarding: { produto: false, cliente: false, venda: false, fornecedor: false },
         checklistCollapsed: false,
         checklistHidden: false,
