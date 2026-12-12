@@ -63,6 +63,10 @@ Deno.serve(async (req) => {
     if (error) {
       // 42501 = a RLS recusou: quem chamou não é dono desta empresa.
       if (error.code === '42501') return json({ error: 'Só o dono da empresa pode convidar.' }, 403);
+      // 53400 = limite de usuários do plano: a tela abre o aviso de upgrade.
+      if (error.code === '53400') {
+        return json({ error: 'Você chegou ao limite de usuários do seu plano. Escolha um plano maior para convidar.', code: '53400', hint: 'users' }, 409);
+      }
       console.error('invite-staff: insert', error.code);
       return json({ error: 'Não deu para criar o convite agora. Tente de novo em instantes.' }, 500);
     }

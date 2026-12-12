@@ -16,6 +16,8 @@ interface PgErro {
   hint?: string | null;
 }
 
+const LIMIT_KINDS = ['products', 'customers', 'sales', 'users'];
+
 const INGLES =
   /row-level security|permission denied|violates|duplicate key|null value|invalid input|syntax|relation|column|function/i;
 
@@ -27,6 +29,8 @@ export function dataMessage(
   const msg = erro.message ?? '';
   switch (erro.code) {
     case '53400':
+      // Módulo fora do plano: o banco já manda a mensagem em português.
+      if (erro.hint && !LIMIT_KINDS.includes(erro.hint)) return msg || 'Este recurso não faz parte do seu plano. Faça upgrade para continuar.';
       return 'Você chegou ao limite do seu plano. Escolha um plano maior para continuar.';
     case '42501':
       return INGLES.test(msg) || !msg ? 'Você não tem permissão para fazer isso.' : msg;
@@ -63,4 +67,13 @@ export function isNetworkError(e: unknown): boolean {
 export function limitKindOf(e: unknown): 'products' | 'customers' | 'sales' | 'users' | null {
   if (!(e instanceof DataError) || e.code !== '53400') return null;
   return e.hint === 'products' || e.hint === 'customers' || e.hint === 'sales' || e.hint === 'users' ? e.hint : null;
+}
+
+/**
+ * Se o erro for de módulo fora do plano (53400 com a chave do módulo em vez de um tipo de limite),
+ * devolve a chave do módulo (stock, purchases, funnel...).
+ */
+export function moduleLockedOf(e: unknown): string | null {
+  if (!(e instanceof DataError) || e.code !== '53400' || !e.hint) return null;
+  return LIMIT_KINDS.includes(e.hint) ? null : e.hint;
 }
