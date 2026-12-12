@@ -240,6 +240,8 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           customer_term: string;
+          deletion_requested_at: string | null;
+          deletion_scheduled_for: string | null;
           document: string | null;
           email: string | null;
           id: string;
@@ -260,6 +262,8 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           customer_term?: string;
+          deletion_requested_at?: string | null;
+          deletion_scheduled_for?: string | null;
           document?: string | null;
           email?: string | null;
           id?: string;
@@ -279,6 +283,8 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           customer_term?: string;
+          deletion_requested_at?: string | null;
+          deletion_scheduled_for?: string | null;
           document?: string | null;
           email?: string | null;
           id?: string;
@@ -1917,6 +1923,10 @@ export type Database = {
         }[];
       };
       admin_company_detail: { Args: { p_company: string }; Returns: Json };
+      admin_pending_deletions: {
+        Args: never;
+        Returns: { company_id: string; requested_at: string; scheduled_for: string }[];
+      };
       admin_list_companies: {
         Args: { p_search?: string };
         Returns: {
@@ -1994,6 +2004,7 @@ export type Database = {
       can: { Args: { p_company: string; p_perm: string }; Returns: boolean };
       can_purchase: { Args: { p_company: string }; Returns: boolean };
       can_write: { Args: { p_company: string }; Returns: boolean };
+      cancel_company_deletion: { Args: { p_company: string }; Returns: undefined };
       cancel_payroll_payment: {
         Args: { p_payment: string };
         Returns: undefined;
@@ -2079,6 +2090,8 @@ export type Database = {
         Returns: Json;
       };
       decline_quote_internal: { Args: { p_quote: string }; Returns: undefined };
+      delete_my_account: { Args: { p_confirm: string }; Returns: undefined };
+      deletion_scheduled: { Args: { p_company: string }; Returns: boolean };
       delete_payable: { Args: { p_id: string }; Returns: undefined };
       dismiss_notifications: {
         Args: { p_company: string; p_ids?: string[] };
@@ -2244,6 +2257,10 @@ export type Database = {
       refresh_notifications_base: {
         Args: { p_company: string };
         Returns: undefined;
+      };
+      request_company_deletion: {
+        Args: { p_company: string; p_confirm: string };
+        Returns: string;
       };
       request_plan: {
         Args: { p_company: string; p_cycle: string; p_plan: string };
