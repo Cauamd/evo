@@ -14,7 +14,10 @@ const FOCUSABLE =
 /** Prende o foco dentro do container, fecha com Esc e devolve o foco ao sair */
 function useFocusTrap(open: boolean, ref: React.RefObject<HTMLElement | null>, onClose: () => void) {
   const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  // atualiza depois da renderização (ler/escrever ref durante o render quebra a regra do React)
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;

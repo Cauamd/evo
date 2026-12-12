@@ -2,17 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Crown, LogOut, Menu, Plus, Search, Settings, CheckCircle2, AlertTriangle, Info, XCircle, X } from "lucide-react";
+import { Bell, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Crown, LogOut, Menu, Plus, Search, Settings, CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
 import { Popover } from "@/components/ui/Popover";
 import { Avatar } from "@/components/ui/primitives";
 import { useCommand } from "./CommandMenu";
 import { usePeriod } from "@/lib/insights";
 import { toast } from "sonner";
 import { notificationHref } from "@evo/core";
-import { useCompany, useDismissNotifications, useMarkNotificationsRead, useNotifications, useRestoreNotifications } from "@evo/data";
+import { useCompany, useDismissNotifications, useMarkNotificationsRead, useNotifications, useRestoreNotifications, useSubscription } from "@evo/data";
 import { useAuth } from "@/lib/store/auth";
-import { useUI } from "@/lib/store/ui";
-import { PLAN_LABEL } from "@/lib/plans";
+import { PLAN_LABEL } from "@evo/core";
 import { MONTHS, MONTHS_SHORT, capitalize, cn } from "@/lib/format";
 
 const iconBtn =
@@ -168,7 +167,8 @@ function Notifications() {
 function UserMenu() {
   const session = useAuth((s) => s.session);
   const logout = useAuth((s) => s.logout);
-  const plan = useUI((s) => s.plan);
+  const { data: sub } = useSubscription();
+  const planoTexto = !sub ? "" : sub.state === "trial" ? `Teste grátis${sub.daysLeft !== null ? ` · ${Math.max(0, sub.daysLeft)} dia${sub.daysLeft === 1 ? "" : "s"}` : ""}` : `Plano ${PLAN_LABEL[sub.plan]}`;
   const router = useRouter();
   const { companies, active, setActive } = useCompany();
   if (!session) return null;
@@ -181,7 +181,7 @@ function UserMenu() {
           <Avatar name={session.name} size={40} />
           <span className="hidden min-w-0 xl:block">
             <span className="block max-w-[160px] truncate text-[14px] font-semibold leading-5 text-lav-clara">{session.name}</span>
-            <span className="block max-w-[160px] truncate text-[12px] leading-4 text-lav-suave/80">{PLAN_LABEL[plan]}</span>
+            <span className="block max-w-[160px] truncate text-[12px] leading-4 text-lav-suave/80">{planoTexto}</span>
           </span>
           <ChevronDown className="hidden h-4 w-4 text-lav-suave xl:block" strokeWidth={1.75} aria-hidden />
         </>
