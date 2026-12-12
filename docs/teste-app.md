@@ -4,6 +4,23 @@ Cada PR do app acrescenta aqui o roteiro das telas que mexeu (`plano-app-visual.
 
 Marque ao testar: **OK**, **Falhou** (diga a tela e o passo) ou **Não testado**.
 
+## Antes de gerar os builds: variáveis na EAS
+O build de desenvolvimento lê o `apps/mobile/.env.local`. Os builds `preview` e `production` rodam na nuvem da EAS e **não** enxergam esse arquivo: as três variáveis abaixo precisam existir lá, uma vez por perfil (valores do projeto Supabase de produção, os mesmos da Vercel). Nunca coloque a chave `service_role` aqui.
+
+| Variável | O que é |
+|---|---|
+| `EXPO_PUBLIC_SUPABASE_URL` | Endereço do projeto Supabase (https) |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Chave publishable do Supabase |
+| `EXPO_PUBLIC_WEB_URL` | Endereço do sistema web, sem barra no fim (links de comprovante e Termos) |
+
+```powershell
+eas env:create --environment preview --name EXPO_PUBLIC_SUPABASE_URL --visibility plaintext
+eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --visibility plaintext
+```
+Repita para as outras duas variáveis (a chave publishable pode ser `sensitive`). Confira com `eas env:list --environment production`.
+
+O build `development` agora usa o pacote `com.evo.app.dev` e o nome "Evo (dev)": ele instala **ao lado** do app final, sem trocar um pelo outro.
+
 ## V1 Fundação visual
 
 Pré-requisito: build novo, porque `react-native-svg` tem código nativo.
