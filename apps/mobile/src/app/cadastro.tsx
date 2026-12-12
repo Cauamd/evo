@@ -9,6 +9,7 @@ import { Controller, useForm, useWatch, type Control } from 'react-hook-form';
 import { Pressable, View, type TextInputProps } from 'react-native';
 
 import { rota } from '@/lib/ir';
+import { webBase } from '@/lib/web-url';
 import { LinkEntrada, TelaEntrada } from '@/ui/casca/TelaEntrada';
 import { Aviso, Botao, Campo, Icone, Texto } from '@/ui/evo';
 
@@ -60,6 +61,12 @@ export default function Cadastro() {
           Li e aceito os Termos de Uso e a Política de Privacidade.
         </Texto>
       </Pressable>
+      {webBase() ? (
+        <View className="-mt-2 flex-row flex-wrap">
+          <LinkEntrada texto="Ler os Termos de Uso" onPress={() => void Linking.openURL(`${webBase()}/termos`)} />
+          <LinkEntrada texto="Ler a Política de Privacidade" onPress={() => void Linking.openURL(`${webBase()}/privacidade`)} />
+        </View>
+      ) : null}
       {errors.terms?.message ? (
         <Texto v="legenda" cor="erro" style={{ marginTop: -8 }}>
           {errors.terms.message}
