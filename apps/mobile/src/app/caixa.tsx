@@ -57,7 +57,7 @@ export default function Caixa() {
                 {formatBRL(resumo.expectedCashCents)}
               </Texto>
               <Texto v="legenda" cor="lavSuave">
-                Vendas {formatBRL(resumo.salesCents)} · Sangrias {formatBRL(resumo.withdrawalsCents)}
+                Vendas {formatBRL(resumo.salesCents)} · Fiado recebido {formatBRL(resumo.receivablesCents)} · Sangrias {formatBRL(resumo.withdrawalsCents)}
               </Texto>
             </View>
           ) : (
