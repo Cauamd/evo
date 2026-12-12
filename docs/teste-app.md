@@ -4,6 +4,23 @@ Cada PR do app acrescenta aqui o roteiro das telas que mexeu (`plano-app-visual.
 
 Marque ao testar: **OK**, **Falhou** (diga a tela e o passo) ou **Não testado**.
 
+## Antes de gerar os builds: variáveis na EAS
+O build de desenvolvimento lê o `apps/mobile/.env.local`. Os builds `preview` e `production` rodam na nuvem da EAS e **não** enxergam esse arquivo: as três variáveis abaixo precisam existir lá, uma vez por perfil (valores do projeto Supabase de produção, os mesmos da Vercel). Nunca coloque a chave `service_role` aqui.
+
+| Variável | O que é |
+|---|---|
+| `EXPO_PUBLIC_SUPABASE_URL` | Endereço do projeto Supabase (https) |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Chave publishable do Supabase |
+| `EXPO_PUBLIC_WEB_URL` | Endereço do sistema web, sem barra no fim (links de comprovante e Termos) |
+
+```powershell
+eas env:create --environment preview --name EXPO_PUBLIC_SUPABASE_URL --visibility plaintext
+eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --visibility plaintext
+```
+Repita para as outras duas variáveis (a chave publishable pode ser `sensitive`). Confira com `eas env:list --environment production`.
+
+O build `development` agora usa o pacote `com.evo.app.dev` e o nome "Evo (dev)": ele instala **ao lado** do app final, sem trocar um pelo outro.
+
 ## V1 Fundação visual
 
 Pré-requisito: build novo, porque `react-native-svg` tem código nativo.
@@ -160,3 +177,16 @@ Pré-requisito: build novo (entram `expo-sharing` e `expo-file-system`, código 
 3. **Vazio útil:** empresa sem nada registrado mostra o texto sobre o que aparece ali. Sem internet, aparece o erro com **Tentar de novo**.
 4. **Paginação:** com 50 ou mais registros, os botões **Mais antigas** e **Mais recentes** no pé trocam de página (Mais recentes desligado na primeira).
 5. **Conferir contra a web:** cancelar uma venda de teste e ver a linha nova nas duas pontas.
+## V14 Perfil do negócio (Bem-vindo)
+1. **Dono, empresa nova:** no Início aparece o cartão **Conte sobre o seu negócio** (depois do cartão de configurar a empresa, se ele ainda aparecer). **Funcionário não vê** o cartão e, se abrir a tela, vê "Só o dono responde".
+2. **Responder:** seis perguntas em chips de 44 px (o que faz, como vende, tamanho do time, o que mais pesa, como chamar quem compra). Escolher "Outro" mostra o campo "Conte em poucas palavras". Sem marcar nenhum jeito de vender, o erro aparece em português.
+3. **Salvar e continuar** volta para o Início e o cartão some. Abrir de novo pela web mostra as mesmas respostas (e o contrário também).
+4. **Teclado:** com o campo de texto aberto, o botão do pé continua visível.
+## V13 Orçamentos: criar e editar
+1. **Mais, Orçamentos:** botão **Novo orçamento** no alto da lista (some se a assinatura venceu). Tocar numa linha **rascunho, enviado ou vencido** abre a edição; aprovado ou pago envia o link pelo WhatsApp como antes. Deslizar para a direita continua mandando pelo WhatsApp.
+2. **Novo orçamento:** escolher cliente (opcional), **Adicionar item** (busca por nome; tocar de novo no mesmo produto soma 1), mudar a quantidade com − e +, tirar item pela lixeira, escolher a validade (3, 7, 15 ou 30 dias) e escrever observações. O **total fixo no pé** acompanha as mudanças.
+3. **Sem a permissão "Dar desconto e mudar preço" (funcionário):** preço e desconto aparecem só como texto e há o aviso para pedir a permissão ao dono. **Com a permissão (ou como dono):** aparecem os campos de preço unitário, desconto do item e desconto do total.
+4. **Salvar como rascunho** volta para a lista e o orçamento aparece com o selo "Rascunho". **Salvar e enviar pelo WhatsApp** abre o WhatsApp com o link e deixa o orçamento como "Enviado".
+5. **Editar** um orçamento enviado: os itens, a validade e as observações voltam preenchidos; ao salvar, o mesmo número é mantido.
+6. **Erros:** sem itens, aparece "Adicione pelo menos um item ao orçamento."; funcionário sem permissão que tente mudar o preço por outro caminho recebe a mensagem do banco em português.
+7. **Pendente do aparelho:** conferir o teclado sobre o campo de Observações e o recibo de toque (48 px) nos botões do pé.

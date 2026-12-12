@@ -1,8 +1,11 @@
-import { customerRow, type Address, type CustomerValues, type DuplicateCustomer, type FunnelStage } from '@evo/core';
+import { customerRow, isoDay, pendingQuoteKind, type Address, type CustomerValues, type DuplicateCustomer, type FunnelStage } from '@evo/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCompany } from './company';
 import { DataError, fail } from './errors';
+import { useModules } from './modules';
+import { useCustomerQuotes, type Quote } from './quotes';
+import { useReceivables, type Receivable } from './receivables';
 
 export interface Customer {
   id: string;
@@ -304,4 +307,38 @@ export function useCustomerTopProducts(customerId: string | null, enabled = true
       return (data ?? []).map((r) => ({ productId: r.product_id, name: r.name, quantity: Number(r.quantity), totalCents: Number(r.total_cents), lastAt: r.last_at }));
     },
   });
+}
+
+/** Orçamentos em aberto/aprovados e fiados em aberto de um cliente (HIS-05). */
+export interface CustomerPendencies {
+  quotes: (Quote & { kind: 'open' | 'approved' })[];
+  receivables: Receivable[];
+  /** Total que o cliente ainda deve em fiado. */
+  receivableCents: number;
+  /** Algum dos dois módulos (Orçamentos ou Vendas) está ligado? Se não, a seção nem aparece. */
+  available: boolean;
+  loading: boolean;
+  error: boolean;
+}
+
+export function useCustomerPendencies(customerId: string | null): CustomerPendencies {
+  const { has } = useModules();
+  const temOrcamentos = has('quotes');
+  const temFiado = has('sales');
+  const orcamentos = useCustomerQuotes(customerId, temOrcamentos);
+  const fiados = useReceivables(temFiado && !!customerId);
+  const hoje = isoDay();
+  const quotes = (orcamentos.data ?? []).flatMap((q) => {
+    const kind = pendingQuoteKind(q.status, q.validUntil, hoje);
+    return kind ? [{ ...q, kind }] : [];
+  });
+  const receivables = (fiados.data ?? []).filter((r) => r.customerId === customerId && r.remainingCents > 0);
+  return {
+    quotes,
+    receivables,
+    receivableCents: receivables.reduce((s, r) => s + r.remainingCents, 0),
+    available: temOrcamentos || temFiado,
+    loading: (temOrcamentos && orcamentos.isLoading) || (temFiado && fiados.isLoading),
+    error: (temOrcamentos && orcamentos.isError) || (temFiado && fiados.isError),
+  };
 }

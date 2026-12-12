@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "framer-motion";
 import { Building2, Check } from "lucide-react";
@@ -28,12 +28,13 @@ export default function CompanyPage() {
     register,
     handleSubmit,
     setValue,
-    watch,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<NewCompanyValues>({
     resolver: zodResolver(newCompanySchema),
     defaultValues: { name: session?.business ?? "", document: "", segment: "" },
   });
+  const segment = useWatch({ control, name: "segment" });
 
   const onSubmit = async (v: NewCompanyValues) => {
     setFormError("");
@@ -97,7 +98,7 @@ export default function CompanyPage() {
             />
           </Field>
           <Field label="Tipo de negócio" htmlFor="company-segment" error={errors.segment?.message}>
-            <Select id="company-segment" invalid={!!errors.segment} value={watch("segment")} {...register("segment")}>
+            <Select id="company-segment" invalid={!!errors.segment} value={segment} {...register("segment")}>
               <option value="">Escolher depois</option>
               {SEGMENTS.map((s) => (
                 <option key={s.value} value={s.value}>

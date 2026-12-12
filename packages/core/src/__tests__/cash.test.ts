@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cashDifference, cashSummary } from '../cash';
+import { CASH_KIND_LABEL, cashDifference, cashSummary } from '../cash';
 
 describe('caixa', () => {
   const entries = [
@@ -17,6 +17,16 @@ describe('caixa', () => {
     const s = cashSummary(5000, [...entries]);
     expect(s.byMethod).toEqual({ cash: 0, pix: 3500, card: 0 });
     expect(s.netTotalCents).toBe(5000 + 7000 + 3500 - 2000 + 500 - 7000);
+  });
+  it('fiado recebido em dinheiro entra na gaveta; em Pix só no total', () => {
+    const s = cashSummary(5000, [
+      { kind: 'receivable', method: 'cash', amountCents: 5000 },
+      { kind: 'receivable', method: 'pix', amountCents: 1000 },
+    ]);
+    expect(s.receivablesCents).toBe(6000);
+    expect(s.expectedCashCents).toBe(10000);
+    expect(s.byMethod).toEqual({ cash: 5000, pix: 1000, card: 0 });
+    expect(CASH_KIND_LABEL.receivable).toBe('Fiado recebido');
   });
   it('diferença', () => {
     expect(cashDifference(3000, 3500)).toBe(-500);

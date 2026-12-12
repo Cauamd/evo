@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, MapPin } from "lucide-react";
 import { toast } from "sonner";
@@ -52,15 +52,14 @@ export function CustomerForm({ open, onClose, customer, onSaved, quick }: { open
     reset,
     setValue,
     setFocus,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm<CustomerValues>({
     resolver: zodResolver(customerSchema),
     defaultValues: emptyCustomer,
   });
 
-  const phoneValue = watch("phone");
-  const docValue = watch("document");
+  const phoneValue = useWatch({ control, name: "phone" });
+  const docValue = useWatch({ control, name: "document" });
   const { data: dups = [] } = useDuplicateCustomers(open ? phoneValue : "", open ? docValue : "", customer?.id);
 
   useEffect(() => {

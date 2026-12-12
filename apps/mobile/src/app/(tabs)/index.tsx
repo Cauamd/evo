@@ -1,5 +1,5 @@
 import { deltaPercent, formatBRL } from '@evo/core';
-import { useAuth, useCompany, useCompanyProfile, useCustomers, useDashboardMetrics, useModules, useNotifications, useProducts } from '@evo/data';
+import { useAuth, useBusinessProfile, useCompany, useCompanyProfile, useCustomers, useDashboardMetrics, useModules, useNotifications, useProducts } from '@evo/data';
 import { useRouter } from 'expo-router';
 import { Bell, CalendarDays, Check, CircleAlert, Circle, Fingerprint, PackageOpen, TrendingUp, Users, Wallet } from 'lucide-react-native';
 import { useState } from 'react';
@@ -37,6 +37,7 @@ export default function Inicio() {
   const { pendentes } = useFilaVendas();
   const bio = useBiometria();
   const perfil = useCompanyProfile();
+  const negocio = useBusinessProfile();
   const produtos = useProducts();
   const clientes = useCustomers();
   const { width } = useWindowDimensions();
@@ -55,6 +56,7 @@ export default function Inicio() {
   ].filter((p) => p.visivel);
   const faltam = passos.filter((p) => !p.feito);
   const faltaOnboarding = dono && !!perfil.data && !perfil.data.settings.onboardedAt;
+  const faltaPerfil = dono && !!negocio.data && !negocio.data.done && !faltaOnboarding;
 
   return (
     <Page
@@ -92,6 +94,16 @@ export default function Inicio() {
               Faltam poucos passos: dados da empresa, módulos e primeiros produtos.
             </Texto>
             <Botao titulo="Configurar minha empresa" onPress={() => router.push(rota('/comecar'))} />
+          </Card>
+        ) : null}
+
+        {faltaPerfil ? (
+          <Card className="gap-3">
+            <Texto v="h4">Conte sobre o seu negócio</Texto>
+            <Texto v="legenda" cor="inkSoft">
+              São poucas perguntas. Assim o Evo usa as palavras do seu dia a dia e destaca o que mais importa.
+            </Texto>
+            <Botao titulo="Responder" variante="secundario" onPress={() => router.push(rota('/bem-vindo'))} />
           </Card>
         ) : null}
 

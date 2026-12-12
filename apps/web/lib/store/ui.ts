@@ -2,15 +2,11 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { ModuleId, PlanId } from "../types";
-import { modulesForPlan } from "../plans";
 
 export type OnboardingStep = "produto" | "cliente" | "venda" | "fornecedor";
 
 interface UIState {
   sidebarCollapsed: boolean;
-  plan: PlanId;
-  trialStartedAt: string;
   onboarding: Record<OnboardingStep, boolean>;
   checklistCollapsed: boolean;
   checklistHidden: boolean;
@@ -20,7 +16,6 @@ interface UIState {
   /** ids dos avisos do sininho que a pessoa excluiu */
   dismissedAlerts: string[];
   toggleSidebar: () => void;
-  setPlan: (p: PlanId) => void;
   markStep: (s: OnboardingStep) => void;
   set: (patch: Partial<UIState>) => void;
   dismissTip: (id: string) => void;
@@ -32,8 +27,6 @@ export const useUI = create<UIState>()(
   persist(
     (set, get) => ({
       sidebarCollapsed: false,
-      plan: "teste",
-      trialStartedAt: new Date().toISOString(),
       onboarding: { produto: false, cliente: false, venda: false, fornecedor: false },
       checklistCollapsed: false,
       checklistHidden: false,
@@ -42,7 +35,6 @@ export const useUI = create<UIState>()(
       dismissedTips: [],
       dismissedAlerts: [],
       toggleSidebar: () => set({ sidebarCollapsed: !get().sidebarCollapsed }),
-      setPlan: (plan) => set({ plan }),
       markStep: (s) => {
         if (!get().onboarding[s]) set({ onboarding: { ...get().onboarding, [s]: true } });
       },
@@ -55,11 +47,8 @@ export const useUI = create<UIState>()(
     {
       name: "evo-ui",
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ tourOpen: _t, ...rest }) => rest,
+      // o tour aberto não é guardado: ao recarregar a página ele começa fechado
+      partialize: (s) => Object.fromEntries(Object.entries(s).filter(([k]) => k !== "tourOpen")) as Partial<UIState>,
     },
   ),
 );
-
-export const useHasModule = (m: ModuleId) => useUI((s) => modulesForPlan(s.plan).includes(m));
-
-export const TRIAL_DAYS = 14;
