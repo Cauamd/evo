@@ -4,7 +4,8 @@ Plano: `docs/plano-correcoes.md` (decisões da entrevista de 12/12/2026). Cada t
 
 ## Como ler este relatório
 - **Feito e verificado aqui:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (Vitest do `packages/core`) e, quando o app mudou, `expo export --platform android`.
-- **Escrito mas só o CI prova:** todo SQL novo (migrations e pgTAP). Não há Docker nesta máquina, então o SQL só passou por checagem de **sintaxe** (libpg-query). O job "Banco" do CI é a primeira execução de verdade. Se algum teste falhar lá, o ajuste é pequeno, mas **não considere o banco validado antes do CI verde**.
+- **Banco e e2e (rodados em 12/12/2026, depois do relatório inicial):** montei uma branch local descartável `teste/integracao` (não publicada) com as 18 branches mescladas e rodei tudo com Docker + Supabase local, igual ao CI. Resultado: `supabase db reset` aplica as 9 migrations novas sem erro; **pgTAP 30 arquivos / 591 asserções, todas passando**; **Playwright 34 testes passando**; `pnpm lint`, `typecheck`, `test` (131 testes do core), build da web e `expo export --platform android` passando. Isso achou 2 falhas reais, já corrigidas na T1: `resumo_dashboard_test` e `relacionamento_test` criavam vendas com data antiga e a regra nova de 7 dias as jogava para hoje (agora os testes voltam a data como superusuário). Também achei que o `database.types.ts` não tinha a tabela `invite_sends` (T4); regerar com `pnpm gen:types` depois do merge resolve.
+- **Ainda só o CI prova:** cada branch **isolada** (a integração foi testada toda junta, não branch a branch), e a ordem real de merge.
 - **Não rodei o app num aparelho Android.** O roteiro `docs/teste-app.md` (seções V13 a V18 novas) é o que vale para isso.
 
 ## O que foi entregue
@@ -60,7 +61,7 @@ Plano: `docs/plano-correcoes.md` (decisões da entrevista de 12/12/2026). Cada t
 - Um Android real para o roteiro.
 
 ## Riscos
-- **SQL nunca executado** (ver topo). Os pontos mais delicados: os `DO $$` que reescrevem funções por `replace` (T3, T4, T8, T9; cada um confere que a âncora aparece uma vez e falha alto se a função tiver mudado) e a `purge_scheduled_companies` (ordem de apagamento por causa das chaves `restrict`).
+- **SQL**: rodado só na integração local (ver topo), não em cada branch isolada. Os pontos mais delicados: os `DO $$` que reescrevem funções por `replace` (T3, T4, T8, T9; cada um confere que a âncora aparece uma vez e falha alto se a função tiver mudado) e a `purge_scheduled_companies` (ordem de apagamento por causa das chaves `restrict`).
 - `purge_scheduled_companies` **apaga dados de verdade**. Antes de ligar em produção, testar num projeto de branch do Supabase com uma empresa de teste.
 - A exceção do `set_config('evo.preco_do_orcamento', …)` na conversão de orçamento é segura porque usuário autenticado não chama `set_config` pelo PostgREST (explicado na ADR 0024).
 - Avisos de lint restantes: 16 `set-state-in-effect` na web (mantidos como aviso pela ADR 0004).
