@@ -83,7 +83,8 @@ export function AuthProvider({ client, children }: { client: EvoClient; children
         email: input.email.trim().toLowerCase(),
         password: input.password,
         options: {
-          data: { name: input.name, business: input.business, phone: input.phone },
+          // O cadastro só envia depois de marcar "li e aceito" (signupSchema), então este é o momento do aceite.
+          data: { name: input.name, business: input.business, phone: input.phone, terms_accepted_at: new Date().toISOString() },
           emailRedirectTo: redirectTo,
         },
       });

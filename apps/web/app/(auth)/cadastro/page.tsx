@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "framer-motion";
@@ -138,7 +139,7 @@ export default function SignupPage() {
                 invalid={!!errors.terms}
                 label={
                   <>
-                    Li e aceito os <span className="text-lav-deco underline underline-offset-4">termos de uso</span> e a <span className="text-lav-deco underline underline-offset-4">política de privacidade</span>.
+                    Li e aceito os <Link href="/termos" target="_blank" onClick={(e) => e.stopPropagation()} className="text-lav-deco underline underline-offset-4">termos de uso</Link> e a <Link href="/privacidade" target="_blank" onClick={(e) => e.stopPropagation()} className="text-lav-deco underline underline-offset-4">política de privacidade</Link>.
                   </>
                 }
               />
