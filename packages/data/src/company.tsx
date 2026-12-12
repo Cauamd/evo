@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { AuthError, useAuth } from './auth';
+import { DataError } from './errors';
 import type { EvoClient } from './client';
 
 export type CompanyRole = 'owner' | 'staff';
@@ -286,8 +287,10 @@ export function useInviteStaff(companyId: string | null) {
         // Resposta de erro da função: traz a mensagem em português no corpo.
         const resposta = (error as { context?: Response }).context;
         const corpo = resposta
-          ? ((await resposta.json().catch(() => null)) as { error?: string } | null)
+          ? ((await resposta.json().catch(() => null)) as { error?: string; code?: string; hint?: string } | null)
           : null;
+        // Limite de usuários do plano: DataError com 53400 abre o aviso de upgrade (web e app).
+        if (corpo?.code === '53400') throw new DataError(corpo.error ?? 'Limite de usuários do plano.', '53400', corpo.hint ?? 'users');
         throw new AuthError(
           corpo?.error ?? 'Não deu para enviar o convite agora. Tente de novo em instantes.',
         );

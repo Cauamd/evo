@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { useCompany } from './company';
 import { fail } from './errors';
 
-export type Permission = 'cancel_sales' | 'adjust_stock' | 'edit_products' | 'see_costs';
+export type Permission = 'cancel_sales' | 'adjust_stock' | 'edit_products' | 'see_costs' | 'discount_prices';
 
 export const PERMISSIONS: { key: Permission; label: string; description: string }[] = [
   {
@@ -19,6 +19,11 @@ export const PERMISSIONS: { key: Permission; label: string; description: string 
     description: 'Custo dos produtos e lucro das vendas.',
   },
   { key: 'adjust_stock', label: 'Mexer no estoque', description: 'Entradas e ajustes com motivo.' },
+  {
+    key: 'discount_prices',
+    label: 'Dar desconto e mudar preço',
+    description: 'Na venda e no orçamento. Sem isso, vale o preço cadastrado.',
+  },
   {
     key: 'cancel_sales',
     label: 'Cancelar vendas',
@@ -41,6 +46,8 @@ export interface CompanyProfile {
   email: string | null;
   logoUrl: string | null;
   settings: CompanySettings;
+  /** Quando a empresa será apagada de vez (pedido de exclusão com prazo de 30 dias); null se não há pedido. */
+  deletionScheduledFor: string | null;
 }
 
 function lerSettings(raw: unknown): CompanySettings {
@@ -56,6 +63,7 @@ function lerSettings(raw: unknown): CompanySettings {
       adjust_stock: p.adjust_stock === true,
       edit_products: p.edit_products === true,
       see_costs: p.see_costs === true,
+      discount_prices: p.discount_prices === true,
     },
     onboardedAt: typeof s.onboarded_at === 'string' ? s.onboarded_at : null,
   };
@@ -71,7 +79,7 @@ export function useCompanyProfile() {
     queryFn: async (): Promise<CompanyProfile> => {
       const { data, error } = await client
         .from('companies')
-        .select('id, name, document, segment, phone, email, logo_url, settings')
+        .select('id, name, document, segment, phone, email, logo_url, settings, deletion_scheduled_for')
         .eq('id', companyId!)
         .single();
       if (error) fail(error);
@@ -84,6 +92,7 @@ export function useCompanyProfile() {
         email: data.email,
         logoUrl: data.logo_url,
         settings: lerSettings(data.settings),
+        deletionScheduledFor: data.deletion_scheduled_for,
       };
     },
   });
@@ -231,4 +240,50 @@ export function useVocab() {
   const segment = data?.segment;
   const term = data?.customerTerm ?? 'auto';
   return useMemo(() => vocabulary(segment, term), [segment, term]);
+}
+
+/** Dono pede a exclusão da empresa (30 dias para desfazer). Devolve a data em que será apagada. */
+export function useRequestCompanyDeletion() {
+  const { client, active } = useCompany();
+  const queryClient = useQueryClient();
+  const companyId = active?.id ?? null;
+  return useMutation({
+    mutationFn: async (confirm: string): Promise<string> => {
+      const { data, error } = await client.rpc('request_company_deletion', { p_company: companyId!, p_confirm: confirm });
+      if (error) fail(error);
+      return data as string;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['company-profile', companyId] });
+      void queryClient.invalidateQueries({ queryKey: ['subscription', companyId] });
+    },
+  });
+}
+
+/** Dono desfaz o pedido de exclusão dentro do prazo. */
+export function useCancelCompanyDeletion() {
+  const { client, active } = useCompany();
+  const queryClient = useQueryClient();
+  const companyId = active?.id ?? null;
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await client.rpc('cancel_company_deletion', { p_company: companyId! });
+      if (error) fail(error);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['company-profile', companyId] });
+      void queryClient.invalidateQueries({ queryKey: ['subscription', companyId] });
+    },
+  });
+}
+
+/** Exclui a conta (login) de quem está logado. Quem é dono de empresa ativa precisa excluí-la antes. */
+export function useDeleteMyAccount() {
+  const { client } = useCompany();
+  return useMutation({
+    mutationFn: async (confirm: string) => {
+      const { error } = await client.rpc('delete_my_account', { p_confirm: confirm });
+      if (error) fail(error);
+    },
+  });
 }
