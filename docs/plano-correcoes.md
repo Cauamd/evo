@@ -41,131 +41,131 @@ Regras que valem para todas as tarefas: migration nova (nunca editar aplicada), 
 | 16 | Aniversário falha na virada do ano; faltam testes de isolamento de `cash_sessions` e `quote_items`; `no-explicit-any` fora do app; app dev colide com o app final | menor | `refresh_notifications`, `apps/mobile/eslint.config.js`, `app.config.js` | T7 |
 
 ## Etapa 0: commit e envio (antes de tudo)
-- [ ] Preparar a máquina: pnpm 12.8.1 e GitHub CLI. O `gh auth login` é feito pelo dono.
-- [ ] Na `feat/app-v12-acabamento`: commit do `apps/mobile/app.json` (`chore(app): projeto EAS e owner no app.json`).
-- [ ] Rodar `pnpm lint`, `pnpm typecheck`, `pnpm test` e `expo export --platform android` na v12.
-- [ ] `git push -u origin` em todas as branches da pilha: `docs/app-plano`, `fix/app-rotas-protegidas`, `chore/app-v0-preparacao`, `feat/app-v1-fundacao` … `feat/app-v12-acabamento`.
-- [ ] Abrir **um PR** `feat/app-v12-acabamento → main`, com a descrição vinda do `docs/relatorio-app-visual.md`, e acompanhar o CI.
-- [ ] O merge é do dono. As tarefas seguintes nascem da `main` já com o app; se o merge demorar, nascem da `feat/app-v12-acabamento`.
-- [ ] Este documento: branch `docs/plano-correcoes`, commit `docs: plano de correcoes da vistoria`, push e PR para a `main`.
+- [x] Preparar a máquina: pnpm 12.8.1 e GitHub CLI. O `gh auth login` é feito pelo dono.
+- [x] Na `feat/app-v12-acabamento`: commit do `apps/mobile/app.json` (`chore(app): projeto EAS e owner no app.json`).
+- [x] Rodar `pnpm lint`, `pnpm typecheck`, `pnpm test` e `expo export --platform android` na v12.
+- [x] `git push -u origin` em todas as branches da pilha: `docs/app-plano`, `fix/app-rotas-protegidas`, `chore/app-v0-preparacao`, `feat/app-v1-fundacao` … `feat/app-v12-acabamento`.
+- [x] Abrir **um PR** `feat/app-v12-acabamento → main`, com a descrição vinda do `docs/relatorio-app-visual.md`, e acompanhar o CI.
+- [x] O merge é do dono. As tarefas seguintes nascem da `main` já com o app; se o merge demorar, nascem da `feat/app-v12-acabamento`.
+- [x] Este documento: branch `docs/plano-correcoes`, commit `docs: plano de correcoes da vistoria`, push e PR para a `main`.
 
 ## Etapa 1: erros graves
 
 ### T1 `fix/venda-offline-segura` (banco + app)
-- [ ] Migration `…_venda_idempotente_e_data.sql`: recria `create_sale` a partir da última versão em `supabase/migrations/20261208000200_variacoes_ficha_tecnica.sql`, com duas mudanças:
+- [x] Migration `…_venda_idempotente_e_data.sql`: recria `create_sale` a partir da última versão em `supabase/migrations/20261208000200_variacoes_ficha_tecnica.sql`, com duas mudanças:
   - `sold_at` aceito só entre `now() - 7 dias` e `now()`. Mais antiga vale `now()` e ganha a observação "Venda feita em dd/mm/aaaa (registrada depois)";
   - o insert em `sales` captura `unique_violation` no id e devolve `duplicate: true`, igual ao reenvio.
-- [ ] `apps/mobile/src/lib/fila-vendas.tsx`: uma fila única de operações (cadeia de Promise). `registrar`, `sincronizar` e `descartar` passam a rodar uma de cada vez. Cada gravação relê o AsyncStorage e remove pelo id, em vez de gravar a cópia antiga. A venda duplicada que volta do servidor conta como enviada.
-- [ ] pgTAP: data de 10 dias atrás vira hoje com a observação, data de 3 dias é aceita, mesmo id duas vezes devolve `duplicate`. Também conferir que o limite mensal não é mais burlado com data antiga.
+- [x] `apps/mobile/src/lib/fila-vendas.tsx`: uma fila única de operações (cadeia de Promise). `registrar`, `sincronizar` e `descartar` passam a rodar uma de cada vez. Cada gravação relê o AsyncStorage e remove pelo id, em vez de gravar a cópia antiga. A venda duplicada que volta do servidor conta como enviada.
+- [x] pgTAP: data de 10 dias atrás vira hoje com a observação, data de 3 dias é aceita, mesmo id duas vezes devolve `duplicate`. Também conferir que o limite mensal não é mais burlado com data antiga.
 
 ### T2 `fix/caixa-fiado`
-- [ ] Migration `…_caixa_fiado.sql`:
+- [x] Migration `…_caixa_fiado.sql`:
   - `cash_entries.kind` ganha `'receivable'`;
   - gatilho `after insert` em `receivable_payments` lança no caixa aberto (forma do recebimento, `sale_id` da venda);
   - `cash_expected` soma o `'receivable'` em dinheiro;
   - `cash_on_sale_cancel` estorna também os `'receivable'` da venda.
-- [ ] Os gatilhos do caixa deixam de usar `module_enabled` (que depende do usuário logado) e passam a conferir `company_modules` direto. Assim funcionam no webhook do Mercado Pago.
-- [ ] `packages/core/src/cash.ts`: rótulo "Fiado recebido" e totais. Telas `/caixa` (web) e `caixa.tsx` (app) mostram a linha nova.
-- [ ] pgTAP: fiado de R$ 50 em dinheiro com caixa aberto faz o esperado subir R$ 50; cancelar a venda estorna.
+- [x] Os gatilhos do caixa deixam de usar `module_enabled` (que depende do usuário logado) e passam a conferir `company_modules` direto. Assim funcionam no webhook do Mercado Pago.
+- [x] `packages/core/src/cash.ts`: rótulo "Fiado recebido" e totais. Telas `/caixa` (web) e `caixa.tsx` (app) mostram a linha nova.
+- [x] pgTAP: fiado de R$ 50 em dinheiro com caixa aberto faz o esperado subir R$ 50; cancelar a venda estorna.
 
 ### T3 `fix/limites-e-planos-no-banco`
-- [ ] Migration `…_limites_planos.sql`:
+- [x] Migration `…_limites_planos.sql`:
   - `enforce_plan_limit` roda também em `update of active`, quando reativa (`old.active = false and new.active`) produtos e clientes;
   - o limite de usuários conta só membros ativos + convites pendentes;
   - função `module_writable(company, key)` = `module_enabled` **e** `module_level(company, key) is not null`. Ela entra nas escritas de estoque (`adjust_stock`, `set_initial_stock`, contagem), compras e fornecedores (`create_purchase`, `receive_purchase`, cancelamento, políticas de insert/update de `suppliers`) e funil (gatilho em `customers` quando `stage` muda);
   - erro `53400` com `hint` = chave do módulo. A leitura continua liberada. Relatórios só leem, então seguem bloqueados só na tela.
-- [ ] `packages/data/src/errors.ts`: `moduleLockedOf(e)` ao lado de `limitKindOf`. A web (`LimitModal`/`LockedModuleModal`) e o app (aviso de limite) abrem o aviso de upgrade.
-- [ ] `supabase/functions/invite-staff/index.ts`: erro `53400` vira HTTP 409 com `{ code: '53400', hint: 'users' }`. Em `packages/data/src/company.tsx`, o convite lança `DataError` com esse código para abrir o LimitModal.
-- [ ] pgTAP (ampliar `planos_test.sql`): reativar acima do limite falha; membro inativo não conta; no Essencial, `adjust_stock` falha com 53400 e o `select` de `stock_movements` funciona.
+- [x] `packages/data/src/errors.ts`: `moduleLockedOf(e)` ao lado de `limitKindOf`. A web (`LimitModal`/`LockedModuleModal`) e o app (aviso de limite) abrem o aviso de upgrade.
+- [x] `supabase/functions/invite-staff/index.ts`: erro `53400` vira HTTP 409 com `{ code: '53400', hint: 'users' }`. Em `packages/data/src/company.tsx`, o convite lança `DataError` com esse código para abrir o LimitModal.
+- [x] pgTAP (ampliar `planos_test.sql`): reativar acima do limite falha; membro inativo não conta; no Essencial, `adjust_stock` falha com 53400 e o `select` de `stock_movements` funciona.
 
 ### T4 `fix/abusos-de-conta`
-- [ ] Migration `…_abusos_conta.sql`:
+- [x] Migration `…_abusos_conta.sql`:
   - `create_company` recusa a 6ª empresa em que a pessoa é dona;
   - `subscriptions_start_trial` só dá o teste se o criador não tem outra empresa criada antes. Se tem, nasce `status 'active'`, `plan 'essencial'`, sem `paid_until`;
   - tabela `invite_sends(company_id, email, sent_at)` com RLS, índice e sem acesso do cliente, mais o RPC `register_invite_send(company, email)` (só dono): 10 por hora por empresa e 1 a cada 10 min por e-mail, erro `54000` com mensagem em português.
-- [ ] A Edge Function `invite-staff` chama `register_invite_send` antes de enviar e responde 429 com a mensagem.
-- [ ] pgTAP para os três limites. ADR 0022 com limites e abusos de conta.
+- [x] A Edge Function `invite-staff` chama `register_invite_send` antes de enviar e responde 429 com a mensagem.
+- [x] pgTAP para os três limites. ADR 0022 com limites e abusos de conta.
 
 ### T5 `fix/seguranca-links-e-assinatura`
-- [ ] **Orçamento**: nova migration recria `decide_quote(p_code, p_approve, p_ip, p_server_key)`:
+- [x] **Orçamento**: nova migration recria `decide_quote(p_code, p_approve, p_ip, p_server_key)`:
   - só confia em `p_ip` se `p_server_key` bater com um segredo do Supabase Vault (`quote_decide_key`);
   - sem a chave, grava o IP como "não verificado".
   - A ação do servidor em `apps/web/app/o/[codigo]/actions.ts` lê o IP do `x-real-ip` da Vercel e manda a chave (`QUOTE_DECIDE_KEY`, variável só do servidor, nunca `NEXT_PUBLIC`).
   - Sem `service_role` na web. Fica registrado na ADR 0023.
-- [ ] **Assinatura**: `revoke select on subscriptions` e `grant select` só nas colunas sem `price_cents` e `notes`. O valor continua por `my_subscription` (só para o dono). Conferir que nenhuma tela lê essas colunas direto.
-- [ ] **Endereços de retorno**: tirar `https://*.vercel.app/**` do `supabase/config.jsonc` e colocar só o padrão do projeto na Vercel e o domínio real. A mesma troca no painel de produção é do dono (passo a passo no relatório).
-- [ ] **Cabeçalhos** em `apps/web/next.config.ts` (`headers()`): `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` (`no-referrer` em `/r`, `/o`, `/recibo`) e `Permissions-Policy` mínima.
-- [ ] pgTAP: anon com IP falso e sem chave grava "não verificado"; funcionário não lê `price_cents`.
+- [x] **Assinatura**: `revoke select on subscriptions` e `grant select` só nas colunas sem `price_cents` e `notes`. O valor continua por `my_subscription` (só para o dono). Conferir que nenhuma tela lê essas colunas direto.
+- [x] **Endereços de retorno**: tirar `https://*.vercel.app/**` do `supabase/config.jsonc` e colocar só o padrão do projeto na Vercel e o domínio real. A mesma troca no painel de produção é do dono (passo a passo no relatório).
+- [x] **Cabeçalhos** em `apps/web/next.config.ts` (`headers()`): `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` (`no-referrer` em `/r`, `/o`, `/recibo`) e `Permissions-Policy` mínima.
+- [x] pgTAP: anon com IP falso e sem chave grava "não verificado"; funcionário não lê `price_cents`.
 
 ## Etapa 2: erros menores e limpeza
 
 ### T6 `fix/web-plano-real-e-limpeza`
-- [ ] `Topbar.tsx` (UserMenu) e `UpgradeCard.tsx` passam a ler a assinatura real (`useSubscription` de `packages/data/src/subscription.tsx` e `PLANS` de `packages/core/src/plans.ts`). O card some no Deluxe e a contagem de teste vem de `days_left`.
-- [ ] Apagar o código morto do protótipo: `apps/web/lib/seed.ts`, `lib/store/{db,products,customers,sales,suppliers,purchases,lists}.ts`, `components/features/settings/ListsManager.tsx`, `lib/stockAlerts.ts`, a parte de planos de `lib/plans.ts` e `plan`/`trialStartedAt` de `lib/store/ui.ts`. `sameText` vai para `lib/format.ts`; `EVO_CONTACT` fica.
-- [ ] `cadastro/page.tsx`: tirar `db.resetToSample()` e o `plan: "teste"` local.
-- [ ] Zerar os 22 avisos de lint da web: `SaleForm` (estado inicial por `key`/reset ao abrir), `Modal` (ref atualizado em efeito), `Combobox` (`aria-invalid`), imports sem uso.
+- [x] `Topbar.tsx` (UserMenu) e `UpgradeCard.tsx` passam a ler a assinatura real (`useSubscription` de `packages/data/src/subscription.tsx` e `PLANS` de `packages/core/src/plans.ts`). O card some no Deluxe e a contagem de teste vem de `days_left`.
+- [x] Apagar o código morto do protótipo: `apps/web/lib/seed.ts`, `lib/store/{db,products,customers,sales,suppliers,purchases,lists}.ts`, `components/features/settings/ListsManager.tsx`, `lib/stockAlerts.ts`, a parte de planos de `lib/plans.ts` e `plan`/`trialStartedAt` de `lib/store/ui.ts`. `sameText` vai para `lib/format.ts`; `EVO_CONTACT` fica.
+- [x] `cadastro/page.tsx`: tirar `db.resetToSample()` e o `plan: "teste"` local.
+- [x] Zerar os 22 avisos de lint da web: `SaleForm` (estado inicial por `key`/reset ao abrir), `Modal` (ref atualizado em efeito), `Combobox` (`aria-invalid`), imports sem uso.
 
 ### T7 `fix/miudezas-banco-e-app`
-- [ ] Aniversário na virada do ano: `refresh_notifications` calcula a **próxima** data do aniversário (este ano ou o próximo); `dedupe_key` com o ano dessa data.
-- [ ] pgTAP de isolamento para `cash_sessions` e `quote_items` (padrão de `isolamento_test.sql`).
-- [ ] `apps/mobile/eslint.config.js`: a regra `no-explicit-any` com `files: ['**/*.ts', '**/*.tsx']`.
-- [ ] `apps/mobile/app.config.js`: no `APP_VARIANT=development`, `android.package = com.evo.app.dev` e nome "(dev)", para instalar junto com o app final.
-- [ ] `eas.json`: documentar no `docs/teste-app.md` as variáveis `EXPO_PUBLIC_*` a criar na EAS para `preview` e `production` (os valores são do dono).
+- [x] Aniversário na virada do ano: `refresh_notifications` calcula a **próxima** data do aniversário (este ano ou o próximo); `dedupe_key` com o ano dessa data.
+- [x] pgTAP de isolamento para `cash_sessions` e `quote_items` (padrão de `isolamento_test.sql`).
+- [x] `apps/mobile/eslint.config.js`: a regra `no-explicit-any` com `files: ['**/*.ts', '**/*.tsx']`.
+- [x] `apps/mobile/app.config.js`: no `APP_VARIANT=development`, `android.package = com.evo.app.dev` e nome "(dev)", para instalar junto com o app final.
+- [x] `eas.json`: documentar no `docs/teste-app.md` as variáveis `EXPO_PUBLIC_*` a criar na EAS para `preview` e `production` (os valores são do dono).
 
 ## Etapa 3: melhorias de regra
 
 ### T8 `feat/permissao-desconto`
-- [ ] Migration:
+- [x] Migration:
   - `discount_prices` entra na lista de `can()` e em `set_company_settings`;
   - `create_sale` (versão do T1): sem a permissão, o preço unitário tem que ser o `price_cents` do produto e não pode haver desconto de item nem da venda;
   - `save_quote`: mesma regra;
   - `convert_quote_to_sale` ativa `set_config('evo.preco_do_orcamento', 'on', true)` para converter o orçamento já aprovado com os preços dele.
-- [ ] `packages/core` (lista e rótulo das permissões), web (`SaleForm`, formulário de orçamento, configurações de permissões) e app (nova venda, orçamento): sem a permissão, preço e desconto ficam só para leitura.
-- [ ] pgTAP: funcionário sem permissão com desconto falha, com permissão passa, dono sempre passa.
-- [ ] ADR 0024 e linha nova no CLAUDE.md (perfil do funcionário).
+- [x] `packages/core` (lista e rótulo das permissões), web (`SaleForm`, formulário de orçamento, configurações de permissões) e app (nova venda, orçamento): sem a permissão, preço e desconto ficam só para leitura.
+- [x] pgTAP: funcionário sem permissão com desconto falha, com permissão passa, dono sempre passa.
+- [x] ADR 0024 e linha nova no CLAUDE.md (perfil do funcionário).
 
 ## Etapa 4: o que falta (produto)
 
 ### T9 `feat/lgpd-exclusao`
-- [ ] Migration `…_exclusao_conta.sql`:
+- [x] Migration `…_exclusao_conta.sql`:
   - `companies.deletion_requested_at` e `deletion_scheduled_for`;
   - RPCs `request_company_deletion(company, confirm)` (só dono, `confirm = 'EXCLUIR'`, agenda +30 dias, auditoria) e `cancel_company_deletion(company)`;
   - `can_write` passa a falso enquanto a exclusão está marcada; a leitura continua, para exportar;
   - `admin_list_companies` mostra a data marcada.
-- [ ] Edge Functions:
+- [ ] Edge Functions: **(Não feito assim: ver `docs/relatorio-correcoes.md`, desvio 1: `pg_cron` direto no banco; limpeza do Storage pendente.)**
   - `purge-companies`: apaga as pastas da empresa em `product-photos` e `company-logos` e depois a empresa (cascade). Roda todo dia pelo `pg_cron` + `pg_net`, com a chave só no Vault;
   - `delete-account`: o usuário apaga a própria conta. Recusa se ele for o único dono de uma empresa ainda não excluída.
-- [ ] A senha é conferida no cliente (`signInWithPassword`) antes de chamar.
-- [ ] Telas: seção "Excluir empresa" e "Excluir minha conta" em Configurações na web, com os botões de exportação de `export_company_data` antes. Faixa "Exclusão marcada para dd/mm/aaaa · Desistir" no topo. A tela do app vem no T12.
-- [ ] pgTAP: só o dono pede; escrita bloqueada; desistir libera; o purge apaga só as vencidas.
-- [ ] ADR 0025 e linha no CLAUDE.md (LGPD).
+- [ ] A senha é conferida no cliente (`signInWithPassword`) antes de chamar. **(Não feito: ver relatório, desvio 2.)**
+- [x] Telas: seção "Excluir empresa" e "Excluir minha conta" em Configurações na web, com os botões de exportação de `export_company_data` antes. Faixa "Exclusão marcada para dd/mm/aaaa · Desistir" no topo. A tela do app vem no T12.
+- [x] pgTAP: só o dono pede; escrita bloqueada; desistir libera; o purge apaga só as vencidas.
+- [x] ADR 0025 e linha no CLAUDE.md (LGPD).
 
 ### T10 `feat/termos-privacidade`
-- [ ] `/termos` e `/privacidade` na web, públicas, no visual das páginas `/r`, com o aviso "Texto em revisão". Os links do cadastro (web) passam a abrir essas páginas; no app, abrem o endereço da web.
-- [ ] Guardar `terms_accepted_at` no `user_metadata` no cadastro.
+- [x] `/termos` e `/privacidade` na web, públicas, no visual das páginas `/r`, com o aviso "Texto em revisão". Os links do cadastro (web) passam a abrir essas páginas; no app, abrem o endereço da web.
+- [x] Guardar `terms_accepted_at` no `user_metadata` no cadastro.
 
 ### T11 `feat/historico-cliente-precos-fornecedor` (HIS-05 e COM-04)
-- [ ] HIS-05: a ficha do cliente (web `clientes/[id]` e app) ganha a seção "Orçamentos e pendências", com orçamentos abertos/aprovados e fiados em aberto. Hooks novos em `packages/data/src/customers.tsx`, reaproveitando `quotes.tsx` e `receivables.tsx`.
-- [ ] COM-04: RPC `product_supplier_prices(p_product)` (só quem vê custo + módulo Compras) com o último custo por fornecedor e a data, tirado de `purchase_items`/`purchases`. Seção "Preço por fornecedor" na ficha do produto (web e app). Com pgTAP.
+- [x] HIS-05: a ficha do cliente (web `clientes/[id]` e app) ganha a seção "Orçamentos e pendências", com orçamentos abertos/aprovados e fiados em aberto. Hooks novos em `packages/data/src/customers.tsx`, reaproveitando `quotes.tsx` e `receivables.tsx`.
+- [x] COM-04: RPC `product_supplier_prices(p_product)` (só quem vê custo + módulo Compras) com o último custo por fornecedor e a data, tirado de `purchase_items`/`purchases`. Seção "Preço por fornecedor" na ficha do produto (web e app). Com pgTAP.
 
 ### T12 telas que faltam no app (uma branch por tela, visual de `apps/mobile/src/ui/evo` e `ui/casca`)
-- [ ] `feat/app-orcamento-criar`: criar e editar orçamento em folha com passos, igual à nova venda (`save_quote` de `packages/data/src/quotes.tsx`).
-- [ ] `feat/app-perfil-negocio`: `/bem-vindo` depois do cadastro (`packages/core/src/profile.ts`).
-- [ ] `feat/app-configuracoes`: dados da empresa, permissões do funcionário (com a nova de desconto), política de estoque, assinatura, exportar dados e exclusão (T9).
-- [ ] `feat/app-auditoria`: lista só para consulta.
-- [ ] `feat/app-importar`: escolher arquivo com `expo-document-picker` (dependência nova, grátis do Expo, aprovada na entrevista). Ler CSV com `papaparse`; XLSX com `read-excel-file` se rodar no Hermes, senão só CSV com aviso. A conversão das linhas fica na regra pura já existente em `packages/core/src/importacao.ts`.
+- [x] `feat/app-orcamento-criar`: criar e editar orçamento em folha com passos, igual à nova venda (`save_quote` de `packages/data/src/quotes.tsx`).
+- [x] `feat/app-perfil-negocio`: `/bem-vindo` depois do cadastro (`packages/core/src/profile.ts`).
+- [x] `feat/app-configuracoes`: dados da empresa, permissões do funcionário (com a nova de desconto), política de estoque, assinatura, exportar dados e exclusão (T9).
+- [x] `feat/app-auditoria`: lista só para consulta.
+- [x] `feat/app-importar`: escolher arquivo com `expo-document-picker` (dependência nova, grátis do Expo, aprovada na entrevista). Ler CSV com `papaparse`; XLSX com `read-excel-file` se rodar no Hermes, senão só CSV com aviso. A conversão das linhas fica na regra pura já existente em `packages/core/src/importacao.ts`.
 
 ### T13 `feat/perfil-widgets-vocabulario`
-- [ ] `ProfileWidgets` no dashboard (só com `dashboard-completo`) e `useVocab` (cliente/paciente/aluno; produto/serviço) nos títulos e menus da web e do app.
+- [x] `ProfileWidgets` no dashboard (só com `dashboard-completo`) e `useVocab` (cliente/paciente/aluno; produto/serviço) nos títulos e menus da web e do app.
 
 ## Etapa 5: com credenciais (por último)
 ### T14 Mercado Pago e T15 Resend
 - [ ] T14 e T15 seguem o `docs/plano-fase-3.md` (T14 e T15) e a ADR 0019. O gatilho de caixa já fica pronto para o webhook no T2. Começam quando o dono tiver a conta do Mercado Pago e a chave do Resend com domínio verificado. Os segredos são gravados direto no Supabase e na Vercel.
 
 ## Fechamento
-- [ ] `docs/relatorio-correcoes.md`: o que foi feito, como testar na web e no app, pendências e riscos.
-- [ ] O roteiro `docs/teste-app.md` ganha as telas novas.
-- [ ] Propostas de mudança no CLAUDE.md: permissão de desconto, LGPD, limites e pg_cron.
+- [x] `docs/relatorio-correcoes.md`: o que foi feito, como testar na web e no app, pendências e riscos.
+- [x] O roteiro `docs/teste-app.md` ganha as telas novas (seções V13 a V18, cada uma na branch da sua tela).
+- [x] Propostas de mudança no CLAUDE.md (no relatório; aguardam aprovação): permissão de desconto, LGPD, limites e pg_cron.
 
 ## O que depende do dono
 - `gh auth login`, mesclar o PR do app e os PRs seguintes.
