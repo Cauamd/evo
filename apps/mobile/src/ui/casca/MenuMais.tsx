@@ -12,6 +12,7 @@ import {
   LayoutGrid,
   LogOut,
   Package,
+  Settings,
   Receipt,
   Truck,
   UsersRound,
@@ -61,6 +62,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
     ...(modules.includes('reports') && modules.includes('purchases') && can('see_costs') ? [{ chave: 'relatorio-compras', rotulo: 'Relatório de compras', icone: ChartColumn, rota: '/relatorio-compras' }] : []),
     ...(modules.includes('sales') ? [{ chave: 'receber', rotulo: 'A receber', icone: Wallet, rota: '/receber' }] : []),
     { chave: 'avisos', rotulo: 'Avisos', icone: Bell, rota: '/avisos' },
+    { chave: 'configuracoes', rotulo: 'Configurações', icone: Settings, rota: '/configuracoes' },
     ...(dono
       ? [
           { chave: 'pagar', rotulo: 'Contas a pagar', icone: CalendarClock, rota: temPagar ? '/pagar' : '/planos', plano: temPagar ? undefined : planoPagar },

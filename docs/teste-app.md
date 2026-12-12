@@ -153,3 +153,12 @@ Pré-requisito: build novo (entram `expo-sharing` e `expo-file-system`, código 
 6. **Bloqueio por biometria:** com a biometria ligada, ao abrir o app (ou voltar depois de 30 s) aparece "Evo bloqueado" no novo visual e o pedido de digital/rosto; "Desbloquear" tenta de novo.
 7. **Limpeza:** o kit antigo (`ui/kit`, `ui/primitives`, `TelaAuth`, `ui/assinatura`) foi removido; nenhuma tela usa mais Ionicons.
 8. **Pendente do aparelho (gate do plano):** rodar V1 a V10 num Android real antes de distribuir o APK a testadores.
+
+## V17 Configurações (empresa, regras, assinatura, LGPD)
+1. **Mais, Configurações** (todos veem; só o dono edita). Mostra os dados da empresa (nome, CPF/CNPJ, telefone, e-mail).
+2. **Dono: Editar dados da empresa** abre a folha com os campos e máscaras; salvar atualiza o cartão. Funcionário não vê o botão. Com teste/assinatura vencido o botão fica desligado.
+3. **Regras da empresa (dono):** "Venda sem estoque" (avisar ou bloquear, só com Estoque ligado) e os interruptores do que o funcionário pode fazer, incluindo **Dar desconto e mudar preço** (desligado por padrão). Conferir na web que a mudança aparece e que o funcionário sem a permissão não consegue mexer em preço nem desconto nas vendas e orçamentos.
+4. **Assinatura:** plano atual, situação e **Ver planos**.
+5. **Seus dados:** botões **Baixar clientes / produtos / vendas / compras** abrem o Compartilhar com o CSV (só dos módulos ligados).
+6. **Excluir esta empresa (dono):** digitar `EXCLUIR` libera o botão **Agendar exclusão**. Depois aparece o aviso vermelho com a data (30 dias), o botão vira **Desfazer a exclusão da empresa** e vendas e cadastros ficam só para leitura. Desfazer volta ao normal.
+7. **Excluir minha conta:** digitar `EXCLUIR MINHA CONTA`. Quem ainda é dono de uma empresa não agendada recebe o erro pedindo para excluir a empresa antes. Em conta sem empresa, a conta some e o app volta ao login.
