@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCompany } from './company';
 import { fail } from './errors';
 
-export type Permission = 'cancel_sales' | 'adjust_stock' | 'edit_products' | 'see_costs';
+export type Permission = 'cancel_sales' | 'adjust_stock' | 'edit_products' | 'see_costs' | 'discount_prices';
 
 export const PERMISSIONS: { key: Permission; label: string; description: string }[] = [
   {
@@ -18,6 +18,11 @@ export const PERMISSIONS: { key: Permission; label: string; description: string 
     description: 'Custo dos produtos e lucro das vendas.',
   },
   { key: 'adjust_stock', label: 'Mexer no estoque', description: 'Entradas e ajustes com motivo.' },
+  {
+    key: 'discount_prices',
+    label: 'Dar desconto e mudar preço',
+    description: 'Na venda e no orçamento. Sem isso, vale o preço cadastrado.',
+  },
   {
     key: 'cancel_sales',
     label: 'Cancelar vendas',
@@ -55,6 +60,7 @@ function lerSettings(raw: unknown): CompanySettings {
       adjust_stock: p.adjust_stock === true,
       edit_products: p.edit_products === true,
       see_costs: p.see_costs === true,
+      discount_prices: p.discount_prices === true,
     },
     onboardedAt: typeof s.onboarded_at === 'string' ? s.onboarded_at : null,
   };
