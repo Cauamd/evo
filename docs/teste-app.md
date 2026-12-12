@@ -171,6 +171,11 @@ Pré-requisito: build novo (entram `expo-sharing` e `expo-file-system`, código 
 7. **Limpeza:** o kit antigo (`ui/kit`, `ui/primitives`, `TelaAuth`, `ui/assinatura`) foi removido; nenhuma tela usa mais Ionicons.
 8. **Pendente do aparelho (gate do plano):** rodar V1 a V10 num Android real antes de distribuir o APK a testadores.
 
+## V14 Perfil do negócio (Bem-vindo)
+1. **Dono, empresa nova:** no Início aparece o cartão **Conte sobre o seu negócio** (depois do cartão de configurar a empresa, se ele ainda aparecer). **Funcionário não vê** o cartão e, se abrir a tela, vê "Só o dono responde".
+2. **Responder:** seis perguntas em chips de 44 px (o que faz, como vende, tamanho do time, o que mais pesa, como chamar quem compra). Escolher "Outro" mostra o campo "Conte em poucas palavras". Sem marcar nenhum jeito de vender, o erro aparece em português.
+3. **Salvar e continuar** volta para o Início e o cartão some. Abrir de novo pela web mostra as mesmas respostas (e o contrário também).
+4. **Teclado:** com o campo de texto aberto, o botão do pé continua visível.
 ## V13 Orçamentos: criar e editar
 1. **Mais, Orçamentos:** botão **Novo orçamento** no alto da lista (some se a assinatura venceu). Tocar numa linha **rascunho, enviado ou vencido** abre a edição; aprovado ou pago envia o link pelo WhatsApp como antes. Deslizar para a direita continua mandando pelo WhatsApp.
 2. **Novo orçamento:** escolher cliente (opcional), **Adicionar item** (busca por nome; tocar de novo no mesmo produto soma 1), mudar a quantidade com − e +, tirar item pela lixeira, escolher a validade (3, 7, 15 ou 30 dias) e escrever observações. O **total fixo no pé** acompanha as mudanças.
