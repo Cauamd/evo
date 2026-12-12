@@ -170,3 +170,12 @@ Pré-requisito: build novo (entram `expo-sharing` e `expo-file-system`, código 
 6. **Bloqueio por biometria:** com a biometria ligada, ao abrir o app (ou voltar depois de 30 s) aparece "Evo bloqueado" no novo visual e o pedido de digital/rosto; "Desbloquear" tenta de novo.
 7. **Limpeza:** o kit antigo (`ui/kit`, `ui/primitives`, `TelaAuth`, `ui/assinatura`) foi removido; nenhuma tela usa mais Ionicons.
 8. **Pendente do aparelho (gate do plano):** rodar V1 a V10 num Android real antes de distribuir o APK a testadores.
+
+## V13 Orçamentos: criar e editar
+1. **Mais, Orçamentos:** botão **Novo orçamento** no alto da lista (some se a assinatura venceu). Tocar numa linha **rascunho, enviado ou vencido** abre a edição; aprovado ou pago envia o link pelo WhatsApp como antes. Deslizar para a direita continua mandando pelo WhatsApp.
+2. **Novo orçamento:** escolher cliente (opcional), **Adicionar item** (busca por nome; tocar de novo no mesmo produto soma 1), mudar a quantidade com − e +, tirar item pela lixeira, escolher a validade (3, 7, 15 ou 30 dias) e escrever observações. O **total fixo no pé** acompanha as mudanças.
+3. **Sem a permissão "Dar desconto e mudar preço" (funcionário):** preço e desconto aparecem só como texto e há o aviso para pedir a permissão ao dono. **Com a permissão (ou como dono):** aparecem os campos de preço unitário, desconto do item e desconto do total.
+4. **Salvar como rascunho** volta para a lista e o orçamento aparece com o selo "Rascunho". **Salvar e enviar pelo WhatsApp** abre o WhatsApp com o link e deixa o orçamento como "Enviado".
+5. **Editar** um orçamento enviado: os itens, a validade e as observações voltam preenchidos; ao salvar, o mesmo número é mantido.
+6. **Erros:** sem itens, aparece "Adicione pelo menos um item ao orçamento."; funcionário sem permissão que tente mudar o preço por outro caminho recebe a mensagem do banco em português.
+7. **Pendente do aparelho:** conferir o teclado sobre o campo de Observações e o recibo de toque (48 px) nos botões do pé.
