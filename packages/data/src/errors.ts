@@ -28,6 +28,9 @@ export function dataMessage(
   switch (erro.code) {
     case '53400':
       return 'Você chegou ao limite do seu plano. Escolha um plano maior para continuar.';
+    case '54000':
+      // Limite de empresas ou de convites: a mensagem já vem em português do banco.
+      return INGLES.test(msg) || !msg ? 'Você chegou a um limite. Tente de novo mais tarde.' : msg;
     case '42501':
       return INGLES.test(msg) || !msg ? 'Você não tem permissão para fazer isso.' : msg;
     case '23505':
