@@ -153,3 +153,10 @@ Pré-requisito: build novo (entram `expo-sharing` e `expo-file-system`, código 
 6. **Bloqueio por biometria:** com a biometria ligada, ao abrir o app (ou voltar depois de 30 s) aparece "Evo bloqueado" no novo visual e o pedido de digital/rosto; "Desbloquear" tenta de novo.
 7. **Limpeza:** o kit antigo (`ui/kit`, `ui/primitives`, `TelaAuth`, `ui/assinatura`) foi removido; nenhuma tela usa mais Ionicons.
 8. **Pendente do aparelho (gate do plano):** rodar V1 a V10 num Android real antes de distribuir o APK a testadores.
+
+## V15 Registro de alterações (auditoria)
+1. **Mais, Registro de alterações** (só o dono vê o item). Funcionário que abra a tela por link vê "Só o dono vê o registro".
+2. **Lista:** cada linha traz a frase ("Fulano cancelou a venda 12…") e, embaixo, data, hora e quem fez. Puxar para baixo atualiza.
+3. **Vazio útil:** empresa sem nada registrado mostra o texto sobre o que aparece ali. Sem internet, aparece o erro com **Tentar de novo**.
+4. **Paginação:** com 50 ou mais registros, os botões **Mais antigas** e **Mais recentes** no pé trocam de página (Mais recentes desligado na primeira).
+5. **Conferir contra a web:** cancelar uma venda de teste e ver a linha nova nas duas pontas.
