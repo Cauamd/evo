@@ -121,6 +121,11 @@ function Navegacao() {
         <Stack.Screen name="compras/index" />
         <Stack.Screen name="compras/nova" />
         <Stack.Screen name="compras/[id]" />
+        <Stack.Screen name="caixa" />
+        <Stack.Screen name="orcamentos" />
+        <Stack.Screen name="pagar" />
+        <Stack.Screen name="planos" />
+        <Stack.Screen name="estoque/contagem" />
       </Stack.Protected>
     </Stack>
   );
