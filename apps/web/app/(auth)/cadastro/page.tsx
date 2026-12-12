@@ -1,12 +1,8 @@
 "use client";
 
 import { useState } from "react";
-<<<<<<< HEAD
 import Link from "next/link";
-import { useForm, Controller } from "react-hook-form";
-=======
 import { useForm, useWatch, Controller } from "react-hook-form";
->>>>>>> origin/main
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, Check } from "lucide-react";
