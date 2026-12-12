@@ -306,6 +306,59 @@ export function parseCustomerRow(
   return { line, ok: true, errors, preview, row: customerRow(values) };
 }
 
+const WINDOWS_1252_ALTO: Record<number, string> = {
+  0x80: '€', 0x82: '‚', 0x83: 'ƒ', 0x84: '„', 0x85: '…', 0x86: '†', 0x87: '‡', 0x88: 'ˆ', 0x89: '‰', 0x8a: 'Š', 0x8b: '‹', 0x8c: 'Œ',
+  0x8e: 'Ž', 0x91: '‘', 0x92: '’', 0x93: '“', 0x94: '”', 0x95: '•', 0x96: '–', 0x97: '—', 0x98: '˜', 0x99: '™', 0x9a: 'š', 0x9b: '›',
+  0x9c: 'œ', 0x9e: 'ž', 0x9f: 'Ÿ',
+};
+
+/**
+ * Texto de um arquivo CSV a partir dos bytes (sem depender de TextDecoder, que nem todo celular tem).
+ * Tenta UTF-8; se houver byte que não é UTF-8 válido, o arquivo veio do Excel em português
+ * (Windows-1252) e é lido assim. O BOM do começo é descartado.
+ */
+export function decodeCsvBytes(bytes: Uint8Array): string {
+  let i = bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : 0;
+  const inicio = i;
+  let out = '';
+  let valido = true;
+  while (i < bytes.length) {
+    const b = bytes[i]!;
+    let n = 0;
+    let cp = b;
+    if (b < 0x80) n = 0;
+    else if (b >= 0xc2 && b <= 0xdf) (n = 1), (cp = b & 0x1f);
+    else if (b >= 0xe0 && b <= 0xef) (n = 2), (cp = b & 0x0f);
+    else if (b >= 0xf0 && b <= 0xf4) (n = 3), (cp = b & 0x07);
+    else {
+      valido = false;
+      break;
+    }
+    if (i + n > bytes.length - 1) {
+      valido = false; // sequência cortada no fim do arquivo
+      break;
+    }
+    for (let k = 1; k <= n; k++) {
+      const c = bytes[i + k];
+      if (c === undefined || (c & 0xc0) !== 0x80) {
+        valido = false;
+        break;
+      }
+      cp = (cp << 6) | (c & 0x3f);
+    }
+    if (!valido) break;
+    out += String.fromCodePoint(cp);
+    i += n + 1;
+  }
+  if (valido) return out;
+  let latin = '';
+  for (let k = inicio; k < bytes.length; k++) {
+    const b = bytes[k]!;
+    latin += b >= 0x80 && b <= 0x9f ? (WINDOWS_1252_ALTO[b] ?? '\uFFFD') : String.fromCharCode(b);
+  }
+  return latin;
+}
+
 export interface ImportPlan<T> {
   missing: string[];
   ignored: string[];
