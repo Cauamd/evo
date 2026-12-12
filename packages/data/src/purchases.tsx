@@ -326,3 +326,38 @@ export function useRestockList(enabled = true) {
     },
   });
 }
+
+// ---------------------------------------------------------------------------
+// Preço por fornecedor (COM-04)
+// ---------------------------------------------------------------------------
+
+export interface SupplierPrice {
+  supplierId: string | null;
+  supplierName: string;
+  lastCostCents: number;
+  lastAt: string;
+  purchases: number;
+  lowestCostCents: number;
+}
+
+/** Último custo pago a cada fornecedor por um produto. Só quem vê custo, com o módulo Compras ligado. */
+export function useProductSupplierPrices(productId: string | null, enabled = true) {
+  const { client, active } = useCompany();
+  const companyId = active?.id ?? null;
+  return useQuery({
+    queryKey: ['product-supplier-prices', companyId, productId],
+    enabled: !!companyId && !!productId && enabled,
+    queryFn: async (): Promise<SupplierPrice[]> => {
+      const { data, error } = await client.rpc('product_supplier_prices', { p_product: productId! });
+      if (error) fail(error);
+      return (data ?? []).map((r) => ({
+        supplierId: r.supplier_id,
+        supplierName: r.supplier_name,
+        lastCostCents: Number(r.last_cost_cents),
+        lastAt: r.last_at,
+        purchases: Number(r.purchases),
+        lowestCostCents: Number(r.lowest_cost_cents),
+      }));
+    },
+  });
+}

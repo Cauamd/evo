@@ -26,15 +26,22 @@ export interface AdminCompanyRow {
   sales: number;
   lastSaleAt: string | null;
   onboarded: boolean;
+  /** Exclusão pedida pelo dono (LGPD): data em que a empresa será apagada. */
+  deletionScheduledFor: string | null;
 }
 
 export function useAdminCompanies(search: string) {
   return useQuery({
     queryKey: ["admin", "companies", search],
     queryFn: async (): Promise<AdminCompanyRow[]> => {
-      const { data, error } = await supabase.rpc("admin_list_companies", { p_search: search || undefined });
-      erro(error);
-      return (data ?? []).map((r) => ({
+      const [lista, apagar] = await Promise.all([
+        supabase.rpc("admin_list_companies", { p_search: search || undefined }),
+        supabase.rpc("admin_pending_deletions"),
+      ]);
+      erro(lista.error);
+      erro(apagar.error);
+      const quando = new Map((apagar.data ?? []).map((d) => [d.company_id, d.scheduled_for]));
+      return (lista.data ?? []).map((r) => ({
         id: r.id,
         name: r.name,
         document: r.document,
@@ -48,6 +55,7 @@ export function useAdminCompanies(search: string) {
         sales: r.sales,
         lastSaleAt: r.last_sale_at,
         onboarded: r.onboarded,
+        deletionScheduledFor: quando.get(r.id) ?? null,
       }));
     },
   });
