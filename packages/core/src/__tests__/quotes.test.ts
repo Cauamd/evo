@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { quoteEffectiveStatus, quoteTotals, quoteValidUntil, quoteWhatsAppMessage, receiptWhatsAppMessage, whatsappShareLink } from '../quotes';
+import { pendingQuoteKind, quoteEffectiveStatus, quoteTotals, quoteValidUntil, quoteWhatsAppMessage, receiptWhatsAppMessage, whatsappShareLink } from '../quotes';
 
 describe('orçamentos', () => {
+  it('pendência na ficha do cliente: aberto e aprovado; pago, recusado e vencido ficam de fora', () => {
+    expect(pendingQuoteKind('sent', '2026-12-20', '2026-12-12')).toBe('open');
+    expect(pendingQuoteKind('draft', '2026-12-12', '2026-12-12')).toBe('open');
+    expect(pendingQuoteKind('approved', '2026-11-01', '2026-12-12')).toBe('approved');
+    expect(pendingQuoteKind('sent', '2026-12-11', '2026-12-12')).toBeNull();
+    expect(pendingQuoteKind('paid', '2026-12-20', '2026-12-12')).toBeNull();
+    expect(pendingQuoteKind('declined', '2026-12-20', '2026-12-12')).toBeNull();
+  });
   it('rascunho e enviado vencem; aprovado e pago não', () => {
     expect(quoteEffectiveStatus('sent', '2026-12-08', '2026-12-09')).toBe('expired');
     expect(quoteEffectiveStatus('draft', '2026-12-09', '2026-12-09')).toBe('draft');

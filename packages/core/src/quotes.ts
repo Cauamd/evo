@@ -19,6 +19,19 @@ export function quoteEffectiveStatus(status: Exclude<QuoteStatus, 'expired'>, va
   return (status === 'draft' || status === 'sent') && validUntil < today ? 'expired' : status;
 }
 
+/**
+ * O que um orçamento é na ficha do cliente (HIS-05): "open" (rascunho ou enviado, ainda dentro da validade) ou
+ * "approved" (o cliente aprovou e ainda não pagou). Pago, recusado e vencido não são pendência (null).
+ */
+export type PendingQuoteKind = 'open' | 'approved';
+
+export function pendingQuoteKind(status: Exclude<QuoteStatus, 'expired'>, validUntil: string, today: string): PendingQuoteKind | null {
+  const efetivo = quoteEffectiveStatus(status, validUntil, today);
+  if (efetivo === 'draft' || efetivo === 'sent') return 'open';
+  if (efetivo === 'approved') return 'approved';
+  return null;
+}
+
 export interface QuoteLine {
   quantity: number;
   unitPriceCents: number;

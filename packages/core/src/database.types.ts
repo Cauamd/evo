@@ -2208,6 +2208,17 @@ export type Database = {
         }[];
       };
       product_has_history: { Args: { p_product: string }; Returns: boolean };
+      product_supplier_prices: {
+        Args: { p_product: string };
+        Returns: {
+          last_at: string;
+          last_cost_cents: number;
+          lowest_cost_cents: number;
+          purchases: number;
+          supplier_id: string | null;
+          supplier_name: string;
+        }[];
+      };
       public_payroll_receipt: { Args: { p_code: string }; Returns: Json };
       public_quote: { Args: { p_code: string }; Returns: Json };
       public_receipt: { Args: { p_token: string }; Returns: Json };

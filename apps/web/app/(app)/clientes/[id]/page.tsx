@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { Avatar, Badge, Card, CardHeader, CountUp, EmptyState, PageSkeleton, SectionTag, Skeleton, Stagger, StaggerItem, TwoTone } from "@/components/ui/primitives";
 import { CustomerForm } from "@/components/features/customers/CustomerForm";
 import { CustomerNotes } from "@/components/features/customers/CustomerNotes";
+import { CustomerPendencies } from "@/components/features/customers/CustomerPendencies";
 import { ProfitLine } from "@/components/ui/Profit";
 import { LoadError } from "@/components/ui/LoadError";
 
@@ -253,6 +254,7 @@ export default function CustomerPage() {
               <Info icon={<MapPin className="h-4 w-4" strokeWidth={1.75} />} label="Endereço" value={formatAddress(c.address)} />
             </div>
           </Card>
+          <CustomerPendencies customerId={c.id} />
           {history && <TopProducts customerId={c.id} />}
           {c.notes && (
             <Card className="p-5">

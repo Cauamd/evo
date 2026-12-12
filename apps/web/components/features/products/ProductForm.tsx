@@ -6,10 +6,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, ImagePlus, TrendingUp, X } from "lucide-react";
 import { toast } from "sonner";
 import { PRODUCT_KINDS, UNITS, productSchema, profitOf, stockProfitPotential, unitAllowsFraction, type ProductValues } from "@evo/core";
-import { useCategories, usePermissions, useRecipes, useSaveProduct, useUploadProductPhoto, type Product } from "@evo/data";
+import { useCategories, useModules, usePermissions, useRecipes, useSaveProduct, useUploadProductPhoto, type Product } from "@evo/data";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/Field";
+import { SupplierPrices } from "@/components/features/products/SupplierPrices";
 import { CentsInput } from "@/components/ui/CentsInput";
 import { CreatableSelect } from "@/components/ui/CreatableSelect";
 import { CountUp, Tabs } from "@/components/ui/primitives";
@@ -92,6 +93,7 @@ export function ProductForm({
   const { data: categories = [] } = useCategories();
   const { can } = usePermissions();
   const seeCost = can("see_costs");
+  const { has } = useModules();
   const { data: recipes } = useRecipes();
   const hasRecipe = !!product && !!recipes?.get(product.id)?.length;
   const save = useSaveProduct();
@@ -279,6 +281,7 @@ export function ProductForm({
           <Textarea id="p-desc" rows={2} {...register("description")} />
         </Field>
       </form>
+      {product && seeCost && has("purchases") && <SupplierPrices productId={product.id} />}
     </Modal>
   );
 }
