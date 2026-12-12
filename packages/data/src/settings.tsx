@@ -1,5 +1,6 @@
 import { vocabulary } from '@evo/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
 import { useCompany } from './company';
 import { fail } from './errors';
@@ -227,5 +228,7 @@ export function useSaveBusinessProfile() {
 /** Como chamar cliente/produto nas telas, conforme o perfil. */
 export function useVocab() {
   const { data } = useBusinessProfile();
-  return vocabulary(data?.segment, data?.customerTerm ?? 'auto');
+  const segment = data?.segment;
+  const term = data?.customerTerm ?? 'auto';
+  return useMemo(() => vocabulary(segment, term), [segment, term]);
 }

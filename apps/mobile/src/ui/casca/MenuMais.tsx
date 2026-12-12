@@ -1,5 +1,5 @@
-import { FEATURES, PLAN_LABEL, activeModules } from '@evo/core';
-import { useAuth, useModules, useCompany, usePermissions, useFeature } from '@evo/data';
+import { FEATURES, PLAN_LABEL, activeModules, vocabLabel } from '@evo/core';
+import { useAuth, useModules, useCompany, usePermissions, useFeature, useVocab } from '@evo/data';
 import { useRouter } from 'expo-router';
 import {
   Bell,
@@ -48,6 +48,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
   const { active } = useCompany();
   const { modules } = useModules();
   const dono = active?.role === 'owner';
+  const vocab = useVocab();
   const { can } = usePermissions();
   const temPagar = useFeature('contas-pagar');
   const planoPagar = PLAN_LABEL[FEATURES.find((f) => f.id === 'contas-pagar')?.minPlan ?? 'completo'];
@@ -79,7 +80,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
             <Atalho
               compacto
               icone={i.icone}
-              rotulo={i.rotulo}
+              rotulo={vocabLabel(i.rotulo, vocab)}
               texto={i.plano ? `Plano ${i.plano}` : undefined}
               onPress={() => {
                 aoFechar();

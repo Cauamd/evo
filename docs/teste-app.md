@@ -153,3 +153,7 @@ Pré-requisito: build novo (entram `expo-sharing` e `expo-file-system`, código 
 6. **Bloqueio por biometria:** com a biometria ligada, ao abrir o app (ou voltar depois de 30 s) aparece "Evo bloqueado" no novo visual e o pedido de digital/rosto; "Desbloquear" tenta de novo.
 7. **Limpeza:** o kit antigo (`ui/kit`, `ui/primitives`, `TelaAuth`, `ui/assinatura`) foi removido; nenhuma tela usa mais Ionicons.
 8. **Pendente do aparelho (gate do plano):** rodar V1 a V10 num Android real antes de distribuir o APK a testadores.
+
+## V18 Vocabulário do negócio e atalhos do perfil
+1. **Vocabulário:** em Perfil do negócio (web ou app), escolher "Como chamar quem compra?" = Paciente (e o tipo "Beleza e saúde"). O menu da web, a barra de baixo e o Mais do app, o título da aba do navegador e o cartão do Início passam a dizer **Pacientes** e **Serviços**. Voltar para Cliente desfaz.
+2. **Atalhos "Para o seu momento":** com o perfil respondido e o plano com **Dashboard completo**, o Início (app) e o Dashboard (web) mostram até 3 atalhos, um por dor marcada (estoque, lucro, cobrar, contatos, equipe), só dos módulos ligados. Em plano sem Dashboard completo, ou sem perfil respondido, a faixa não aparece.

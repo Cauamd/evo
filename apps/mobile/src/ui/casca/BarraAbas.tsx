@@ -1,4 +1,5 @@
-import { useModules } from '@evo/data';
+import { vocabLabel } from '@evo/core';
+import { useModules, useVocab } from '@evo/data';
 import { House, LayoutGrid, Plus, ShoppingBag, Users, type LucideIcon } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,6 +29,7 @@ export function BarraAbas({ state, navigateToTab }: PropsBarra) {
   const insets = useSafeAreaInsets();
   const { abrir, aberta } = useCasca();
   const { modules } = useModules();
+  const vocab = useVocab();
   const atual = state.routes[state.index]?.name ?? 'index';
 
   const aba = (nome: 'index' | 'vendas' | 'clientes') => {
@@ -40,7 +42,7 @@ export function BarraAbas({ state, navigateToTab }: PropsBarra) {
       <Pressable
         key={nome}
         accessibilityRole="tab"
-        accessibilityLabel={def.rotulo}
+        accessibilityLabel={vocabLabel(def.rotulo, vocab)}
         accessibilityState={{ selected: ativa }}
         onPress={() => {
           if (!ativa) toque();
@@ -51,7 +53,7 @@ export function BarraAbas({ state, navigateToTab }: PropsBarra) {
         <View className={`absolute inset-x-2 inset-y-1.5 rounded-[16px] ${ativa ? 'bg-surface-2' : ''}`} />
         <Icone icone={def.icone} cor={ativa ? 'lavClara' : 'lavSuave'} />
         <Texto v="legenda" cor={ativa ? 'lavClara' : 'lavSuave'} peso={ativa ? 500 : 400} style={{ fontSize: 11, lineHeight: 12 }}>
-          {def.rotulo}
+          {vocabLabel(def.rotulo, vocab)}
         </Texto>
       </Pressable>
     );
