@@ -171,6 +171,12 @@ Pré-requisito: build novo (entram `expo-sharing` e `expo-file-system`, código 
 7. **Limpeza:** o kit antigo (`ui/kit`, `ui/primitives`, `TelaAuth`, `ui/assinatura`) foi removido; nenhuma tela usa mais Ionicons.
 8. **Pendente do aparelho (gate do plano):** rodar V1 a V10 num Android real antes de distribuir o APK a testadores.
 
+## V15 Registro de alterações (auditoria)
+1. **Mais, Registro de alterações** (só o dono vê o item). Funcionário que abra a tela por link vê "Só o dono vê o registro".
+2. **Lista:** cada linha traz a frase ("Fulano cancelou a venda 12…") e, embaixo, data, hora e quem fez. Puxar para baixo atualiza.
+3. **Vazio útil:** empresa sem nada registrado mostra o texto sobre o que aparece ali. Sem internet, aparece o erro com **Tentar de novo**.
+4. **Paginação:** com 50 ou mais registros, os botões **Mais antigas** e **Mais recentes** no pé trocam de página (Mais recentes desligado na primeira).
+5. **Conferir contra a web:** cancelar uma venda de teste e ver a linha nova nas duas pontas.
 ## V14 Perfil do negócio (Bem-vindo)
 1. **Dono, empresa nova:** no Início aparece o cartão **Conte sobre o seu negócio** (depois do cartão de configurar a empresa, se ele ainda aparecer). **Funcionário não vê** o cartão e, se abrir a tela, vê "Só o dono responde".
 2. **Responder:** seis perguntas em chips de 44 px (o que faz, como vende, tamanho do time, o que mais pesa, como chamar quem compra). Escolher "Outro" mostra o campo "Conte em poucas palavras". Sem marcar nenhum jeito de vender, o erro aparece em português.
