@@ -6,7 +6,7 @@ import { Toaster } from "sonner";
 import { ConfettiLayer } from "@/components/ui/Confetti";
 import { AuthProvider, CompanyProvider, type ActiveCompanyStorage } from "@evo/data";
 import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { limitKindOf } from "@evo/data";
+import { limitKindOf, moduleLockedOf } from "@evo/data";
 import { LIMIT_EVENT, LimitModal } from "@/components/layout/LimitModal";
 import { useAuth } from "@/lib/store/auth";
 import { supabase } from "@/lib/supabase";
@@ -26,8 +26,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => new QueryClient({
     mutationCache: new MutationCache({
       onError: (e) => {
-        const kind = limitKindOf(e);
-        if (kind) window.dispatchEvent(new CustomEvent(LIMIT_EVENT, { detail: kind }));
+        // Limite do plano (products, customers...) ou módulo fora do plano (stock, purchases...).
+        const aviso = limitKindOf(e) ?? moduleLockedOf(e);
+        if (aviso) window.dispatchEvent(new CustomEvent(LIMIT_EVENT, { detail: aviso }));
       },
     }),
     defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } }));

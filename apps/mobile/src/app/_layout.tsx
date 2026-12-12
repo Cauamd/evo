@@ -1,7 +1,7 @@
 import '../../global.css';
 
-import { AuthProvider, CompanyProvider, limitKindOf, useAuth, useCompany } from '@evo/data';
-import { LIMIT_LABEL } from '@evo/core';
+import { AuthProvider, CompanyProvider, limitKindOf, moduleLockedOf, useAuth, useCompany } from '@evo/data';
+import { LIMIT_LABEL, moduleInfo } from '@evo/core';
 import { colors } from '@evo/ui-tokens';
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
@@ -39,8 +39,13 @@ export default function RootLayout() {
         mutationCache: new MutationCache({
           onError: (e) => {
             const tipo = limitKindOf(e);
-            if (!tipo) return;
-            Alert.alert('Limite do seu plano', `Você chegou ao limite de ${LIMIT_LABEL[tipo].many}. Escolha um plano para continuar.`, [
+            const modulo = tipo ? null : moduleLockedOf(e);
+            if (!tipo && !modulo) return;
+            const titulo = tipo ? 'Limite do seu plano' : 'Recurso fora do seu plano';
+            const texto = tipo
+              ? `Você chegou ao limite de ${LIMIT_LABEL[tipo].many}. Escolha um plano para continuar.`
+              : `${moduleInfo(modulo ?? '')?.label ?? 'Este recurso'} só faz alterações em planos maiores. Você continua podendo consultar. Escolha um plano para continuar.`;
+            Alert.alert(titulo, texto, [
               { text: 'Agora não', style: 'cancel' },
               { text: 'Ver planos', onPress: () => router.push(rota('/planos')) },
             ]);
