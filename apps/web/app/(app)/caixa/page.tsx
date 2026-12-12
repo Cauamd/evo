@@ -71,9 +71,10 @@ function Aberto({ s }: { s: CashSession }) {
       <Card className="p-5 sm:p-6">
         <CardHeader icon={<Wallet className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Caixa aberto" subtitle={`Desde ${formatDateTime(s.openedAt)} · troco inicial ${brl(s.openingCents)}`}
           actions={<Badge tone="sucesso">Aberto</Badge>} />
-        <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-5">
           <div><dt className="text-[13px] text-ink-soft">Dinheiro na gaveta</dt><dd className="text-[22px]">{brl(sum.expectedCashCents)}</dd></div>
           <div><dt className="text-[13px] text-ink-soft">Vendas</dt><dd className="text-[22px]">{brl(sum.salesCents - sum.refundsCents)}</dd></div>
+          <div><dt className="text-[13px] text-ink-soft">Fiado recebido</dt><dd className="text-[22px]">{brl(sum.receivablesCents)}</dd></div>
           <div><dt className="text-[13px] text-ink-soft">Pix</dt><dd className="text-[22px]">{brl(sum.byMethod.pix)}</dd></div>
           <div><dt className="text-[13px] text-ink-soft">Cartão</dt><dd className="text-[22px]">{brl(sum.byMethod.card)}</dd></div>
         </dl>
