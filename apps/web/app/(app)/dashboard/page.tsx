@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, Boxes, HandCoins, Plus, Receipt, ShoppingBag, Trophy, Users, Wallet } from "lucide-react";
-import { deltaPercent } from "@evo/core";
-import { useDashboardMetrics, useModules } from "@evo/data";
+import { deltaPercent, vocabLabel } from "@evo/core";
+import { useDashboardMetrics, useModules, useVocab } from "@evo/data";
 import { useAuth } from "@/lib/store/auth";
 import { usePeriod } from "@/lib/insights";
 import { MONTHS, MONTHS_SHORT, brl, capitalize, cn, firstName, greeting, int, moneyCompact, pct } from "@/lib/format";
@@ -12,6 +12,7 @@ import { Card, CardHeader, CountUp, EmptyState, PageSkeleton, ProgressBar, Stagg
 import { ToneProvider } from "@/components/ui/tone";
 import { MonthBars, Sparkline } from "@/components/charts/Charts";
 import { Checklist } from "@/components/features/onboarding/Checklist";
+import { ProfileWidgets } from "@/components/features/dashboard/ProfileWidgets";
 import { PeriodPicker } from "@/components/layout/Topbar";
 import { LoadError, errorText } from "@/components/ui/LoadError";
 
@@ -69,6 +70,7 @@ function Kpi({ icon, label, value, format = money, sub, spark, dark, href }: { i
 export default function DashboardPage() {
   const session = useAuth((s) => s.session);
   const { has } = useModules();
+  const vocab = useVocab();
   const { month, year, setPeriod } = usePeriod();
   const { data: d, isLoading, isError, error, refetch } = useDashboardMetrics(year, month + 1);
 
@@ -108,6 +110,10 @@ export default function DashboardPage() {
       </StaggerItem>
 
       <StaggerItem>
+        <ProfileWidgets />
+      </StaggerItem>
+
+      <StaggerItem>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-tour="kpis">
           <Kpi dark icon={<Wallet className="h-5 w-5" strokeWidth={1.75} />} label="Vendido no mês" value={d.monthTotalCents} spark={daily} sub={<div className="flex flex-col gap-1">{showProfit && <span className="t-caption text-lav-suave">Lucro estimado <span className="t-data text-lav-clara">{brl(d.monthProfitCents!)}</span></span>}<Delta value={delta} dark /></div>} />
           <Kpi icon={<BarChart3 className="h-5 w-5" strokeWidth={1.75} />} label={`Vendido em ${year}`} value={d.yearTotalCents} spark={d.yearByMonth} sub={showProfit && d.yearProfitCents != null ? <span className="t-caption text-ink-soft">Lucro estimado <span className="t-data text-ink">{brl(d.yearProfitCents)}</span></span> : undefined} />
@@ -115,7 +121,7 @@ export default function DashboardPage() {
           {d.payableCents != null ? (
             <Kpi icon={<Receipt className="h-5 w-5" strokeWidth={1.75} />} label="Contas a pagar" value={d.payableCents} href="/compras" sub={<span className="t-caption text-ink-soft">Compras ainda não pagas</span>} />
           ) : d.customersCount != null ? (
-            <Kpi icon={<Users className="h-5 w-5" strokeWidth={1.75} />} label="Clientes" value={d.customersCount} format={(v) => `${int(Math.round(v))} clientes`} href="/clientes" />
+            <Kpi icon={<Users className="h-5 w-5" strokeWidth={1.75} />} label={vocabLabel("Clientes", vocab).replace(/^./, (c) => c.toUpperCase())} value={d.customersCount} format={(v) => `${int(Math.round(v))} ${vocab.customers}`} href="/clientes" />
           ) : null}
           {has("stock") && d.lowStockCount != null && (
             <Kpi icon={<Boxes className="h-5 w-5" strokeWidth={1.75} />} label="Estoque baixo" value={d.lowStockCount} format={(v) => `${int(Math.round(v))} ${Math.round(v) === 1 ? "item" : "itens"}`} href="/estoque?aba=repor" sub={<span className="t-caption text-ink-soft">{d.lowStockCount ? "Veja o que repor" : "Tudo em dia"}</span>} />
@@ -141,7 +147,7 @@ export default function DashboardPage() {
           </Card>
 
           <Card className="p-5">
-            <CardHeader icon={<Trophy className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Top 5 produtos" subtitle={`Em ${year}, por unidades`} actions={has("reports") ? <Link href="/relatorio-vendas" className="inline-flex items-center gap-1 text-[14px] font-medium text-indigo hover:underline">Ver resumo <ArrowRight className="h-4 w-4" strokeWidth={1.75} /></Link> : undefined} />
+            <CardHeader icon={<Trophy className="h-[18px] w-[18px]" strokeWidth={1.75} />} title={`Top 5 ${vocab.products}`} subtitle={`Em ${year}, por unidades`} actions={has("reports") ? <Link href="/relatorio-vendas" className="inline-flex items-center gap-1 text-[14px] font-medium text-indigo hover:underline">Ver resumo <ArrowRight className="h-4 w-4" strokeWidth={1.75} /></Link> : undefined} />
             {d.topProducts.length === 0 ? (
               <EmptyState illustration="box" title="Nenhum produto vendido ainda" className="py-8" />
             ) : (

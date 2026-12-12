@@ -8,7 +8,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { createPortal } from "react-dom";
 import { useMounted } from "@/lib/useMounted";
 import { Plus, Search, Settings, Crown, CornerDownLeft } from "lucide-react";
-import { useModules } from "@evo/data";
+import { vocabLabel } from "@evo/core";
+import { useModules, useVocab } from "@evo/data";
 import { NAV } from "@/lib/nav";
 
 interface CmdState {
@@ -25,6 +26,7 @@ export function CommandMenu() {
   const { open, setOpen } = useCommand();
   const router = useRouter();
   const { modules } = useModules();
+  const vocab = useVocab();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -99,8 +101,8 @@ export function CommandMenu() {
 
                 <Command.Group heading="Ir para" className="cmdk-group">
                   {NAV.filter((n) => modules.includes(n.module)).map((n) => (
-                    <Command.Item key={n.href} className={itemCls} onSelect={() => go(n.href)} value={`ir ${n.label}`}>
-                      <n.icon className="h-4 w-4" strokeWidth={1.75} /> {n.label}
+                    <Command.Item key={n.href} className={itemCls} onSelect={() => go(n.href)} value={`ir ${vocabLabel(n.label, vocab)}`}>
+                      <n.icon className="h-4 w-4" strokeWidth={1.75} /> {vocabLabel(n.label, vocab)}
                     </Command.Item>
                   ))}
                   <Command.Item className={itemCls} onSelect={() => go("/planos")} value="ir planos virar pro">

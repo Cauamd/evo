@@ -9,7 +9,8 @@ import { useUI } from "@/lib/store/ui";
 import { useAuth } from "@/lib/store/auth";
 import { cn } from "@/lib/format";
 import { Cube, LogoHorizontal } from "@/components/brand/Logo";
-import { useCompany, useModules } from "@evo/data";
+import { vocabLabel } from "@evo/core";
+import { useCompany, useModules, useVocab } from "@evo/data";
 import { UpgradeCard } from "./UpgradeCard";
 
 function Tip({ show, label }: { show: boolean; label: string }) {
@@ -31,7 +32,8 @@ export function SidebarContent({ collapsed, onNavigate, mobile }: { collapsed: b
   const logout = useAuth((s) => s.logout);
   const { active: company } = useCompany();
   const { modules, loading, error, refetch } = useModules();
-  const items = NAV.filter((n) => modules.includes(n.module));
+  const vocab = useVocab();
+  const items = NAV.filter((n) => modules.includes(n.module)).map((n) => ({ ...n, label: vocabLabel(n.label, vocab) }));
   const pillId = mobile ? "nav-pill-mobile" : "nav-pill";
 
   return (

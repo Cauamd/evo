@@ -1,5 +1,5 @@
-import { deltaPercent, formatBRL } from '@evo/core';
-import { useAuth, useBusinessProfile, useCompany, useCompanyProfile, useCustomers, useDashboardMetrics, useModules, useNotifications, useProducts } from '@evo/data';
+import { deltaPercent, formatBRL, vocabLabel } from '@evo/core';
+import { useAuth, useBusinessProfile, useCompany, useCompanyProfile, useCustomers, useDashboardMetrics, useModules, useNotifications, useProducts, useVocab } from '@evo/data';
 import { useRouter } from 'expo-router';
 import { Bell, CalendarDays, Check, CircleAlert, Circle, Fingerprint, PackageOpen, TrendingUp, Users, Wallet } from 'lucide-react-native';
 import { useState } from 'react';
@@ -11,6 +11,7 @@ import { rota } from '@/lib/ir';
 import { Page } from '@/ui/casca/Page';
 import { FaixaPlano } from '@/ui/casca/FaixaPlano';
 import { nomeDoUsuario } from '@/ui/casca/ContaSheet';
+import { AtalhosDoPerfil } from '@/ui/inicio/AtalhosDoPerfil';
 import { BarrasH, BarrasMensais, Botao, Card, Icone, Indicador, Roda, Sheet, Skeleton, Texto, Vazio } from '@/ui/evo';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -38,6 +39,7 @@ export default function Inicio() {
   const bio = useBiometria();
   const perfil = useCompanyProfile();
   const negocio = useBusinessProfile();
+  const vocab = useVocab();
   const produtos = useProducts();
   const clientes = useCustomers();
   const { width } = useWindowDimensions();
@@ -178,10 +180,10 @@ export default function Inicio() {
                 </Indicador>
               ) : null}
               {m.customersCount !== null ? (
-                <Indicador largura={largura} rotulo="Clientes" valor={String(m.customersCount)} icone={Users} />
+                <Indicador largura={largura} rotulo={vocabLabel('Clientes', vocab)} valor={String(m.customersCount)} icone={Users} />
               ) : null}
               {m.lowStockCount !== null ? (
-                <Indicador largura={largura} rotulo="Estoque baixo" valor={`${m.lowStockCount} ${m.lowStockCount === 1 ? 'produto' : 'produtos'}`} icone={PackageOpen}>
+                <Indicador largura={largura} rotulo="Estoque baixo" valor={`${m.lowStockCount} ${m.lowStockCount === 1 ? vocab.product : vocab.products}`} icone={PackageOpen}>
                   <Pressable accessibilityRole="link" onPress={() => router.push(rota('/estoque'))}>
                     <Texto v="legenda" cor="indigo" peso={500}>
                       Ver estoque
@@ -190,6 +192,8 @@ export default function Inicio() {
                 </Indicador>
               ) : null}
             </ScrollView>
+
+            <AtalhosDoPerfil />
 
             <Card className="gap-2">
               <Texto v="h4">Vendas por mês</Texto>

@@ -13,9 +13,10 @@ import { Tour } from "@/components/features/onboarding/Tour";
 import { Drawer } from "@/components/ui/Modal";
 import { ToneProvider } from "@/components/ui/tone";
 import { Cube } from "@/components/brand/Logo";
-import { useCompany } from "@evo/data";
+import { useCompany, useVocab } from "@evo/data";
 import { sessionIsValid, useAuth } from "@/lib/store/auth";
 import { useUI } from "@/lib/store/ui";
+import { vocabLabel } from "@evo/core";
 import { moduleForPath, PAGE_TITLES } from "@/lib/nav";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -24,6 +25,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const session = useAuth((s) => s.session);
   const ready = useAuth((s) => s.ready);
   const { loading: loadingCompany, companies } = useCompany();
+  const vocab = useVocab();
   const toggleSidebar = useUI((s) => s.toggleSidebar);
   const [mounted, setMounted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -58,9 +60,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [toggleSidebar]);
 
   useEffect(() => {
-    const t = PAGE_TITLES[pathname] ?? (pathname.startsWith("/clientes/") ? "Cliente" : null);
-    if (t) document.title = `${t} · Evo`;
-  }, [pathname]);
+    const base = PAGE_TITLES[pathname] ?? (pathname.startsWith("/clientes/") ? "Cliente" : null);
+    if (base) document.title = `${vocabLabel(base, vocab)} · Evo`;
+  }, [pathname, vocab]);
 
   if (!mounted || !ready || !sessionIsValid(session) || loadingCompany || companies.length === 0) {
     return (
