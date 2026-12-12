@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Undo2 } from "lucide-react";
-import { sameText } from "@/lib/store/lists";
+import { sameText } from "@/lib/format";
 import { Input, Select } from "./Field";
 import { useTone } from "./tone";
 import { cn } from "@/lib/format";

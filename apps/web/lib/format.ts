@@ -148,3 +148,13 @@ export function maskDocument(v: string) {
 export const brl = (cents: number) => money(cents / 100);
 /** Reais (campo de valor) -> centavos inteiros. */
 export const toCents = (reais: number) => Math.round((Number.isFinite(reais) ? reais : 0) * 100);
+
+/** Compara ignorando maiúsculas, acentos e espaços extras */
+const normalizar = (s: string) =>
+  s
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+export const sameText = (a: string, b: string) => normalizar(a) === normalizar(b);
