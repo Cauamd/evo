@@ -22,9 +22,14 @@ select is((select title from public.notifications where company_id = :'empresa' 
 select is((select count(*)::int from public.notifications where company_id = :'empresa' and kind = 'birthday'), 1, 'só quem faz aniversário nos próximos dias');
 
 -- Carlos comprou há 90 dias; Maria comprou agora (duas vendas)
-select public.create_sale(:'empresa', jsonb_build_object('customer_id', :'carlos', 'sold_at', (now() - interval '90 days')::text,
+select public.create_sale(:'empresa', jsonb_build_object('customer_id', :'carlos',
   'items', jsonb_build_array(jsonb_build_object('product_id', :'caneca', 'quantity', 1, 'unit_price_cents', 10000)),
-  'payments', jsonb_build_array(jsonb_build_object('method', 'pix', 'amount_cents', 10000))));
+  'payments', jsonb_build_array(jsonb_build_object('method', 'pix', 'amount_cents', 10000)))) ->> 'id' as venda_carlos \gset
+-- create_sale joga para hoje a venda com mais de 7 dias; voltamos a data como superusuário.
+reset role;
+update public.sales set sold_at = now() - interval '90 days' where id = :'venda_carlos';
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "aaaaaaaa-0000-0000-0000-0000000000a6", "role": "authenticated"}';
 select public.create_sale(:'empresa', jsonb_build_object('customer_id', :'maria',
   'items', jsonb_build_array(jsonb_build_object('product_id', :'caneca', 'quantity', 3, 'unit_price_cents', 10000)),
   'payments', jsonb_build_array(jsonb_build_object('method', 'pix', 'amount_cents', 30000))));
