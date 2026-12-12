@@ -107,6 +107,9 @@ select throws_ok(format($$ select public.set_company_settings(%L, '{"stock_polic
   'funcionária não muda configurações');
 reset role;
 
+-- A funcionária pode dar desconto e mudar preço (permissão da T8; desligada por padrão).
+update public.companies set settings = settings || '{"permissions": {"discount_prices": true}}'::jsonb where id = :'empresa_a';
+
 -- ---------------------------------------------------------------------------
 -- create_sale
 -- ---------------------------------------------------------------------------
