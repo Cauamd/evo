@@ -1,5 +1,5 @@
 import { deltaPercent, formatBRL, saudacao, vocabLabel } from '@evo/core';
-import { useAuth, useBusinessProfile, useCompany, useCompanyProfile, useCustomers, useDashboardMetrics, useModules, useNotifications, useProducts, useSales, useVocab } from '@evo/data';
+import { useAuth, useBusinessProfile, useCompany, useCompanyProfile, useCustomers, useDashboardMetrics, useFeature, useModules, useNotifications, usePermissions, useProducts, useSales, useVocab } from '@evo/data';
 import { useRouter } from 'expo-router';
 import { Bell, CalendarDays, Check, CircleAlert, Circle, Fingerprint, PackageOpen, TrendingUp, Users, Wallet } from 'lucide-react-native';
 import { useState } from 'react';
@@ -22,6 +22,9 @@ export default function Inicio() {
   const { user } = useAuth();
   const { active } = useCompany();
   const { has, loading: carregandoModulos } = useModules();
+  // P2: só o dono com o recurso abre Contas a pagar; os outros veem as compras em aberto.
+  const { isOwner } = usePermissions();
+  const comContas = useFeature('contas-pagar') && isOwner;
   const agora = new Date();
   const [ano, setAno] = useState(agora.getFullYear());
   const [mes, setMes] = useState(agora.getMonth() + 1);
@@ -168,9 +171,9 @@ export default function Inicio() {
               </Indicador>
               {m.payableCents !== null ? (
                 <Indicador largura={largura} rotulo="A pagar" valor={formatBRL(m.payableCents)} icone={Wallet}>
-                  <Pressable accessibilityRole="link" onPress={() => router.push(rota('/pagar'))}>
+                  <Pressable accessibilityRole="link" onPress={() => router.push(rota(comContas ? '/pagar' : '/compras'))}>
                     <Texto v="legenda" cor="indigo" peso={500}>
-                      Ver contas
+                      {comContas ? 'Ver contas' : 'Ver compras'}
                     </Texto>
                   </Pressable>
                 </Indicador>
