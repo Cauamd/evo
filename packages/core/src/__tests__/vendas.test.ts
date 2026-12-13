@@ -96,9 +96,15 @@ describe('pagamentos e troco', () => {
 });
 
 describe('lucro e indicadores', () => {
-  it('lucro sobre o custo', () =>
-    expect(profitOf(800, 500)).toEqual({ profitCents: 300, percent: 60 }));
-  it('sem custo, 0%', () => expect(profitOf(800, 0).percent).toBe(0));
+  it('margem sobre o preço (P1)', () => {
+    expect(profitOf(800, 500)).toEqual({ profitCents: 300, percent: 37.5 });
+    expect(Math.round(profitOf(4590, 1905).percent)).toBe(58);
+  });
+  it('prejuízo dá margem negativa', () => expect(profitOf(1000, 1200).percent).toBe(-20));
+  it('sem custo ou sem preço, 0%', () => {
+    expect(profitOf(800, 0).percent).toBe(0);
+    expect(profitOf(0, 500).percent).toBe(0);
+  });
   it('indicadores ignoram canceladas', () => {
     expect(
       customerIndicators([

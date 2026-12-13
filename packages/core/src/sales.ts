@@ -199,13 +199,17 @@ export function buildSalePayload(input: {
   };
 }
 
-/** Lucro e margem. Base do %: lucro ÷ custo (como o evo-frontend). Sem custo, 0. */
+/**
+ * Lucro e margem. O % é a margem sobre o preço: lucro ÷ preço de venda (ADR 0026, decisão P1).
+ * Ex.: vende por R$ 45,90 com custo de R$ 19,05 → lucro R$ 26,85 e 58% de margem.
+ * Sem custo informado, 0% (não dá para saber o lucro); sem preço, 0%.
+ */
 export function profitOf(
   revenueCents: Cents,
   costCents: Cents,
 ): { profitCents: Cents; percent: number } {
   const profitCents = revenueCents - costCents;
-  return { profitCents, percent: costCents > 0 ? (profitCents / costCents) * 100 : 0 };
+  return { profitCents, percent: costCents > 0 && revenueCents > 0 ? (profitCents / revenueCents) * 100 : 0 };
 }
 
 /** Indicadores de compras de um cliente (a partir das vendas confirmadas). */
