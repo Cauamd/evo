@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { QUOTE_STATUS_LABEL, formatDate, formatQuantity, isQuoteCode, type PublicQuote } from "@evo/core";
+import { QUOTE_STATUS_LABEL, formatDate, formatQuantity, isQuoteCode, mascararTelefone, type PublicQuote } from "@evo/core";
 import { brl } from "@/lib/format";
 import { DecideButtons } from "./DecideButtons";
 
@@ -38,7 +38,7 @@ export default async function OrcamentoPage({ params }: { params: Promise<{ codi
           )}
           <div className="min-w-0 flex-1">
             <h1 className="text-[20px] font-semibold text-ink">{q.company_name}</h1>
-            {q.company_phone && <p className="text-[14px] text-ink-soft">{q.company_phone}</p>}
+            {q.company_phone && <p className="text-[14px] text-ink-soft">{mascararTelefone(q.company_phone)}</p>}
           </div>
           <div className="text-right">
             <p className="text-[12px] uppercase tracking-wide text-ink-soft">Orçamento</p>

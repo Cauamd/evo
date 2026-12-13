@@ -125,7 +125,7 @@ function Editor({ existente, produtos, carregandoProdutos }: { existente: Quote 
   return (
     <>
       <Page
-        titulo={existente ? `Orçamento ${existente.number}` : 'Novo orçamento'}
+        titulo={existente ? `Orçamento #${existente.number}` : 'Novo orçamento'}
         voltar
         semIcones
         rodape={

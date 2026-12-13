@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
-import { EXPORT_KINDS, PLAN_LABEL, TRIAL_PLAN_LABEL, exportHeader, exportRows, formatDate, subscriptionBanner, type ExportKind } from "@evo/core";
+import { EXPORT_KINDS, PLAN_LABEL, TRIAL_PLAN_LABEL, exportFileName, exportHeader, exportRows, formatDate, subscriptionBanner, type ExportKind } from "@evo/core";
 import { useExportData, usePermissions, useSubscription } from "@evo/data";
 import { brl, downloadCSV } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
@@ -33,7 +33,7 @@ export default function SubscriptionPage() {
     setBaixando(what);
     try {
       const data = await exporta.mutateAsync(what);
-      downloadCSV(`evo-${what}.csv`, exportHeader(data), exportRows(data));
+      downloadCSV(exportFileName(what), exportHeader(data), exportRows(data));
       toast.success("Planilha baixada", { description: `${data.rows.length} linhas` });
     } catch (e) {
       toast.error(errorText(e));
