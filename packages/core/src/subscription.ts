@@ -2,7 +2,7 @@
 
 export type SubscriptionState = 'trial' | 'trial_expired' | 'active' | 'grace' | 'overdue' | 'canceled';
 
-import type { BillingCycle, PlanId } from './plans';
+import { PLAN_LABEL, type BillingCycle, type PlanId } from './plans';
 
 export interface SubscriptionInfo {
   state: SubscriptionState;
@@ -129,4 +129,10 @@ export function exportRows(data: ExportData): (string | number)[][] {
 
 export function exportHeader(data: ExportData): string[] {
   return data.columns.map((c) => c.replace(' (centavos)', ' (R$)'));
+}
+
+/** Nome do plano para mostrar: no teste, "Teste grátis (tudo liberado)" em vez do plano interno (Deluxe) — P5. */
+export const TRIAL_PLAN_LABEL = 'Teste grátis (tudo liberado)';
+export function planDisplayName(sub: Pick<SubscriptionInfo, 'state' | 'plan'>): string {
+  return sub.state === 'trial' ? TRIAL_PLAN_LABEL : `Plano ${PLAN_LABEL[sub.plan]}`;
 }

@@ -1,5 +1,5 @@
-import { PAYABLE_STATUS_LABEL, formatBRL, formatDate, isoDay, payableDueText, payableStatus, payableTotals, type PayableStatus } from '@evo/core';
-import { useAddPayable, useFeature, useMarkPayablePaid, usePayables, usePermissions, type Payable } from '@evo/data';
+import { PAYABLE_STATUS_LABEL, formatBRL, formatDate, isoDay, isoFromBR, mascararData, payableDueText, payableStatus, payableTotals, type PayableStatus } from '@evo/core';
+import { useAccountsPayable, useAddPayable, useFeature, useMarkAccountPaid, useModules, usePermissions, type Payable } from '@evo/data';
 import { useRouter } from 'expo-router';
 import { CheckCheck, Plus, WalletCards } from 'lucide-react-native';
 import { useState } from 'react';
@@ -17,13 +17,16 @@ export default function Pagar() {
   const router = useRouter();
   const permitido = useFeature('contas-pagar');
   const { isOwner } = usePermissions();
-  const { data = [], isLoading, isError, refetch, isRefetching } = usePayables();
-  const pagar = useMarkPayablePaid();
+  // Contas lançadas e compras ainda não pagas, na mesma lista e nos mesmos totais (P2).
+  const { data, isLoading, isError, refetch, isRefetching } = useAccountsPayable();
+  const pagar = useMarkAccountPaid();
+  const { has } = useModules();
   const adicionar = useAddPayable();
   const [aberto, setAberto] = useState(false);
   const [descricao, setDescricao] = useState('');
   const [valor, setValor] = useState(0);
-  const [vence, setVence] = useState(isoDay());
+  // Digitado como dd/mm/aaaa (regra do projeto); vira aaaa-mm-dd só ao lançar.
+  const [vence, setVence] = useState(() => formatDate(isoDay()));
   const [erro, setErro] = useState('');
   const [alvo, setAlvo] = useState<Payable | null>(null);
   const hoje = isoDay();
@@ -48,12 +51,14 @@ export default function Pagar() {
     setErro('');
     if (descricao.trim().length < 2) return setErro('Digite o que é a conta.');
     if (valor <= 0) return setErro('Informe o valor.');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(vence)) return setErro('Use o vencimento no formato AAAA-MM-DD.');
+    const dueOn = isoFromBR(vence);
+    if (!dueOn) return setErro('Use o vencimento como 25/12/2026.');
     try {
-      await adicionar.mutateAsync({ description: descricao, supplier: '', amountCents: valor, dueOn: vence, note: '' });
+      await adicionar.mutateAsync({ description: descricao, supplier: '', amountCents: valor, dueOn, note: '' });
       setAberto(false);
       setDescricao('');
       setValor(0);
+      setVence(formatDate(isoDay()));
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não deu para lançar agora.');
     }
@@ -84,6 +89,11 @@ export default function Pagar() {
                 </Texto>
               </View>
             </View>
+            {has('purchases') ? (
+              <Texto v="legenda" cor="lavSuave">
+                Inclui as compras ainda não pagas.
+              </Texto>
+            ) : null}
             <Botao titulo="Nova conta" icone={Plus} onPress={() => setAberto(true)} />
           </View>
         }
@@ -92,14 +102,14 @@ export default function Pagar() {
         onRefresh={() => void refetch()}
         refreshing={isRefetching}
         vazio={
-          isLoading ? <ListaSkeleton /> : isError ? <ErroTela texto="Não deu para carregar as contas." onTentar={() => void refetch()} /> : <Vazio icone={WalletCards} titulo="Nenhuma conta lançada" texto='Toque em "Nova conta" para lançar a primeira.' />
+          isLoading ? <ListaSkeleton /> : isError ? <ErroTela texto="Não deu para carregar as contas." onTentar={() => void refetch()} /> : <Vazio icone={WalletCards} titulo="Nada a pagar" texto={has('purchases') ? 'Sem contas lançadas nem compras em aberto. Toque em "Nova conta" para lançar.' : 'Toque em "Nova conta" para lançar a primeira.'} />
         }
         renderItem={({ item: p }) => {
           const s = payableStatus(p, hoje);
           return (
-            <Deslizavel aEsquerda={!p.paidAt ? { rotulo: 'Paga', icone: CheckCheck, tom: 'sucesso', onAcao: () => pagar.mutate({ id: p.id, paid: true }) } : undefined}>
+            <Deslizavel aEsquerda={!p.paidAt ? { rotulo: 'Paga', icone: CheckCheck, tom: 'sucesso', onAcao: () => pagar.mutate({ item: p, paid: true }) } : undefined}>
               <Linha
-                titulo={p.description}
+                titulo={p.supplier ? `${p.description} · ${p.supplier}` : p.description}
                 detalhe={`${formatBRL(p.amountCents)} · ${p.paidAt ? 'paga' : formatDate(p.dueOn)}${p.paidAt ? '' : ` (${payableDueText(p.dueOn, hoje)})`}`}
                 direita={<Selo texto={PAYABLE_STATUS_LABEL[s]} tom={TOM[s]} />}
                 apagado={!!p.paidAt}
@@ -113,7 +123,7 @@ export default function Pagar() {
         <View className="gap-3 pb-2">
           <Campo rotulo="O que é" placeholder="Ex.: Aluguel" value={descricao} onChangeText={setDescricao} />
           <CampoMoeda rotulo="Valor" valor={valor} onChange={setValor} />
-          <Campo rotulo="Vencimento (AAAA-MM-DD)" placeholder="2026-12-25" value={vence} onChangeText={setVence} />
+          <Campo rotulo="Vencimento" placeholder="25/12/2026" keyboardType="number-pad" value={vence} onChangeText={(t) => setVence(mascararData(t))} />
           {erro ? <Aviso tom="erro" texto={erro} /> : null}
           <Botao titulo="Lançar" cheio tamanho="lg" onPress={() => void lancar()} carregando={adicionar.isPending} />
         </View>
@@ -122,12 +132,13 @@ export default function Pagar() {
         aberta={!!alvo}
         aoFechar={() => setAlvo(null)}
         titulo={alvo?.paidAt ? 'Desfazer o pagamento?' : 'Marcar como paga?'}
-        texto={alvo?.description ?? ''}
+        texto={alvo ? `${alvo.description}${alvo.supplier ? ` · ${alvo.supplier}` : ''} · ${formatBRL(alvo.amountCents)}` : ''}
         rotuloConfirmar={alvo?.paidAt ? 'Desfazer pagamento' : 'Marcar como paga'}
         perigo={false}
         carregando={pagar.isPending}
         onConfirmar={() => {
-          if (alvo) pagar.mutate({ id: alvo.id, paid: !alvo.paidAt });
+          const item = alvo ? data.find((x) => x.id === alvo.id) : undefined;
+          if (item) pagar.mutate({ item, paid: !item.paidAt });
           setAlvo(null);
         }}
       />

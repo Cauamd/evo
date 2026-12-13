@@ -1,5 +1,5 @@
-import { PLANS, PLAN_LABEL, evoWhatsAppLink, planPriceLabel, type BillingCycle, type PlanId } from '@evo/core';
-import { usePlan, useRequestPlan } from '@evo/data';
+import { PLANS, PLAN_LABEL, TRIAL_PLAN_LABEL, evoWhatsAppLink, planPriceLabel, type BillingCycle, type PlanId } from '@evo/core';
+import { usePlan, useRequestPlan, useSubscription } from '@evo/data';
 import * as Linking from 'expo-linking';
 import { MessageCircle } from 'lucide-react-native';
 import { useState } from 'react';
@@ -11,6 +11,7 @@ import { Aviso, Botao, Card, Chips, Selo, Texto } from '@/ui/evo';
 /** Planos: carrossel dos quatro, com o atual marcado. O pedido de mudança vai para o Evo, que combina o pagamento. */
 export default function Planos() {
   const atual = usePlan();
+  const emTeste = useSubscription().data?.state === 'trial';
   const pedir = useRequestPlan();
   const { width } = useWindowDimensions();
   const [ciclo, setCiclo] = useState<BillingCycle>('monthly');
@@ -31,7 +32,7 @@ export default function Planos() {
   return (
     <Page
       titulo="Planos"
-      sub={`· ${PLAN_LABEL[atual]}`}
+      sub={`· ${emTeste ? TRIAL_PLAN_LABEL : PLAN_LABEL[atual]}`}
       voltar
       hero={
         <Chips

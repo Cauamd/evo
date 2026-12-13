@@ -10,6 +10,7 @@ import { ShellLink, fieldItem, fieldStagger, useAuthShell } from "@/components/f
 import { Button } from "@/components/ui/Button";
 import { Checkbox, Field, Input } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
+import { useAuth as useEvoAuth } from "@evo/data";
 import { AuthError, useAuth } from "@/lib/store/auth";
 import { loginSchema, type LoginValues } from "@/lib/validators";
 import { useUI } from "@/lib/store/ui";
@@ -70,6 +71,7 @@ export default function LoginPage() {
   const { finish } = useAuthShell();
   const [done, setDone] = useState(false);
   const login = useAuth((s) => s.login);
+  const { sessionEnded } = useEvoAuth();
   const [show, setShow] = useState(false);
   const [forgot, setForgot] = useState(false);
   const [formError, setFormError] = useState("");
@@ -97,6 +99,11 @@ export default function LoginPage() {
   return (
     <>
       <motion.form variants={fieldStagger} initial="hidden" animate="show" onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        {sessionEnded && (
+          <p role="status" className="rounded-ctl border border-[var(--line-light)] bg-white/5 px-3.5 py-2.5 text-[14px] leading-5 text-lav-clara">
+            Sua sessão terminou. Entre de novo.
+          </p>
+        )}
         <motion.div variants={fieldItem}>
           <Field label="E-mail" htmlFor="email" error={errors.email?.message}>
             <Input id="email" type="email" autoComplete="email" placeholder="voce@email.com" leading={<Mail className="h-4 w-4" strokeWidth={1.75} />} invalid={!!errors.email} {...register("email")} />

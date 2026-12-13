@@ -60,6 +60,7 @@ export default function Funil() {
         hero={
           <Chips
             rotulo="Etapa do funil"
+            quebrar
             valor={etapa}
             onChange={setEtapa}
             opcoes={FUNNEL_STAGES.map((s) => ({ id: s.value, rotulo: s.label, contagem: ativos.filter((c) => c.stage === s.value).length }))}

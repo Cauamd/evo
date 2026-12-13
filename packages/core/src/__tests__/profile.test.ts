@@ -40,3 +40,12 @@ describe('vocabulário nos menus e atalhos do perfil', () => {
     expect(profileShortcuts([], todos, v)).toEqual([]);
   });
 });
+
+describe('tipo de negócio: uma lista só (P7)', () => {
+  it('criar empresa aceita os mesmos tipos do Perfil do negócio', async () => {
+    const { SEGMENTS, newCompanySchema } = await import('../company');
+    const { BUSINESS_TYPES } = await import('../profile');
+    expect(SEGMENTS).toBe(BUSINESS_TYPES);
+    for (const t of BUSINESS_TYPES) expect(newCompanySchema.safeParse({ name: 'Loja', document: '', segment: t.value }).success).toBe(true);
+  });
+});

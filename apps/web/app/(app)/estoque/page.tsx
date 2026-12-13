@@ -5,7 +5,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowDownLeft, ArrowUpRight, PackagePlus, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
-import { ADJUSTMENT_REASONS, adjustStockSchema, formatDateTime, formatQuantity, movementLabel, stockStatus, unitAllowsFraction, type AdjustStockValues } from "@evo/core";
+import { ADJUSTMENT_REASONS, adjustStockSchema, formatDateTime, formatQuantity, movementLabel, quantityUnitError, stockStatus, unitAllowsFraction, type AdjustStockValues } from "@evo/core";
 import { usePermissions, useProducts, useRestockList, useStockMovements, useAdjustStock, type Product } from "@evo/data";
 import { useQueryParam } from "@/lib/useQuery";
 import { cn } from "@/lib/format";
@@ -51,6 +51,8 @@ function AdjustModal({ product, mode, onClose }: { product: Product | null; mode
   // Ajuste não volta: pede confirmação. Entrada não.
   const onSubmit = (v: AdjustStockValues) => {
     const valor = { ...v, quantity: v.mode === "adjustment" && direction === "minus" ? -Math.abs(v.quantity) : Math.abs(v.quantity) };
+    const erroUnidade = product ? quantityUnitError(valor.quantity, product.unit) : null;
+    if (erroUnidade) return void toast.error(erroUnidade);
     if (v.mode === "adjustment") setConfirming(valor);
     else void send(valor);
   };

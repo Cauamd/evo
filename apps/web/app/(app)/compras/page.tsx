@@ -169,6 +169,8 @@ function CancelModal({ p, onClose }: { p: Purchase | null; onClose: () => void }
 type Filtro = "todas" | "apagar" | "pagas" | "canceladas";
 
 function PurchasesInner() {
+  const { data: products = [] } = useProducts();
+  const unitOf = (id: string | null) => products.find((x) => x.id === id)?.unit;
   const { data: purchases = [], isLoading, error, refetch } = usePurchases();
   const { data: suppliers = [] } = useSuppliers();
   const { can, loading: permLoading } = usePermissions();
@@ -330,7 +332,7 @@ function PurchasesInner() {
                           {p.installments && p.installments > 1 ? <span className="t-data">· {p.installments}×</span> : null}
                         </span>
                       </div>
-                      <p className="mt-0.5 truncate text-[14px] text-ink-soft">{p.items.map((i) => `${formatQuantity(i.quantity)}× ${i.description}`).join(", ")}</p>
+                      <p className="mt-0.5 truncate text-[14px] text-ink-soft">{p.items.map((i) => `${formatQuantity(i.quantity, unitOf(i.productId))}× ${i.description}`).join(", ")}</p>
                       <p className="t-caption mt-1 text-ink-soft">
                         Compra em <span className="t-data">{formatDate(p.purchasedAt)}</span>
                         {p.dueDate && (
