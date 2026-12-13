@@ -55,7 +55,7 @@ export default function Equipe() {
   });
 
   return (
-    <Page titulo="Equipe" voltar>
+    <Page titulo="Usuários e convites" voltar>
       <View className="gap-6">
         <Texto v="corpo" cor="inkSoft">
           {active?.name}. Funcionários vendem e cadastram; só você vê custos e cancela vendas.

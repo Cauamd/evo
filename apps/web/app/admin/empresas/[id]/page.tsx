@@ -81,7 +81,7 @@ export default function AdminEmpresa() {
         </Card>
 
         <Card className="p-5 sm:p-6">
-          <CardHeader icon={<Users className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Equipe" subtitle={c.pending_invites ? `${c.pending_invites} convite(s) esperando resposta` : undefined} />
+          <CardHeader icon={<Users className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Usuários" subtitle={c.pending_invites ? `${c.pending_invites} convite(s) esperando resposta` : undefined} />
           <ul className="mt-4 divide-y divide-indigo/10">
             {c.members.map((m) => (
               <li key={m.email} className="flex items-center gap-3 py-2.5">

@@ -45,7 +45,7 @@ export default function AdminContas() {
                 <Th className="pl-5">Empresa</Th>
                 <Th>Dono</Th>
                 <Th>Segmento</Th>
-                <Th align="right">Equipe</Th>
+                <Th align="right">Usuários</Th>
                 <Th align="right">Módulos</Th>
                 <Th align="right">Vendas</Th>
                 <Th>Última venda</Th>
