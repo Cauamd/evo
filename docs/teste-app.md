@@ -57,7 +57,7 @@ Pré-requisito: build novo (entram `expo-haptics` e `react-native-keyboard-contr
 7. Arraste a folha para baixo (por qualquer lugar da alça e do título): fecha. Arraste só um pouco e solte: volta para cima.
 8. Toque no fundo escuro: fecha. Toque no X: fecha.
 9. **Botão voltar do Android** com a folha aberta: fecha só a folha (não sai da tela). Com a folha fechada, volta normalmente.
-10. Abra "Mais": os módulos ligados aparecem em grade de 3 colunas. Dono vê também Contas a pagar, Equipe e convites, Módulos e Planos; funcionário não. "Sair da conta" sai.
+10. Abra "Mais": os módulos ligados aparecem em grade de 3 colunas. Dono vê também Contas a pagar, Usuários e convites, Módulos e Planos; funcionário não. "Sair da conta" sai.
 11. Em "Mais", toque em Produtos: abre a lista e o voltar leva à aba onde estava.
 
 **Page (tela de teste)**

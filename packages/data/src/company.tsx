@@ -222,7 +222,7 @@ export function usePendingInvites() {
   });
 }
 
-/** Equipe e convites enviados da empresa. Só o dono recebe dados. */
+/** Usuários e convites enviados da empresa. Só o dono recebe dados. */
 export function useTeam(companyId: string | null) {
   const { client } = useCompany();
   return useQuery({
