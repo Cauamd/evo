@@ -1,4 +1,4 @@
-import { ADJUSTMENT_REASONS, adjustStockSchema, formatDateTime, formatQuantity, movementLabel } from '@evo/core';
+import { ADJUSTMENT_REASONS, adjustStockSchema, formatDateTime, formatQuantity, movementLabel, quantityUnitError, unitAllowsFraction } from '@evo/core';
 import { useAdjustStock, usePermissions, useProducts, useStockMovements, useWritable } from '@evo/data';
 import { useLocalSearchParams } from 'expo-router';
 import { ArrowDownToLine, SlidersHorizontal } from 'lucide-react-native';
@@ -52,6 +52,8 @@ export default function EstoqueItem() {
   const enviar = async () => {
     const v = adjustStockSchema.safeParse(valores);
     if (!v.success) return setMsg({ tom: 'erro', texto: v.error.issues[0]?.message ?? 'Confira os dados' });
+    const erroUnidade = quantityUnitError(quantidade, p.unit);
+    if (erroUnidade) return setMsg({ tom: 'erro', texto: erroUnidade });
     if (modo === 'adjustment' && !confirmar) return setConfirmar(true);
     try {
       const saldo = await ajustar.mutateAsync({ productId: p.id, values: valores });
@@ -148,7 +150,7 @@ export default function EstoqueItem() {
                   <Chip rotulo="Somar" ativo={sentido === 'mais'} onPress={() => setSentido('mais')} />
                 </View>
               ) : null}
-              <Campo rotulo={modo === 'entry' ? 'Quantidade que chegou' : 'Quantidade'} keyboardType="decimal-pad" value={qtd} onChangeText={(t) => (setQtd(t), setMsg(null))} autoFocus />
+              <Campo rotulo={modo === 'entry' ? 'Quantidade que chegou' : 'Quantidade'} keyboardType={unitAllowsFraction(p.unit) ? 'decimal-pad' : 'number-pad'} value={qtd} onChangeText={(t) => (setQtd(t), setMsg(null))} autoFocus />
               {modo === 'adjustment' ? (
                 <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel="Motivo">
                   {ADJUSTMENT_REASONS.map((r) => (

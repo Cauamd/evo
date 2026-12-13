@@ -36,10 +36,20 @@ export function unitAllowsFraction(unit: string): boolean {
   return unitInfo(unit).decimals > 0;
 }
 
-/** 2.5 kg -> "2,5 kg"; 3 un -> "3 un." */
+/** Mensagem quando a quantidade não serve para a unidade (un. só aceita inteiro). */
+export const WHOLE_QUANTITY_MESSAGE = 'Este produto é contado em unidades inteiras. Use um número sem vírgula.';
+
+/** Erro de quantidade para a unidade, ou null quando está certa. */
+export function quantityUnitError(quantity: number, unit: string): string | null {
+  if (!unitAllowsFraction(unit) && !Number.isInteger(quantity)) return WHOLE_QUANTITY_MESSAGE;
+  return null;
+}
+
+/** 2.5 kg -> "2,5 kg"; 3 un -> "3 un.". Saldo fracionado em un. (dado antigo) aparece com a fração, nunca arredondado. */
 export function formatQuantity(quantity: number, unit = 'un'): string {
   const info = unitInfo(unit);
-  const n = quantity.toLocaleString('pt-BR', { maximumFractionDigits: info.decimals || 0 });
+  const casas = Number.isInteger(quantity) ? info.decimals : Math.max(info.decimals, 3);
+  const n = quantity.toLocaleString('pt-BR', { maximumFractionDigits: casas });
   return `${n} ${info.short}`;
 }
 

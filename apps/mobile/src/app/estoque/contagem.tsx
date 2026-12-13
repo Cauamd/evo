@@ -1,4 +1,4 @@
-import { formatQuantity } from '@evo/core';
+import { formatQuantity, quantityUnitError, unitAllowsFraction } from '@evo/core';
 import { useProducts, useStockCount } from '@evo/data';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { ScanBarcode } from 'lucide-react-native';
@@ -41,6 +41,8 @@ export default function Contagem() {
 
   const aplicar = async () => {
     setMensagem('');
+    const errado = preenchidos.find((p) => quantityUnitError(numero(contado[p.id]), p.unit));
+    if (errado) return setMensagem(`${errado.name}: ${quantityUnitError(numero(contado[errado.id]), errado.unit)}`);
     try {
       const r = await contar.mutateAsync(preenchidos.map((p) => ({ productId: p.id, counted: numero(contado[p.id]) })));
       setContado({});
@@ -78,11 +80,11 @@ export default function Contagem() {
       renderItem={({ item: p }) => (
         <Linha
           titulo={p.name}
-          detalhe={`No sistema: ${formatQuantity(p.stock)}`}
+          detalhe={`No sistema: ${formatQuantity(p.stock, p.unit)}`}
           direita={
             <TextInput
               accessibilityLabel={`Contado: ${p.name}`}
-              keyboardType="decimal-pad"
+              keyboardType={unitAllowsFraction(p.unit) ? 'decimal-pad' : 'number-pad'}
               placeholder="Contado"
               placeholderTextColor="rgba(74, 79, 125, 0.6)"
               value={contado[p.id] ?? ''}

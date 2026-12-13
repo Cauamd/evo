@@ -7,6 +7,8 @@ import {
   formatQuantity,
   isoDay,
   purchaseTotal,
+  quantityUnitError,
+  unitAllowsFraction,
   weightedAverageCost,
   type PurchaseLineInput,
 } from '@evo/core';
@@ -141,6 +143,14 @@ export default function NovaCompra() {
     const vencimento = venc.trim() ? lerData(venc) : null;
     const problemas: Record<string, string> = {};
     if (venc.trim() && !vencimento) problemas.due = 'Use a data como 25/12/2026';
+    for (const l of entradas) {
+      const prod = l.productId ? porId.get(l.productId) : undefined;
+      const erroUnidade = prod ? quantityUnitError(l.quantity, prod.unit) : null;
+      if (erroUnidade) {
+        setErro(`${prod?.name}: ${erroUnidade}`);
+        return;
+      }
+    }
     const n = Number(parcelas);
     const c = checkPurchase({
       supplierId: fornecedorId,
@@ -253,7 +263,7 @@ export default function NovaCompra() {
                   </View>
                 ) : null}
                 {!p ? <Campo rotulo={`Nome do item ${i + 1}`} value={l.description} onChangeText={(t) => mudar(l.key, { description: t })} placeholder="Ex.: Caixa de papelão M" /> : null}
-                <Campo rotulo={`Quantidade do item ${i + 1}`} keyboardType="decimal-pad" value={l.quantidade} onChangeText={(t) => mudar(l.key, { quantidade: t })} />
+                <Campo rotulo={`Quantidade do item ${i + 1}`} keyboardType={p && !unitAllowsFraction(p.unit) ? 'number-pad' : 'decimal-pad'} value={l.quantidade} onChangeText={(t) => mudar(l.key, { quantidade: t })} />
                 <CampoMoeda rotulo={`Valor unitário do item ${i + 1}`} valor={l.unitCostCents} onChange={(v) => mudar(l.key, { unitCostCents: v })} />
                 {linhas.length > 1 ? <Botao titulo={`Remover item ${i + 1}`} variante="fantasma" onPress={() => setLinhas((ls) => ls.filter((x) => x.key !== l.key))} /> : null}
               </Card>
