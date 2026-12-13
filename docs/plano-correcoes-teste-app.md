@@ -17,13 +17,34 @@ Este plano cobre **todos** os itens. Cada um tem uma tarefa, e cada tarefa vira 
 | P6 Sair da conta | **decidido** | A: sair só deste aparelho (`scope: 'local'`) |
 | F1–F4 Paridade com a web | **aprovado** | Seguir o design da web e do `referencia/evo-app`; uma tarefa por item |
 | F3 Equipe e folha no app | **aprovado** | Esconder a entrada no app até existir tela; o módulo continua ligado na web |
-| P1 Lucro em % | pendente | Recomendo B: margem sobre o preço |
-| P2 Contas a pagar e compras | pendente | Recomendo A: somar as compras em aberto |
-| P3 Vencimento do fiado | pendente | Recomendo B: perguntar, com 30 dias preenchido |
-| P4 Região do Supabase | pendente | A (migrar para São Paulo) ou B (corrigir o CLAUDE.md); sem recomendação: depende de custo e prazo do dono |
-| P5 Nome do plano no teste | pendente | Pergunta aberta: "Deluxe", "Pro" ou "Teste grátis (tudo liberado)" |
-| P7 Tipo de negócio (D15) | **nova, pendente** | Qual lista vale: a do Começar/criar empresa ou a do Perfil do negócio? Recomendo uma lista só em `packages/core`, usada nas duas telas |
-| P8 Nome de "Equipe e convites" (D9) | **nova, pendente** | Recomendo "Usuários e convites" |
+| P1 Lucro em % | **decidido** | B: margem sobre o preço (lucro ÷ preço) |
+| P2 Contas a pagar e compras | **decidido** | A: somar as compras em aberto |
+| P3 Vencimento do fiado | **decidido** | B: perguntar, com 30 dias preenchido |
+| P4 Região do Supabase | **decidido** | A: migrar para São Paulo (plano próprio antes de ter clientes) |
+| P5 Nome do plano no teste | **decidido** | "Teste grátis (tudo liberado)" |
+| P7 Tipo de negócio (D15) | **decidido** | Uma lista só em `packages/core`, usada no Começar, em criar empresa e no Perfil do negócio |
+| P8 Nome de "Equipe e convites" (D9) | **decidido** | "Usuários e convites" |
+| D3 Nome do módulo | **decidido na execução** | Fica "Dashboard", como no menu da web e na tela Módulos; o Início do app deixa de dizer "Painel" |
+
+## Andamento (13/12/2026)
+| Tarefa | PR | Observação |
+|---|---|---|
+| T1 Quantidade inteira | #60 | migration `20261213000000` (triggers em movimentos, compras, vendas e orçamentos) |
+| T2 Sair só deste aparelho | #61 | |
+| T3 Contagem com confirmação | #62 | empilhado no #60 |
+| T4 Formulário mostra o erro | #63 | |
+| T5 Stepper | #64 | |
+| T6 Caixa e compra | #65 | sangria e suprimento pedem "Motivo" |
+| T7 Textos e formatos | #66 | migration `20261213000100` (auditoria com nome e unidade) |
+| T8 Datas dd/mm/aaaa | #67 | |
+| T9 Acessibilidade | #68 | |
+| T10 Fonte grande | #69 | |
+| T11 Teclado e descartar | #70 | empilhado no #63 |
+| T12 Início e estados | #71 | |
+| T13 Orçamento vira venda | #72 | |
+| T14 Mostrar inativos | #73 | |
+| T15 Equipe e folha | #74 | D9 vem com a T15b ("Usuários e convites") |
+| T16 Busca de cliente na venda | #75 | |
 
 ## Regras para todas as tarefas
 - Branch a partir da `main` atualizada, um por tarefa; commits em Conventional Commits; PR com CI verde e merge antes da próxima.
@@ -119,7 +140,7 @@ A web (`apps/web/app/(app)/estoque/contagem/page.tsx`) também aplica sem confir
 - [ ] Conferir o Stepper no orçamento, na nova venda e na galeria de desenvolvimento.
 
 ### T6 `fix/caixa-e-compra` (B3, B4, D13, D16)
-- [ ] **B3** `apps/mobile/src/app/caixa.tsx:72`: o rótulo segue a regra que já existe no banco: na sangria, "Motivo" (obrigatório); no suprimento e na contagem, "Observação (opcional)". Conferir a web.
+- [ ] **B3** `apps/mobile/src/app/caixa.tsx:72`: o rótulo segue a regra que já existe no banco: na sangria, "Motivo" (obrigatório); no suprimento também "Motivo" (o banco exige 3 letras ou mais nos dois); na contagem, "Observação (opcional)". Conferir a web.
 - [ ] **B4** `compras/nova.tsx:289-290`: as dicas dependem do valor da chave. Ligado: "O estoque sobe agora."; desligado: "A compra fica 'A caminho' e o estoque sobe quando você marcar que chegou." O mesmo vale para "Já paguei".
 - [ ] **D13** Caixa (app; conferir a web):
   - a confirmação do fechamento mostra contado, esperado e diferença;
@@ -130,10 +151,10 @@ A web (`apps/web/app/(app)/estoque/contagem/page.tsx`) também aplica sem confir
 
 ### T7 `fix/textos-e-formatos` (B5, D3, D6, D7, D19, D22)
 - [ ] **B5** `packages/core/src/audit.ts`:
-  - `MODULE_NAMES` ganha `cash: 'Caixa'` e `payroll: 'Equipe e folha'`, e `dashboard` passa a "Painel" (D3);
+  - `MODULE_NAMES` ganha `cash: 'Caixa'` e `payroll: 'Equipe e folha'`, e `dashboard` fica "Dashboard" (D3, decidido na execução: é o nome da web);
   - `stock.adjust` mostra a quantidade em pt-BR e com unidade ("Tirou 1,5 kg do estoque"). Se o detalhe da auditoria não tiver a unidade, migration recriando `audit_stock_adjust` para gravá-la; registros antigos caem no número pt-BR sem unidade;
   - Vitest de cada texto.
-- [ ] **D3** A tela Módulos, na web e no app, chama o módulo de "Painel".
+- [ ] **D3** O nome do módulo fica "Dashboard" (web e tela Módulos); o Início do app troca "módulo Painel" por "módulo Dashboard".
 - [ ] **D6** Frases que terminam numa unidade abreviada ("un.", "cx.", "pct.") não ganham outro ponto: helper `fimDeFrase()` em `packages/core`, usado em `estoque/[id].tsx:58` e `:135` e onde mais aparecer.
 - [ ] **D7** Comprovante público (`/r` na web): telefone com `mascararTelefone`.
 - [ ] **D19** Arquivo `evo-vendas.csv` (e os outros nomes em português); "1 pronta", "2 prontas" em `importar.tsx:128`, com helper de plural em `packages/core`.
