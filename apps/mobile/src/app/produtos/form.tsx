@@ -91,16 +91,18 @@ export default function FormProduto() {
       voltar
       semIcones
       rodape={
-        <View className="pb-3">
-          <Botao titulo={p ? 'Salvar' : `Cadastrar ${kindLabel(kind).toLowerCase()}`} cheio tamanho="lg" onPress={handleSubmit(enviar)} carregando={salvar.isPending} />
+        <View className="gap-2 pb-3">
+          {erro ? <Aviso tom="erro" texto={erro} /> : null}
+          {/* Erro de validação: o foco vai para o primeiro campo errado e o aviso fica sempre à vista aqui no rodapé. */}
+          <Botao titulo={p ? 'Salvar' : `Cadastrar ${kindLabel(kind).toLowerCase()}`} cheio tamanho="lg" onPress={handleSubmit(enviar, () => setErro('Confira os campos marcados em vermelho.'))} carregando={salvar.isPending} />
         </View>
       }>
       <View className="gap-4">
-        <Controller control={control} name="name" render={({ field }) => <Campo rotulo="Nome" value={field.value} onChangeText={field.onChange} erro={errors.name?.message} autoFocus={!p} />} />
+        <Controller control={control} name="name" render={({ field }) => <Campo ref={field.ref} rotulo="Nome" value={field.value} onChangeText={field.onChange} erro={errors.name?.message} autoFocus={!p} />} />
         <Controller
           control={control}
           name="categoryName"
-          render={({ field }) => <Campo rotulo="Categoria (opcional)" value={field.value} onChangeText={field.onChange} erro={errors.categoryName?.message} placeholder="Ex.: Camisetas (se não existir, é criada)" />}
+          render={({ field }) => <Campo ref={field.ref} rotulo="Categoria (opcional)" value={field.value} onChangeText={field.onChange} erro={errors.categoryName?.message} placeholder="Ex.: Camisetas (se não existir, é criada)" />}
         />
         <View className="gap-1.5">
           <Texto v="corpo" peso={500} style={{ fontSize: 14, lineHeight: 20 }}>
@@ -129,10 +131,10 @@ export default function FormProduto() {
             </Texto>
           </Card>
         ) : verCusto ? (
-          <Controller control={control} name="costCents" render={({ field }) => <CampoMoeda rotulo="Custo (quanto você paga)" valor={field.value} onChange={field.onChange} erro={errors.costCents?.message} />} />
+          <Controller control={control} name="costCents" render={({ field }) => <CampoMoeda ref={field.ref} rotulo="Custo (quanto você paga)" valor={field.value} onChange={field.onChange} erro={errors.costCents?.message} />} />
         ) : null}
         {kind !== 'supply' ? (
-          <Controller control={control} name="priceCents" render={({ field }) => <CampoMoeda rotulo="Preço de venda" valor={field.value} onChange={field.onChange} erro={errors.priceCents?.message} />} />
+          <Controller control={control} name="priceCents" render={({ field }) => <CampoMoeda ref={field.ref} rotulo="Preço de venda" valor={field.value} onChange={field.onChange} erro={errors.priceCents?.message} />} />
         ) : null}
         {verCusto && kind !== 'supply' && (preco ?? 0) > 0 ? (
           <Aviso tom={lucro.profitCents < 0 ? 'erro' : 'sucesso'} texto={`Lucro por unidade: ${formatBRL(lucro.profitCents)} (${lucro.percent.toFixed(0)}%)`} />
@@ -147,7 +149,7 @@ export default function FormProduto() {
                 control={control}
                 name="initialStock"
                 render={({ field }) => (
-                  <Campo
+                  <Campo ref={field.ref}
                     rotulo="Quantidade em estoque hoje"
                     keyboardType={unitAllowsFraction(unidade ?? 'un') ? 'decimal-pad' : 'number-pad'}
                     value={field.value ? String(field.value) : ''}
@@ -162,7 +164,7 @@ export default function FormProduto() {
               control={control}
               name="minStock"
               render={({ field }) => (
-                <Campo
+                <Campo ref={field.ref}
                   rotulo="Avisar quando chegar a"
                   keyboardType="decimal-pad"
                   value={field.value ? String(field.value) : ''}
@@ -174,10 +176,9 @@ export default function FormProduto() {
             />
           </>
         ) : null}
-        <Controller control={control} name="sku" render={({ field }) => <Campo rotulo="Código (opcional)" value={field.value} onChangeText={field.onChange} erro={errors.sku?.message} autoCapitalize="characters" />} />
-        <Controller control={control} name="description" render={({ field }) => <Campo rotulo="Descrição (opcional)" value={field.value} onChangeText={field.onChange} multiline erro={errors.description?.message} />} />
+        <Controller control={control} name="sku" render={({ field }) => <Campo ref={field.ref} rotulo="Código (opcional)" value={field.value} onChangeText={field.onChange} erro={errors.sku?.message} autoCapitalize="characters" />} />
+        <Controller control={control} name="description" render={({ field }) => <Campo ref={field.ref} rotulo="Descrição (opcional)" value={field.value} onChangeText={field.onChange} multiline erro={errors.description?.message} />} />
         {p && verCusto && has('purchases') ? <PrecoPorFornecedor produtoId={p.id} /> : null}
-        {erro ? <Aviso tom="erro" texto={erro} /> : null}
         {p ? (
           <Botao
             titulo={p.active ? 'Inativar (sai das vendas, o histórico fica)' : 'Reativar'}

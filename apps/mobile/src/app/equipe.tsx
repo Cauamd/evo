@@ -68,7 +68,7 @@ export default function Equipe() {
               <Controller
                 control={control}
                 name="email"
-                render={({ field }) => <Campo rotulo="E-mail da pessoa" value={field.value} onChangeText={field.onChange} keyboardType="email-address" autoCapitalize="none" placeholder="pessoa@email.com" erro={errors.email?.message} />}
+                render={({ field }) => <Campo ref={field.ref} rotulo="E-mail da pessoa" value={field.value} onChangeText={field.onChange} keyboardType="email-address" autoCapitalize="none" placeholder="pessoa@email.com" erro={errors.email?.message} />}
               />
               {aviso ? <Aviso tom="sucesso" texto={aviso} /> : null}
               {erroGeral ? <Aviso tom="erro" texto={erroGeral} /> : null}
