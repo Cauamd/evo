@@ -111,7 +111,7 @@ export default function Inicio() {
           <Vazio
             icone={TrendingUp}
             titulo="O painel está desligado"
-            texto={dono ? 'Ligue o módulo Painel para ver faturamento, gráficos e mais vendidos.' : 'Peça ao dono da empresa para ligar o módulo Painel.'}
+            texto={dono ? 'Ligue o módulo Dashboard para ver faturamento, gráficos e mais vendidos.' : 'Peça ao dono da empresa para ligar o módulo Dashboard.'}
             acao={dono ? <Botao titulo="Ver módulos" variante="secundario" onPress={() => router.push(rota('/modulos'))} /> : undefined}
           />
         ) : metricas.isError ? (
