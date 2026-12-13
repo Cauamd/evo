@@ -71,7 +71,7 @@ export default function PlansPage() {
   return (
     <div className="space-y-6">
       <PageHeader tag={<SectionTag>Planos</SectionTag>} first="Escolha o plano." second="Cada um libera mais módulos e tira os limites." />
-      {s.state === "trial" && <Callout>Você está no teste grátis com tudo do Deluxe liberado{s.daysLeft != null ? ` (faltam ${s.daysLeft} dias)` : ""}. Depois, a conta segue no Essencial.</Callout>}
+      {s.state === "trial" && <Callout>Você está no teste grátis, com tudo liberado{s.daysLeft != null ? ` (faltam ${s.daysLeft} dias)` : ""}. Depois, a conta segue no Essencial.</Callout>}
       {s.requestedPlan && (
         <Callout>
           Pedido do plano {PLAN_LABEL[s.requestedPlan]} aguardando confirmação do Evo. O plano muda assim que o pagamento for combinado.

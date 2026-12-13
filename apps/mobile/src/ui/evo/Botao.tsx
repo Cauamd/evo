@@ -52,7 +52,8 @@ export function Botao({ titulo, onPress, variante = 'primario', tamanho = 'md', 
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={soIcone ? titulo : undefined}
-      accessibilityState={{ disabled: inativo, busy: !!carregando }}
+      // `busy` só quando carrega: com `busy: false` o TalkBack seguia lendo "ocupado" (D11).
+      accessibilityState={carregando ? { disabled: inativo, busy: true } : { disabled: inativo }}
       disabled={inativo}
       onPress={onPress}
       style={variante === 'primario' && !inativo ? sombra('coral') : undefined}

@@ -16,7 +16,7 @@ import { Aviso, Botao, Campo, Icone, Texto } from '@/ui/evo';
 type NomeTexto = 'name' | 'business' | 'email' | 'phone' | 'password';
 
 function CampoForm({ control, nome, rotulo, erro, ...props }: TextInputProps & { control: Control<SignupValues>; nome: NomeTexto; rotulo: string; erro: string | undefined }) {
-  return <Controller control={control} name={nome} render={({ field }) => <Campo tom="escuro" rotulo={rotulo} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} erro={erro} {...props} />} />;
+  return <Controller control={control} name={nome} render={({ field }) => <Campo ref={field.ref} tom="escuro" rotulo={rotulo} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} erro={erro} {...props} />} />;
 }
 
 export default function Cadastro() {

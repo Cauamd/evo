@@ -1,13 +1,13 @@
-import { formatQuantity } from '@evo/core';
+import { formatQuantity, quantityUnitError, stockCountDiffText, stockCountDiffs, unitAllowsFraction, type StockCountDiff } from '@evo/core';
 import { useProducts, useStockCount } from '@evo/data';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { ScanBarcode } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Alert, TextInput, View } from 'react-native';
+import { Alert, ScrollView, TextInput, View } from 'react-native';
 
 import { PageLista } from '@/ui/casca/PageLista';
 import { Page } from '@/ui/casca/Page';
-import { Aviso, Botao, Busca, ErroTela, Linha, ListaSkeleton, Vazio, colors, familia } from '@/ui/evo';
+import { Aviso, Botao, Busca, ErroTela, Linha, ListaSkeleton, Sheet, Texto, Vazio, colors, familia } from '@/ui/evo';
 
 /** Contagem de inventário (nível Avançado): bipe o código de barras ou busque, digite o contado e aplique de uma vez. */
 export default function Contagem() {
@@ -18,6 +18,8 @@ export default function Contagem() {
   const [q, setQ] = useState('');
   const [contado, setContado] = useState<Record<string, string>>({});
   const [mensagem, setMensagem] = useState('');
+  // Diferenças à espera da confirmação (ajuste de estoque não volta).
+  const [confirmando, setConfirmando] = useState<StockCountDiff[] | null>(null);
   const itens = useMemo(() => data.filter((p) => p.active && p.trackStock), [data]);
   const lista = itens.filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase()) || p.barcode === q.trim());
 
@@ -39,13 +41,26 @@ export default function Contagem() {
     else Alert.alert('Código não encontrado', `Nenhum produto com o código ${codigo}. Cadastre o código no produto.`);
   };
 
-  const aplicar = async () => {
+  const revisar = () => {
     setMensagem('');
+    const errado = preenchidos.find((p) => quantityUnitError(numero(contado[p.id]), p.unit));
+    if (errado) return setMensagem(`${errado.name}: ${quantityUnitError(numero(contado[errado.id]), errado.unit)}`);
+    const diferencas = stockCountDiffs(preenchidos, Object.fromEntries(preenchidos.map((p) => [p.id, numero(contado[p.id])])));
+    if (!diferencas.length) {
+      setContado({});
+      return setMensagem('Tudo conferiu, nada a ajustar.');
+    }
+    setConfirmando(diferencas);
+  };
+
+  const aplicar = async () => {
     try {
       const r = await contar.mutateAsync(preenchidos.map((p) => ({ productId: p.id, counted: numero(contado[p.id]) })));
       setContado({});
+      setConfirmando(null);
       setMensagem(r.length ? `${r.length} ${r.length === 1 ? 'item ajustado' : 'itens ajustados'}.` : 'Tudo conferiu, nada a ajustar.');
     } catch (e) {
+      setConfirmando(null);
       setMensagem(e instanceof Error ? e.message : 'Não deu para aplicar a contagem agora.');
     }
   };
@@ -78,11 +93,11 @@ export default function Contagem() {
       renderItem={({ item: p }) => (
         <Linha
           titulo={p.name}
-          detalhe={`No sistema: ${formatQuantity(p.stock)}`}
+          detalhe={`No sistema: ${formatQuantity(p.stock, p.unit)}`}
           direita={
             <TextInput
               accessibilityLabel={`Contado: ${p.name}`}
-              keyboardType="decimal-pad"
+              keyboardType={unitAllowsFraction(p.unit) ? 'decimal-pad' : 'number-pad'}
               placeholder="Contado"
               placeholderTextColor="rgba(74, 79, 125, 0.6)"
               value={contado[p.id] ?? ''}
@@ -94,7 +109,28 @@ export default function Contagem() {
       )}
       rodape={
         <View className="pb-3">
-          <Botao titulo={`Aplicar contagem (${preenchidos.length})`} cheio tamanho="lg" desabilitado={!preenchidos.length} onPress={() => void aplicar()} carregando={contar.isPending} />
+          <Botao titulo={`Aplicar contagem (${preenchidos.length})`} cheio tamanho="lg" desabilitado={!preenchidos.length} onPress={revisar} />
+          <Sheet
+            aberta={!!confirmando}
+            aoFechar={() => setConfirmando(null)}
+            titulo="Confirmar contagem"
+            descricao={
+              confirmando
+                ? `${confirmando.length === 1 ? '1 item muda' : `${confirmando.length} itens mudam`} de saldo. O ajuste fica no histórico e não pode ser desfeito, só corrigido com outro ajuste.`
+                : undefined
+            }>
+            <View className="gap-3 pb-2">
+              <ScrollView style={{ maxHeight: 280 }} contentContainerStyle={{ gap: 8 }}>
+                {(confirmando ?? []).map((d) => (
+                  <Texto key={d.productId} v="corpo" style={{ fontSize: 15 }}>
+                    {stockCountDiffText(d)}
+                  </Texto>
+                ))}
+              </ScrollView>
+              <Botao titulo="Aplicar contagem" variante="perigo" cheio tamanho="lg" onPress={() => void aplicar()} carregando={contar.isPending} />
+              <Botao titulo="Voltar" variante="fantasma" cheio onPress={() => setConfirmando(null)} />
+            </View>
+          </Sheet>
         </View>
       }
     />
