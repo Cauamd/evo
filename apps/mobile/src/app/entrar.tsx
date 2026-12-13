@@ -17,7 +17,7 @@ type Valores = z.input<typeof schema>;
 
 export default function Entrar() {
   const router = useRouter();
-  const { signIn } = useAuth();
+  const { signIn, sessionEnded } = useAuth();
   const [erroGeral, setErroGeral] = useState('');
   const [ver, setVer] = useState(false);
   const {
@@ -64,6 +64,7 @@ export default function Entrar() {
           />
         )}
       />
+      {sessionEnded && !erroGeral ? <Aviso tom="aviso" texto="Sua sessão terminou. Entre de novo." /> : null}
       {erroGeral ? <Aviso tom="erro" texto={erroGeral} /> : null}
       <Botao titulo="Entrar" cheio tamanho="lg" onPress={enviar} carregando={isSubmitting} />
       <View className="items-center">
