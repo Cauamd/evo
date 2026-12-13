@@ -1,4 +1,4 @@
-import { EXPORT_KINDS, PLAN_LABEL, SEGMENTS, companyProfileSchema, exportHeader, exportRows, formatDate, maskDocument, mascararTelefone, subscriptionBanner, type CompanyProfileValues, type ExportKind } from '@evo/core';
+import { EXPORT_KINDS, SEGMENTS, companyProfileSchema, exportHeader, exportRows, formatDate, maskDocument, mascararTelefone, planDisplayName, subscriptionBanner, type CompanyProfileValues, type ExportKind } from '@evo/core';
 import {
   PERMISSIONS,
   useAuth,
@@ -200,7 +200,7 @@ export default function Configuracoes() {
 
           <Secao titulo="Assinatura">
             <Card className="gap-1">
-              <Texto v="h4">{assinatura.data ? `Plano ${PLAN_LABEL[assinatura.data.plan]}` : 'Carregando…'}</Texto>
+              <Texto v="h4">{assinatura.data ? planDisplayName(assinatura.data) : 'Carregando…'}</Texto>
               {assinatura.data ? <Texto v="legenda" cor="inkSoft">{ESTADO[assinatura.data.state] ?? ''}</Texto> : null}
               {banner ? <Texto v="legenda" cor="inkSoft">{banner.title}</Texto> : null}
             </Card>
