@@ -1,12 +1,12 @@
 import { whatsappLink, mascararTelefone } from '@evo/core';
-import { usePermissions, useSuppliers, type Supplier } from '@evo/data';
-import { ChevronDown, ChevronUp, ExternalLink, MessageCircle, Share2, Truck } from 'lucide-react-native';
+import { usePermissions, useSetSupplierActive, useSuppliers, useWritable, type Supplier } from '@evo/data';
+import { ChevronDown, ChevronUp, ExternalLink, MessageCircle, RotateCcw, Share2, Truck } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Linking, Pressable, Share, View } from 'react-native';
 
 import { Page } from '@/ui/casca/Page';
 import { PageLista } from '@/ui/casca/PageLista';
-import { Botao, Busca, Card, ErroTela, Icone, ListaSkeleton, Selo, Texto, Vazio } from '@/ui/evo';
+import { Botao, Busca, Card, ErroTela, Icone, Interruptor, ListaSkeleton, Selo, Texto, Vazio } from '@/ui/evo';
 
 /** Fornecedores (só consulta no app): cartões que abrem, com telefone, links de pedido e compartilhar. */
 export default function Fornecedores() {
@@ -14,7 +14,11 @@ export default function Fornecedores() {
   const { data = [], isLoading, isError, refetch, isRefetching } = useSuppliers();
   const [q, setQ] = useState('');
   const [aberto, setAberto] = useState<string | null>(null);
-  const lista = useMemo(() => data.filter((f) => f.active && (!q || f.name.toLowerCase().includes(q.toLowerCase()))), [data, q]);
+  // Inativos ficam fora até a pessoa pedir (F2); o cartão do inativo tem "Reativar".
+  const [inativos, setInativos] = useState(false);
+  const qtdInativos = data.filter((f) => !f.active).length;
+  const temAtivo = data.some((f) => f.active);
+  const lista = useMemo(() => data.filter((f) => (inativos || f.active) && (!q || f.name.toLowerCase().includes(q.toLowerCase()))), [data, q, inativos]);
 
   if (!loading && !can('see_costs'))
     return (
@@ -27,7 +31,12 @@ export default function Fornecedores() {
     <PageLista
       titulo="Fornecedores"
       voltar
-      sticky={<Busca valor={q} onChange={setQ} dica="Buscar fornecedor" />}
+      sticky={
+        <View className="gap-1">
+          <Busca valor={q} onChange={setQ} dica="Buscar fornecedor" />
+          {qtdInativos > 0 ? <Interruptor rotulo={`Mostrar inativos (${qtdInativos})`} valor={inativos} onChange={setInativos} /> : null}
+        </View>
+      }
       data={lista}
       keyExtractor={(f) => f.id}
       onRefresh={() => void refetch()}
@@ -37,6 +46,14 @@ export default function Fornecedores() {
           <ListaSkeleton />
         ) : isError ? (
           <ErroTela texto="Não deu para carregar os fornecedores." onTentar={() => void refetch()} />
+        ) : !q && !temAtivo && qtdInativos > 0 && !inativos ? (
+          // D18: só há inativos.
+          <Vazio
+            icone={Truck}
+            titulo="Nenhum fornecedor ativo"
+            texto={`${qtdInativos === 1 ? 'Há 1 inativo' : `Há ${qtdInativos} inativos`}.`}
+            acao={<Botao titulo="Mostrar inativos" variante="secundario" onPress={() => setInativos(true)} />}
+          />
         ) : (
           <Vazio icone={Truck} titulo={q ? 'Nenhum fornecedor encontrado' : 'Nenhum fornecedor ainda'} texto={q ? 'Confira o nome.' : 'Cadastre fornecedores na web ou ao registrar uma compra.'} />
         )
@@ -47,6 +64,8 @@ export default function Fornecedores() {
 }
 
 function CartaoFornecedor({ f, aberto, alternar }: { f: Supplier; aberto: boolean; alternar: () => void }) {
+  const reativar = useSetSupplierActive();
+  const escreve = useWritable();
   const wa = whatsappLink(f.phone, 'Olá!');
   const links = f.links.length ? f.links : f.link ? [{ name: 'Link', channel: 'site' as const, url: f.link }] : [];
   const compartilhar = () => {
@@ -64,6 +83,7 @@ function CartaoFornecedor({ f, aberto, alternar }: { f: Supplier; aberto: boolea
             {f.phone ? mascararTelefone(f.phone) : 'Sem telefone'}
           </Texto>
         </View>
+        {!f.active ? <Selo texto="Inativo" tom="neutro" /> : null}
         {links.length ? <Selo texto={`${links.length} ${links.length === 1 ? 'link' : 'links'}`} tom="neutro" /> : null}
         <Icone icone={aberto ? ChevronUp : ChevronDown} tamanho={20} cor="lavDeco" />
       </Pressable>
@@ -73,6 +93,9 @@ function CartaoFornecedor({ f, aberto, alternar }: { f: Supplier; aberto: boolea
             <Texto v="legenda" cor="inkSoft">
               {f.notes}
             </Texto>
+          ) : null}
+          {!f.active && escreve ? (
+            <Botao titulo="Reativar fornecedor" icone={RotateCcw} cheio carregando={reativar.isPending} onPress={() => void reativar.mutateAsync({ id: f.id, active: true }).catch(() => undefined)} />
           ) : null}
           {wa ? <Botao titulo="WhatsApp" icone={MessageCircle} variante="secundario" cheio onPress={() => void Linking.openURL(wa)} /> : null}
           {links.map((l) => (
