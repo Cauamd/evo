@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(9);
+select plan(12);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('aaaaaaaa-0000-0000-0000-0000000000b1', 'dona-pag@teste.dev', now()),
@@ -21,6 +21,21 @@ select public.mark_payable_paid(:'conta');
 select ok((select paid_at is not null from public.payables where id = :'conta'), 'marca como paga');
 select public.mark_payable_paid(:'conta', false);
 select ok((select paid_at is null from public.payables where id = :'conta'), 'desfaz o pagamento');
+
+-- P2: o "A pagar" do Dashboard soma as contas lançadas e as compras em aberto (como a tela Contas a pagar).
+select public.set_company_module(:'empresa', 'dashboard', true);
+select public.set_company_module(:'empresa', 'purchases', true);
+select public.create_purchase(:'empresa', jsonb_build_object('items', jsonb_build_array(
+  jsonb_build_object('description', 'Frete', 'quantity', 1, 'unit_cost_cents', 5000)))) as compra \gset
+select is((public.dashboard_metrics(:'empresa', extract(year from current_date)::int, extract(month from current_date)::int) ->> 'payable_cents')::bigint,
+  155000::bigint, 'dashboard: conta lançada + compra em aberto');
+select public.set_purchase_paid(:'compra', true);
+select is((public.dashboard_metrics(:'empresa', extract(year from current_date)::int, extract(month from current_date)::int) ->> 'payable_cents')::bigint,
+  150000::bigint, 'compra paga sai do a pagar');
+select public.mark_payable_paid(:'conta');
+select is((public.dashboard_metrics(:'empresa', extract(year from current_date)::int, extract(month from current_date)::int) ->> 'payable_cents')::bigint,
+  0::bigint, 'conta paga também sai');
+select public.mark_payable_paid(:'conta', false);
 
 select throws_ok($$ insert into public.payables (company_id, description, amount_cents, due_on) values (gen_random_uuid(), 'Direto', 100, current_date) $$, '42501', null, 'escrita direta na tabela é negada');
 

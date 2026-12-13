@@ -8,7 +8,7 @@ test("contas a pagar: lança, marca como paga e exclui", async ({ page }) => {
   await contaComEmpresa(page, unique("pagar"), "Loja das Contas");
   await ligarModulo(page, "Compras e fornecedores");
   await page.goto("/pagar");
-  await expect(page.getByText("Nenhuma conta lançada")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Nada a pagar")).toBeVisible({ timeout: 15_000 });
 
   await page.getByRole("button", { name: "Nova conta" }).first().click();
   const form = page.getByRole("dialog");
@@ -25,7 +25,7 @@ test("contas a pagar: lança, marca como paga e exclui", async ({ page }) => {
 
   page.once("dialog", (d) => void d.accept());
   await page.getByRole("button", { name: "Excluir Aluguel" }).click();
-  await expect(page.getByText("Nenhuma conta lançada")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Nada a pagar")).toBeVisible({ timeout: 15_000 });
 });
 
 test("contas a pagar: valor zero não passa", async ({ page }) => {
