@@ -69,7 +69,7 @@ export default function DetalheVenda() {
           {s.items.map((it) => (
             <View key={it.id} className="flex-row justify-between gap-3 border-b border-line-light py-2.5">
               <Texto v="corpo" style={{ flex: 1, fontSize: 15 }}>
-                {formatQuantity(it.quantity)} × {it.description}
+                {formatQuantity(it.quantity, it.unit)} × {it.description}
               </Texto>
               <Texto v="dado" style={{ fontSize: 15 }}>
                 {formatBRL(it.totalCents)}

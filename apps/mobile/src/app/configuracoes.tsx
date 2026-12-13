@@ -1,4 +1,4 @@
-import { EXPORT_KINDS, PLAN_LABEL, SEGMENTS, companyProfileSchema, exportHeader, exportRows, formatDate, maskDocument, mascararTelefone, subscriptionBanner, type CompanyProfileValues, type ExportKind } from '@evo/core';
+import { EXPORT_KINDS, SEGMENTS, companyProfileSchema, exportFileName, exportHeader, exportRows, formatDate, maskDocument, mascararTelefone, planDisplayName, subscriptionBanner, type CompanyProfileValues, type ExportKind } from '@evo/core';
 import {
   PERMISSIONS,
   useAuth,
@@ -24,7 +24,7 @@ import { View } from 'react-native';
 import { compartilharCsv } from '@/lib/csv';
 import { rota } from '@/lib/ir';
 import { Page } from '@/ui/casca/Page';
-import { Aviso, Botao, Campo, Card, Chip, Interruptor, Sheet, Skeleton, Texto } from '@/ui/evo';
+import { Aviso, Botao, Campo, Card, Chip, ErroTela, Interruptor, Sheet, Skeleton, Texto } from '@/ui/evo';
 
 type TextoCampo = Exclude<keyof CompanyProfileValues, 'segment'>;
 type Apagar = 'empresa' | 'conta' | null;
@@ -89,7 +89,7 @@ export default function Configuracoes() {
   });
 
   const campo = (name: TextoCampo, rotulo: string, extra: Partial<React.ComponentProps<typeof Campo>> = {}, mascara?: (t: string) => string) => (
-    <Controller control={control} name={name} render={({ field }) => <Campo rotulo={rotulo} value={field.value} onChangeText={(t) => field.onChange(mascara ? mascara(t) : t)} erro={errors[name]?.message} {...extra} />} />
+    <Controller control={control} name={name} render={({ field }) => <Campo ref={field.ref} rotulo={rotulo} value={field.value} onChangeText={(t) => field.onChange(mascara ? mascara(t) : t)} erro={errors[name]?.message} {...extra} />} />
   );
 
   const guardarEmpresa = async (v: CompanyProfileValues) => {
@@ -116,7 +116,7 @@ export default function Configuracoes() {
     setErro(null);
     try {
       const data = await exportar.mutateAsync(o);
-      await compartilharCsv(`evo-${o}.csv`, [exportHeader(data), ...exportRows(data).map((l) => l.map(String))]);
+      await compartilharCsv(exportFileName(o), [exportHeader(data), ...exportRows(data).map((l) => l.map(String))]);
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não deu para baixar agora.');
     } finally {
@@ -140,6 +140,13 @@ export default function Configuracoes() {
     }
   };
 
+  // Erro (inclusive sessão recusada) não pode virar esqueleto para sempre.
+  if (perfil.isError)
+    return (
+      <Page titulo="Configurações" voltar>
+        <ErroTela texto="Não deu para carregar as configurações." onTentar={() => void perfil.refetch()} />
+      </Page>
+    );
   if (perfil.isLoading || !p)
     return (
       <Page titulo="Configurações" voltar>
@@ -200,9 +207,9 @@ export default function Configuracoes() {
 
           <Secao titulo="Assinatura">
             <Card className="gap-1">
-              <Texto v="h4">{assinatura.data ? `Plano ${PLAN_LABEL[assinatura.data.plan]}` : 'Carregando…'}</Texto>
-              {assinatura.data ? <Texto v="legenda" cor="inkSoft">{ESTADO[assinatura.data.state] ?? ''}</Texto> : null}
-              {banner ? <Texto v="legenda" cor="inkSoft">{banner.title}</Texto> : null}
+              <Texto v="h4">{assinatura.data ? planDisplayName(assinatura.data) : 'Carregando…'}</Texto>
+              {/* Uma linha só: o aviso ("Teste grátis: faltam 14 dias") já diz o estado; sem aviso, mostra o estado. */}
+              {banner ? <Texto v="legenda" cor="inkSoft">{banner.title}</Texto> : assinatura.data ? <Texto v="legenda" cor="inkSoft">{ESTADO[assinatura.data.state] ?? ''}</Texto> : null}
             </Card>
             <Botao titulo="Ver planos" variante="secundario" cheio onPress={() => router.push(rota('/planos'))} />
           </Secao>

@@ -10,6 +10,7 @@ import {
   formatDate,
   formatDocument,
   formatQuantity,
+  quantityUnitError,
   lineTotal,
   movementLabel,
   productSchema,
@@ -96,9 +97,15 @@ describe('pagamentos e troco', () => {
 });
 
 describe('lucro e indicadores', () => {
-  it('lucro sobre o custo', () =>
-    expect(profitOf(800, 500)).toEqual({ profitCents: 300, percent: 60 }));
-  it('sem custo, 0%', () => expect(profitOf(800, 0).percent).toBe(0));
+  it('margem sobre o preço (P1)', () => {
+    expect(profitOf(800, 500)).toEqual({ profitCents: 300, percent: 37.5 });
+    expect(Math.round(profitOf(4590, 1905).percent)).toBe(58);
+  });
+  it('prejuízo dá margem negativa', () => expect(profitOf(1000, 1200).percent).toBe(-20));
+  it('sem custo ou sem preço, 0%', () => {
+    expect(profitOf(800, 0).percent).toBe(0);
+    expect(profitOf(0, 500).percent).toBe(0);
+  });
   it('indicadores ignoram canceladas', () => {
     expect(
       customerIndicators([
@@ -124,6 +131,11 @@ describe('estoque', () => {
   it('quantidade com unidade', () => {
     expect(formatQuantity(2.5, 'kg')).toBe('2,5 kg');
     expect(formatQuantity(3, 'un')).toBe('3 un.');
+    // Saldo antigo fracionado em un. não é arredondado.
+    expect(formatQuantity(8.5, 'un')).toBe('8,5 un.');
+    expect(quantityUnitError(1.5, 'un')).not.toBeNull();
+    expect(quantityUnitError(2, 'un')).toBeNull();
+    expect(quantityUnitError(1.5, 'kg')).toBeNull();
   });
   it('nome do movimento', () => expect(movementLabel('adjustment', 'loss')).toBe('Ajuste: perda'));
   it('produto: serviço sem preço é recusado; insumo pode ter preço zero', () => {

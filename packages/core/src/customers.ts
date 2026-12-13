@@ -51,7 +51,7 @@ export const customerSchema = z.object({
   district: z.string().trim().max(80),
   city: z.string().trim().max(80),
   state: z.string().trim().max(2),
-  birthday: z.string().refine((v) => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v), 'Data inválida'),
+  birthday: z.string().refine((v) => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v), 'Use a data como 21/05/1990'),
   notes: z.string().trim().max(2000, 'Use até 2000 letras'),
   stage: z.enum(['talking', 'in_progress', 'done']),
   tags: z

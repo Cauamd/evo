@@ -5,7 +5,7 @@ import { Copy, FilePlus2, MessageCircle, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   QUOTE_STATUS_LABEL, addDays, isoDay, quoteEffectiveStatus, quotePublicUrl, quoteTotals, quoteWhatsAppMessage, whatsappShareLink, whatsappLink,
-  QUOTE_DEFAULT_VALIDITY_DAYS, formatDate, type QuoteStatus,
+  QUOTE_DEFAULT_VALIDITY_DAYS, formatDate, quantityUnitError, type QuoteStatus,
 } from "@evo/core";
 import { useCompany, useConvertQuote, useCustomers, useDeclineQuote, usePermissions, useProducts, useQuotes, useSaveQuote, type Quote } from "@evo/data";
 import { brl } from "@/lib/format";
@@ -49,6 +49,11 @@ function Editor({ open, onClose }: { open: boolean; onClose: () => void }) {
   const gravar = async (send: boolean) => {
     const itens = linhas.filter((l) => l.productId && num(l.quantity) > 0);
     if (!itens.length) return setErr("Adicione pelo menos um item.");
+    for (const l of itens) {
+      const prod = produtos.find((x) => x.id === l.productId);
+      const erroUnidade = prod ? quantityUnitError(num(l.quantity), prod.unit) : null;
+      if (erroUnidade) return setErr(`${prod?.name}: ${erroUnidade}`);
+    }
     setErr(null);
     try {
       const r = await save.mutateAsync({

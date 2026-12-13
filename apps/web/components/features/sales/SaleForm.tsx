@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Plus, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
-import { PAYMENT_METHODS, addDays, changeFor, checkSale, formatQuantity, isoDay, lineTotal, mascararTelefone, remainingToPay, saleProblemMessage, saleTotals, unitAllowsFraction, type PaymentMethod } from "@evo/core";
+import { PAYMENT_METHODS, addDays, changeFor, checkSale, formatQuantity, isoDay, lineTotal, mascararTelefone, remainingToPay, quantityUnitError, saleProblemMessage, saleTotals, unitAllowsFraction, type PaymentMethod } from "@evo/core";
 import { useCompanyProfile, useCreateSale, useCustomers, useModules, usePermissions, useProducts, sellableProducts, type Product } from "@evo/data";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
@@ -139,6 +139,11 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
       customerId: customerId || null,
     });
     if (problems.length) return setError(saleProblemMessage(problems[0]));
+    for (const l of lines) {
+      const prod = byId.get(l.productId);
+      const erroUnidade = prod ? quantityUnitError(l.quantity, prod.unit) : null;
+      if (erroUnidade) return setError(`${prod?.name}: ${erroUnidade}`);
+    }
     if (blockNoStock && shortages.length) return setError(`Sem saldo de ${shortages[0].p.name}. Sua empresa bloqueia venda sem estoque.`);
     setError(null);
     try {

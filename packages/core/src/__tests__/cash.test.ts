@@ -32,3 +32,12 @@ describe('caixa', () => {
     expect(cashDifference(3000, 3500)).toBe(-500);
   });
 });
+
+describe('texto do fechamento', () => {
+  it('fala em faltou, sobrou ou bateu', async () => {
+    const { cashDifferenceText } = await import('../cash');
+    expect(cashDifferenceText(-500)).toMatch(/^Faltaram R\$\s5,00$/);
+    expect(cashDifferenceText(200)).toMatch(/^Sobraram R\$\s2,00$/);
+    expect(cashDifferenceText(0)).toBe('Bateu certinho');
+  });
+});
