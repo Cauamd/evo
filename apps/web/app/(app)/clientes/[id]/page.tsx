@@ -101,7 +101,7 @@ function SaleRow({ sale, defaultOpen, costCents }: { sale: Sale; defaultOpen: bo
                   {sale.items.map((it) => (
                     <tr key={it.id} className="border-t border-[var(--line-light)]">
                       <td className="py-2 pr-3 text-ink">{it.description}</td>
-                      <td className="t-data py-2 text-right text-[13px] text-ink">{formatQuantity(it.quantity)}</td>
+                      <td className="t-data py-2 text-right text-[13px] text-ink">{formatQuantity(it.quantity, it.unit)}</td>
                       <td className="t-data py-2 text-right text-[13px] text-ink">{brl(it.unitPriceCents)}</td>
                       <td className="t-data py-2 text-right text-[13px] text-ink">{brl(it.totalCents)}</td>
                     </tr>

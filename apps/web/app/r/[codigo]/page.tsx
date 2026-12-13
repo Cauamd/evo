@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { formatDate, formatDateTime, formatQuantity, isReceiptToken, paymentLabel, type PublicReceipt } from "@evo/core";
+import { formatDate, formatDateTime, formatQuantity, isReceiptToken, mascararTelefone, paymentLabel, type PublicReceipt } from "@evo/core";
 import { brl } from "@/lib/format";
 import { PrintButton } from "./PrintButton";
 import { WhatsAppButton } from "./WhatsAppButton";
@@ -40,7 +40,7 @@ export default async function ComprovantePage({ params }: { params: Promise<{ co
           )}
           <div className="min-w-0 flex-1">
             <h1 className="text-[20px] font-semibold text-ink">{r.company_name}</h1>
-            {r.company_phone && <p className="text-[14px] text-ink-soft">{r.company_phone}</p>}
+            {r.company_phone && <p className="text-[14px] text-ink-soft">{mascararTelefone(r.company_phone)}</p>}
           </div>
           <div className="text-right">
             <p className="text-[12px] uppercase tracking-wide text-ink-soft">Venda</p>

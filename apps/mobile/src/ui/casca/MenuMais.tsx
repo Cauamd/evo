@@ -31,7 +31,7 @@ import { Atalho } from './Atalho';
 
 type Item = { chave: string; rotulo: string; icone: LucideIcon; rota: string; /** Plano mínimo, quando o plano atual não cobre. */ plano?: string };
 
-/** Módulos que têm tela própria no app e a rota deles. Os que ficaram de fora abrem "em breve". */
+/** Módulos que têm tela própria no app e a rota deles. Módulo sem tela (hoje, Equipe e folha) não aparece no Mais: funciona na web (F3). */
 const TELAS: Record<string, Item> = {
   products: { chave: 'products', rotulo: 'Produtos', icone: Package, rota: '/produtos' },
   stock: { chave: 'stock', rotulo: 'Estoque', icone: Boxes, rota: '/estoque' },
@@ -58,7 +58,10 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
 
   const doModulo: Item[] = activeModules(modules)
     .filter((m) => !FORA_DO_MAIS.has(m.key))
-    .map((m) => TELAS[m.key] ?? { chave: m.key, rotulo: m.label, icone: LayoutGrid, rota: `/modulo/${m.key}` });
+    .flatMap((m) => {
+      const tela = TELAS[m.key];
+      return tela ? [tela] : [];
+    });
   const itens: Item[] = [
     ...doModulo,
     ...(modules.includes('purchases') ? [{ chave: 'fornecedores', rotulo: 'Fornecedores', icone: Truck, rota: '/fornecedores' }] : []),
@@ -69,7 +72,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
     ...(dono
       ? [
           { chave: 'pagar', rotulo: 'Contas a pagar', icone: CalendarClock, rota: temPagar ? '/pagar' : '/planos', plano: temPagar ? undefined : planoPagar },
-          { chave: 'equipe', rotulo: 'Equipe e convites', icone: UsersRound, rota: '/equipe' },
+          { chave: 'equipe', rotulo: 'Usuários e convites', icone: UsersRound, rota: '/equipe' },
           { chave: 'modulos', rotulo: 'Módulos', icone: LayoutGrid, rota: '/modulos' },
           ...(modules.includes('products') || modules.includes('customers') ? [{ chave: 'importar', rotulo: 'Importar planilha', icone: FileSpreadsheet, rota: '/importar' }] : []),
           { chave: 'auditoria', rotulo: 'Registro de alterações', icone: History, rota: '/auditoria' },

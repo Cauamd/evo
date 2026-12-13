@@ -17,7 +17,7 @@ type Valores = z.input<typeof schema>;
 
 export default function Entrar() {
   const router = useRouter();
-  const { signIn } = useAuth();
+  const { signIn, sessionEnded } = useAuth();
   const [erroGeral, setErroGeral] = useState('');
   const [ver, setVer] = useState(false);
   const {
@@ -40,13 +40,13 @@ export default function Entrar() {
       <Controller
         control={control}
         name="email"
-        render={({ field }) => <Campo tom="escuro" rotulo="E-mail" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="voce@email.com" erro={errors.email?.message} />}
+        render={({ field }) => <Campo ref={field.ref} tom="escuro" rotulo="E-mail" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="voce@email.com" erro={errors.email?.message} />}
       />
       <Controller
         control={control}
         name="password"
         render={({ field }) => (
-          <Campo
+          <Campo ref={field.ref}
             tom="escuro"
             rotulo="Senha"
             value={field.value}
@@ -64,6 +64,7 @@ export default function Entrar() {
           />
         )}
       />
+      {sessionEnded && !erroGeral ? <Aviso tom="aviso" texto="Sua sessão terminou. Entre de novo." /> : null}
       {erroGeral ? <Aviso tom="erro" texto={erroGeral} /> : null}
       <Botao titulo="Entrar" cheio tamanho="lg" onPress={enviar} carregando={isSubmitting} />
       <View className="items-center">

@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(22);
+select plan(23);
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-0000000000b1', 'dona-aud@teste.dev', now(), '{"name": "Dona Aud"}'),
@@ -26,6 +26,7 @@ select is((select count(*)::int from public.audit_logs where action = 'product.p
 
 select public.adjust_stock(:'caneca', -2, 'adjustment', 'loss', 'caiu no chão');
 select is((select detail ->> 'reason' from public.audit_logs where action = 'stock.adjust'), 'loss', 'ajuste de estoque registrado');
+select is((select (detail ->> 'name') || ' ' || (detail ->> 'unit') from public.audit_logs where action = 'stock.adjust'), 'Caneca G un', 'ajuste guarda nome e unidade');
 
 select public.create_sale(:'empresa', jsonb_build_object('customer_id', :'maria',
   'items', jsonb_build_array(jsonb_build_object('product_id', :'caneca', 'quantity', 1, 'unit_price_cents', 4000)),

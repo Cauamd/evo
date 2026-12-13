@@ -1,4 +1,4 @@
-import { IMPORT_COLUMNS, MAX_IMPORT_ROWS, importTemplate, planImport, type CustomerImportRow, type ImportKind, type ImportPlan, type ProductImportRow } from '@evo/core';
+import { IMPORT_COLUMNS, MAX_IMPORT_ROWS, importTemplate, planImport, plural, type CustomerImportRow, type ImportKind, type ImportPlan, type ProductImportRow } from '@evo/core';
 import { useImportRows, useModules, usePermissions, useWritable, type ImportResult } from '@evo/data';
 import { FileSpreadsheet } from 'lucide-react-native';
 import { useState } from 'react';
@@ -125,7 +125,7 @@ export default function Importar() {
               3. Confira e importe
             </Texto>
             <Texto v="legenda" cor="inkSoft">
-              {boas.length} prontas · {ruins.length} com problema
+              {plural(boas.length, 'pronta', 'prontas')} · {ruins.length} com problema
             </Texto>
             {ruins.slice(0, 8).map((r) => (
               <View key={r.line} className="gap-0.5">
