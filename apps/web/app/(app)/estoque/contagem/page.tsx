@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ScanBarcode } from "lucide-react";
 import { toast } from "sonner";
-import { formatQuantity } from "@evo/core";
+import { formatQuantity, quantityUnitError } from "@evo/core";
 import { useProducts, useStockCount } from "@evo/data";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
@@ -30,6 +30,8 @@ export default function InventoryCountPage() {
   const achouPorCodigo = busca.trim() ? itens.find((p) => p.barcode === busca.trim()) : undefined;
 
   const enviar = async () => {
+    const errado = preenchidos.find((p) => quantityUnitError(num(contado[p.id]!), p.unit));
+    if (errado) return void toast.error(`${errado.name}: ${quantityUnitError(num(contado[errado.id]!), errado.unit)}`);
     try {
       const r = await count.mutateAsync(preenchidos.map((p) => ({ productId: p.id, counted: num(contado[p.id]!) })));
       toast.success(r.length ? `${r.length} ${r.length === 1 ? "item ajustado" : "itens ajustados"}` : "Tudo conferiu, nada a ajustar");

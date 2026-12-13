@@ -132,7 +132,7 @@ export default function NovaVenda() {
     setSalvando(true);
     setErro(null);
     try {
-      const nomes = linhas.map((l) => `${formatQuantity(l.quantity)} ${porId.get(l.productId)?.name ?? ''}`).join(', ');
+      const nomes = linhas.map((l) => `${formatQuantity(l.quantity, porId.get(l.productId)?.unit)} ${porId.get(l.productId)?.name ?? ''}`).join(', ');
       const r = await registrar({
         sale: { id: saleId, customerId: clienteId, soldAt: new Date().toISOString(), lines: linhas, payments: pagamentos },
         totalCents: total,
