@@ -10,6 +10,7 @@ insert into auth.users (id, email, email_confirmed_at) values
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "aaaaaaaa-0000-0000-0000-0000000000b1", "role": "authenticated"}';
 select public.create_company('Loja Inteira') as empresa \gset
+select public.set_company_module(:'empresa', 'purchases', true);
 insert into public.products (company_id, kind, name, unit, price_cents) values (:'empresa', 'product', 'Camiseta', 'un', 3000) returning id as camiseta \gset
 insert into public.products (company_id, kind, name, unit, price_cents) values (:'empresa', 'product', 'Arroz', 'kg', 800) returning id as arroz \gset
 select public.set_initial_stock(:'camiseta', 10);
