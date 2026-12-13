@@ -1,7 +1,8 @@
 -- B1 (teste do app): produto em unidade contável (un, cx, pct, g, ml) só recebe quantidade inteira
--- em entrada, ajuste, saldo inicial e compra. A contagem pode ter diferença fracionada só para
--- corrigir um saldo antigo fracionado: o saldo final precisa ser inteiro.
--- Vendas e baixa da ficha técnica não entram aqui (insumo pode ser consumido em fração).
+-- em entrada, ajuste, saldo inicial, compra, item de venda e item de orçamento. A contagem pode ter
+-- diferença fracionada só para corrigir um saldo antigo fracionado: o saldo final precisa ser inteiro.
+-- A baixa da ficha técnica (movimento 'sale' de insumo) e os estornos não entram: insumo pode ser
+-- consumido em fração, e um saldo antigo fracionado precisa poder ser desfeito.
 
 create or replace function public.unit_is_whole(p_unit text)
 returns boolean
@@ -53,4 +54,12 @@ create trigger stock_movements_quantidade_inteira
 
 create trigger purchase_items_quantidade_inteira
   before insert or update of quantity, product_id on public.purchase_items
+  for each row execute function public.check_whole_quantity();
+
+create trigger sale_items_quantidade_inteira
+  before insert on public.sale_items
+  for each row execute function public.check_whole_quantity();
+
+create trigger quote_items_quantidade_inteira
+  before insert or update of quantity, product_id on public.quote_items
   for each row execute function public.check_whole_quantity();

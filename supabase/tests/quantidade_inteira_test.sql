@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(8);
+select plan(10);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('aaaaaaaa-0000-0000-0000-0000000000b1', 'dona-int@teste.dev', now());
@@ -31,7 +31,9 @@ set local request.jwt.claims = '{"sub": "aaaaaaaa-0000-0000-0000-0000000000b1", 
 select lives_ok(format($$ select public.stock_count(%L, '[{"product_id": "%s", "counted": 7}]') $$, :'empresa', :'camiseta'), 'contagem inteira corrige saldo fracionado');
 select is((select quantity from public.stock_levels where product_id = :'camiseta'), 7::numeric, 'saldo volta a inteiro');
 
-select throws_ok(format($$ insert into public.purchase_items (company_id, purchase_id, position, product_id, description, quantity, unit_cost_cents, total_cents) values (%L, gen_random_uuid(), 1, %L, 'x', 1.5, 100, 150) $$, :'empresa', :'camiseta'), '22023', null, 'compra fracionada em un. não vale');
+select throws_ok(format($$ select public.create_purchase(%L, '{"items": [{"product_id": "%s", "quantity": 1.5, "unit_cost_cents": 100}]}') $$, :'empresa', :'camiseta'), '22023', null, 'compra fracionada em un. não vale');
+select throws_ok(format($$ select public.create_sale(%L, '{"items": [{"product_id": "%s", "quantity": 1.5, "unit_price_cents": 3000}], "payments": [{"method": "pix", "amount_cents": 4500}]}') $$, :'empresa', :'camiseta'), '22023', null, 'venda fracionada em un. não vale');
+select lives_ok(format($$ select public.create_sale(%L, '{"items": [{"product_id": "%s", "quantity": 1.5, "unit_price_cents": 800}], "payments": [{"method": "pix", "amount_cents": 1200}]}') $$, :'empresa', :'arroz'), 'venda fracionada em kg vale');
 
 select * from finish();
 rollback;
