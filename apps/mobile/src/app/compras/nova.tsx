@@ -189,7 +189,8 @@ export default function NovaCompra() {
               {formatBRL(total)}
             </Texto>
           </View>
-          <Botao titulo="Registrar compra" cheio tamanho="lg" onPress={() => void enviar()} carregando={criar.isPending} />
+          {/* O total no botão: um valor digitado errado (D16) aparece antes de registrar. */}
+          <Botao titulo={total > 0 ? `Registrar compra de ${formatBRL(total)}` : 'Registrar compra'} cheio tamanho="lg" onPress={() => void enviar()} carregando={criar.isPending} />
         </View>
       }>
       <View className="gap-5">
@@ -286,8 +287,22 @@ export default function NovaCompra() {
         </View>
 
         <View className="gap-1">
-          <Interruptor rotulo="Já paguei" dica="Desligado, a compra fica em “A pagar”." valor={pago} onChange={setPago} />
-          <Interruptor rotulo="Já recebi a mercadoria" dica={estoqueLigado ? 'Ligado, o estoque sobe agora.' : 'Registra que a mercadoria chegou.'} valor={recebido} onChange={setRecebido} />
+          {/* As dicas dizem o que acontece com a chave como ela está agora (B4). */}
+          <Interruptor rotulo="Já paguei" dica={pago ? 'A compra entra como paga.' : 'A compra fica em “A pagar” até você marcar que pagou.'} valor={pago} onChange={setPago} />
+          <Interruptor
+            rotulo="Já recebi a mercadoria"
+            dica={
+              recebido
+                ? estoqueLigado
+                  ? 'O estoque sobe agora.'
+                  : 'Registra que a mercadoria chegou.'
+                : estoqueLigado
+                  ? 'A compra fica “A caminho” e o estoque sobe quando você marcar que chegou.'
+                  : 'A compra fica “A caminho” até você marcar que chegou.'
+            }
+            valor={recebido}
+            onChange={setRecebido}
+          />
           {recebido && estoqueLigado ? <Interruptor rotulo="Atualizar o custo dos produtos" dica="Usa o custo médio entre o que já tinha e o que chegou." valor={atualizarCusto} onChange={setAtualizarCusto} /> : null}
         </View>
 
