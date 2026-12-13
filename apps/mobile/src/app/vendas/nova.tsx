@@ -187,13 +187,13 @@ export default function NovaVenda() {
               </Pressable>
               {n > 0 ? (
                 <View className="flex-row items-center gap-1">
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Tirar um ${item.name}`} onPress={() => mudar(item.id, -1)} className="h-11 w-11 items-center justify-center rounded-full bg-indigo/10">
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Diminuir a quantidade de ${item.name}`} onPress={() => mudar(item.id, -1)} className="h-11 w-11 items-center justify-center rounded-full bg-indigo/10">
                     <Icone icone={Minus} tamanho={20} cor="indigo" />
                   </Pressable>
                   <Texto v="dado" peso={500} style={{ minWidth: 28, textAlign: 'center', fontSize: 17 }}>
                     {n}
                   </Texto>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Mais um ${item.name}`} onPress={() => mudar(item.id, 1)} className="h-11 w-11 items-center justify-center rounded-full bg-indigo">
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Aumentar a quantidade de ${item.name}`} onPress={() => mudar(item.id, 1)} className="h-11 w-11 items-center justify-center rounded-full bg-indigo">
                     <Icone icone={Plus} tamanho={20} cor="lavClara" />
                   </Pressable>
                 </View>

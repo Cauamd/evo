@@ -165,7 +165,7 @@ function Editor({ existente, produtos, carregandoProdutos }: { existente: Quote 
                       {l.nome}
                     </Texto>
                     {editavel ? (
-                      <Pressable accessibilityRole="button" accessibilityLabel={`Tirar ${l.nome}`} onPress={() => setLinhas((ls) => ls.filter((_, k) => k !== i))} className="h-11 w-11 items-center justify-center">
+                      <Pressable accessibilityRole="button" accessibilityLabel={`Remover ${l.nome} do orçamento`} onPress={() => setLinhas((ls) => ls.filter((_, k) => k !== i))} className="h-11 w-11 items-center justify-center">
                         <Icone icone={Trash2} tamanho={20} cor="inkSoft" />
                       </Pressable>
                     ) : null}
