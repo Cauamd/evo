@@ -1,5 +1,5 @@
 import { deltaPercent, formatBRL, saudacao, vocabLabel } from '@evo/core';
-import { useAuth, useBusinessProfile, useCompany, useCompanyProfile, useCustomers, useDashboardMetrics, useModules, useNotifications, useProducts, useSales, useVocab } from '@evo/data';
+import { useAuth, useBusinessProfile, useCompany, useCompanyProfile, useCustomers, useDashboardMetrics, useModules, useNotifications, useProducts, useSales, useSalesSummary, useVocab } from '@evo/data';
 import { useRouter } from 'expo-router';
 import { Bell, CalendarDays, Check, CircleAlert, Circle, Fingerprint, PackageOpen, TrendingUp, Users, Wallet } from 'lucide-react-native';
 import { useState } from 'react';
@@ -28,6 +28,11 @@ export default function Inicio() {
   const [escolhendo, setEscolhendo] = useState(false);
   const comPainel = has('dashboard');
   const metricas = useDashboardMetrics(ano, mes, comPainel);
+  // D21: o que entrou de fato no mês (à vista + fiado recebido), o mesmo número do Resumo.
+  const mm = String(mes).padStart(2, '0');
+  const fimDoMes = String(new Date(ano, mes, 0).getDate()).padStart(2, '0');
+  const doMes = useSalesSummary(`${ano}-${mm}-01`, `${ano}-${mm}-${fimDoMes}`, 'day', comPainel && has('reports'));
+  const entrou = doMes.data?.receivedCents ?? null;
   const avisos = useNotifications();
   const { pendentes } = useFilaVendas();
   const bio = useBiometria();
@@ -148,6 +153,11 @@ export default function Inicio() {
                   {m.monthProfitCents !== null ? (
                     <Texto v="legenda" cor={m.monthProfitCents >= 0 ? 'sucesso' : 'erro'}>
                       Lucro {formatBRL(m.monthProfitCents)}
+                    </Texto>
+                  ) : null}
+                  {entrou !== null ? (
+                    <Texto v="legenda" cor="lavSuave">
+                      Entrou {formatBRL(entrou)}
                     </Texto>
                   ) : null}
                 </View>
