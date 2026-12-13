@@ -1,5 +1,5 @@
-import { deltaPercent, formatBRL, vocabLabel } from '@evo/core';
-import { useAuth, useBusinessProfile, useCompany, useCompanyProfile, useCustomers, useDashboardMetrics, useModules, useNotifications, useProducts, useVocab } from '@evo/data';
+import { deltaPercent, formatBRL, saudacao, vocabLabel } from '@evo/core';
+import { useAuth, useBusinessProfile, useCompany, useCompanyProfile, useCustomers, useDashboardMetrics, useModules, useNotifications, useProducts, useSales, useVocab } from '@evo/data';
 import { useRouter } from 'expo-router';
 import { Bell, CalendarDays, Check, CircleAlert, Circle, Fingerprint, PackageOpen, TrendingUp, Users, Wallet } from 'lucide-react-native';
 import { useState } from 'react';
@@ -15,12 +15,6 @@ import { AtalhosDoPerfil } from '@/ui/inicio/AtalhosDoPerfil';
 import { BarrasH, BarrasMensais, Botao, Card, Icone, Indicador, Roda, Sheet, Skeleton, Texto, Vazio } from '@/ui/evo';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-
-function saudacao(hora: number) {
-  if (hora < 12) return 'Bom dia';
-  if (hora < 18) return 'Boa tarde';
-  return 'Boa noite';
-}
 
 /** Início: indicadores do mês, gráfico, mais vendidos, avisos e primeiros passos. */
 export default function Inicio() {
@@ -42,6 +36,8 @@ export default function Inicio() {
   const vocab = useVocab();
   const produtos = useProducts();
   const clientes = useCustomers();
+  // Sem depender do Painel (D2): basta existir uma venda.
+  const umaVenda = useSales({ limit: 1 });
   const { width } = useWindowDimensions();
   const largura = Math.round((width - 32) * 0.85);
   const dono = active?.role === 'owner';
@@ -54,7 +50,7 @@ export default function Inicio() {
   const passos = [
     { rotulo: 'Cadastrar o primeiro produto', feito: (produtos.data?.length ?? 0) > 0, rota: '/produtos/form', visivel: has('products') },
     { rotulo: 'Cadastrar o primeiro cliente', feito: (clientes.data?.length ?? 0) > 0, rota: '/clientes/form', visivel: has('customers') },
-    { rotulo: 'Fazer a primeira venda', feito: (m?.yearTotalCents ?? 0) > 0, rota: '/vendas/nova', visivel: has('sales') },
+    { rotulo: 'Fazer a primeira venda', feito: (umaVenda.data?.length ?? 0) > 0, rota: '/vendas/nova', visivel: has('sales') },
   ].filter((p) => p.visivel);
   const faltam = passos.filter((p) => !p.feito);
   const faltaOnboarding = dono && !!perfil.data && !perfil.data.settings.onboardedAt;
@@ -63,7 +59,7 @@ export default function Inicio() {
   return (
     <Page
       emAbas
-      titulo={`${saudacao(agora.getHours())}${primeiroNome ? `, ${primeiroNome}` : ''}`}
+      titulo={`${saudacao(agora)}${primeiroNome ? `, ${primeiroNome}` : ''}`}
       hero={
         comPainel ? (
           <View className="flex-row items-center justify-between gap-3">
@@ -138,7 +134,7 @@ export default function Inicio() {
               className="-mx-4"
               contentContainerClassName="gap-3 px-4"
               accessibilityLabel="Indicadores">
-              <Indicador escuro largura={largura} rotulo={`Arrecadado em ${MESES[mes - 1]}`} valor={formatBRL(m.monthTotalCents)} icone={Wallet}>
+              <Indicador escuro largura={largura} rotulo={`Vendido em ${MESES[mes - 1]!.toLowerCase()}`} valor={formatBRL(m.monthTotalCents)} icone={Wallet}>
                 <View className="flex-row flex-wrap items-center gap-x-3">
                   {variacao !== null ? (
                     <Texto v="legenda" cor={variacao >= 0 ? 'sucesso' : 'erro'}>
@@ -156,7 +152,7 @@ export default function Inicio() {
                   ) : null}
                 </View>
               </Indicador>
-              <Indicador largura={largura} rotulo={`Arrecadado em ${ano}`} valor={formatBRL(m.yearTotalCents)} icone={Wallet}>
+              <Indicador largura={largura} rotulo={`Vendido em ${ano}`} valor={formatBRL(m.yearTotalCents)} icone={Wallet}>
                 {m.yearProfitCents !== null ? (
                   <Texto v="legenda" cor={m.yearProfitCents >= 0 ? 'sucessoInk' : 'erroInk'}>
                     Lucro {formatBRL(m.yearProfitCents)}

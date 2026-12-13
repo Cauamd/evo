@@ -60,6 +60,16 @@ export function startOfDayISO(day: string): string {
   return `${day}T00:00:00-03:00`;
 }
 
+const fmtHora = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', hourCycle: 'h23' });
+
+/** Saudação pela hora de São Paulo: 5h–11h59 "Bom dia", 12h–17h59 "Boa tarde", o resto "Boa noite". */
+export function saudacao(agora: Date = new Date()): 'Bom dia' | 'Boa tarde' | 'Boa noite' {
+  const h = Number(fmtHora.format(agora));
+  if (h >= 5 && h < 12) return 'Bom dia';
+  if (h >= 12 && h < 18) return 'Boa tarde';
+  return 'Boa noite';
+}
+
 /** Máscara de data enquanto digita: "21051990" vira "21/05/1990". */
 export function mascararData(texto: string): string {
   const d = texto.replace(/\D/g, '').slice(0, 8);
