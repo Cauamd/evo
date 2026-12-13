@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { PURCHASE_PAYMENTS, addDays, checkPurchase, formatQuantity, isoDay, purchaseTotal, unitInfo, weightedAverageCost, type PurchaseLineInput } from "@evo/core";
+import { PURCHASE_PAYMENTS, addDays, checkPurchase, formatQuantity, isoDay, purchaseTotal, quantityUnitError, unitInfo, weightedAverageCost, type PurchaseLineInput } from "@evo/core";
 import { useCreatePurchase, useModules, useProducts, useSuppliers, type Product } from "@evo/data";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
@@ -94,6 +94,11 @@ export function PurchaseForm({ open, onClose, prefill }: { open: boolean; onClos
     const e = checkPurchase({ supplierId, lines, purchasedAt: date, dueDate: due, payment, installments: isCredit ? installments : null });
     setErr(e);
     if (Object.keys(e).length) return;
+    for (const l of lines) {
+      const prod = l.productId ? products.find((p) => p.id === l.productId) : undefined;
+      const erroUnidade = prod ? quantityUnitError(l.quantity, prod.unit) : null;
+      if (erroUnidade) return void toast.error(`${prod?.name}: ${erroUnidade}`);
+    }
     try {
       await create.mutateAsync({
         id: purchaseId,

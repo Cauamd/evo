@@ -9,7 +9,7 @@ export function Chip({ rotulo, ativo, onPress, contagem }: { rotulo: string; ati
       accessibilityRole="radio"
       accessibilityState={{ checked: ativo }}
       onPress={onPress}
-      className={`h-11 flex-row items-center gap-1.5 rounded-full border px-4 ${ativo ? 'border-indigo bg-indigo' : 'border-line-light-hover bg-white'}`}>
+      className={`min-h-11 flex-row items-center gap-1.5 rounded-full border px-4 ${ativo ? 'border-indigo bg-indigo' : 'border-line-light-hover bg-white'}`}>
       <Texto v="corpo" peso={500} cor={ativo ? 'lavClara' : 'indigo'} style={{ fontSize: 14 }}>
         {rotulo}
       </Texto>
@@ -30,12 +30,23 @@ export function Chips<T extends string>({
   onChange,
   opcoes,
   rotulo,
+  quebrar,
 }: {
   valor: T;
   onChange: (v: T) => void;
   opcoes: OpcaoChip<T>[];
   rotulo: string;
+  /** Poucas opções: quebra a linha em vez de rolar (o último chip não fica cortado na borda). */
+  quebrar?: boolean;
 }) {
+  if (quebrar)
+    return (
+      <View accessibilityRole="radiogroup" accessibilityLabel={rotulo} className="flex-row flex-wrap gap-2">
+        {opcoes.map((o) => (
+          <Chip key={o.id} rotulo={o.rotulo} contagem={o.contagem} ativo={o.id === valor} onPress={() => onChange(o.id)} />
+        ))}
+      </View>
+    );
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={rotulo}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-4" contentContainerClassName="gap-2 px-4 pb-1">

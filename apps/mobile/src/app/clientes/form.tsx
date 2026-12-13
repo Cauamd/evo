@@ -1,4 +1,4 @@
-import { FUNNEL_STAGES, customerSchema, duplicateText, emptyCustomer, maskCep, maskDocument, mascararTelefone, normalizeTags, type CustomerValues } from '@evo/core';
+import { FUNNEL_STAGES, customerSchema, duplicateText, emptyCustomer, formatDate, isoFromBR, maskCep, maskDocument, mascararData, mascararTelefone, normalizeTags, type CustomerValues } from '@evo/core';
 import { useCustomer, useDuplicateCustomers, useModules, useSaveCustomer } from '@evo/data';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -7,6 +7,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
 import { recado } from '@/lib/recado';
+import { useDescartar } from '@/lib/descartar';
 import { voltar } from '@/lib/voltar';
 import { Page } from '@/ui/casca/Page';
 import { Aviso, Botao, Campo, Chip, Skeleton, Texto } from '@/ui/evo';
@@ -23,12 +24,15 @@ export default function FormCliente() {
   const [cep, setCep] = useState<'idle' | 'buscando' | 'erro'>('idle');
   const curto = rapido === '1';
   const [tagsTexto, setTagsTexto] = useState<string | null>(null);
+  // Aniversário digitado como dd/mm/aaaa; o formulário guarda aaaa-mm-dd quando a data está completa.
+  const [aniversarioTexto, setAniversarioTexto] = useState<string | null>(null);
 
   const {
     control,
     handleSubmit,
     setValue,
-    formState: { errors },
+    setFocus,
+    formState: { errors, isDirty },
   } = useForm<CustomerValues>({
     resolver: zodResolver(customerSchema),
     values: c
@@ -71,16 +75,32 @@ export default function FormCliente() {
     }
   };
 
+  // Voltar com algo digitado pergunta antes de descartar (D10).
+  const liberar = useDescartar(isDirty || tagsTexto !== null);
+  // Ordem do "próximo" do teclado; o último envia.
+  const ordem: CampoTexto[] = curto ? ['name', 'phone'] : ['name', 'phone', 'email', 'document', 'birthday', 'cep', 'street', 'number', 'district', 'city', 'state', 'notes'];
+  const aoInvalido = () => setErro('Confira os campos marcados em vermelho.');
+
   const enviar = async (v: CustomerValues) => {
     setErro(null);
     try {
       const tags = curto ? undefined : normalizeTags((tagsTexto ?? (c?.tags ?? []).join(', ')).split(','));
       const novo = await salvar.mutateAsync({ id, values: { ...v, tags } });
       if (curto) recado.deixarCliente({ id: novo.id, name: novo.name });
+      liberar();
       voltar(router, curto ? '/vendas/nova' : '/clientes');
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não deu para salvar.');
     }
+  };
+
+  /** "Próximo" leva ao campo seguinte; no último, "concluir" envia. Anotações (várias linhas) usam o Enter normal. */
+  const teclado = (name: CampoTexto): Partial<React.ComponentProps<typeof Campo>> => {
+    if (name === 'notes') return {};
+    const proximo = ordem[ordem.indexOf(name) + 1];
+    return proximo
+      ? { returnKeyType: 'next', submitBehavior: 'submit', onSubmitEditing: () => setFocus(proximo) }
+      : { returnKeyType: 'done', onSubmitEditing: () => void handleSubmit(enviar, aoInvalido)() };
   };
 
   const campo = (name: CampoTexto, rotulo: string, extra: Partial<React.ComponentProps<typeof Campo>> = {}, mascara?: (t: string) => string) => (
@@ -88,7 +108,7 @@ export default function FormCliente() {
       control={control}
       name={name}
       render={({ field }) => (
-        <Campo
+        <Campo ref={field.ref}
           rotulo={rotulo}
           value={field.value}
           onChangeText={(t) => {
@@ -97,6 +117,7 @@ export default function FormCliente() {
             if (name === 'cep') void buscarCep(v);
           }}
           erro={errors[name]?.message}
+          {...teclado(name)}
           {...extra}
         />
       )}
@@ -116,8 +137,10 @@ export default function FormCliente() {
       voltar
       semIcones
       rodape={
-        <View className="pb-3">
-          <Botao titulo={c ? 'Salvar' : 'Cadastrar cliente'} cheio tamanho="lg" onPress={handleSubmit(enviar)} carregando={salvar.isPending} />
+        <View className="gap-2 pb-3">
+          {erro ? <Aviso tom="erro" texto={erro} /> : null}
+          {/* Erro de validação: o foco vai para o primeiro campo errado e o aviso fica sempre à vista aqui no rodapé. */}
+          <Botao titulo={c ? 'Salvar' : 'Cadastrar cliente'} cheio tamanho="lg" onPress={handleSubmit(enviar, aoInvalido)} carregando={salvar.isPending} />
         </View>
       }>
       <View className="gap-4">
@@ -135,7 +158,24 @@ export default function FormCliente() {
           <>
             {campo('email', 'E-mail (opcional)', { keyboardType: 'email-address', autoCapitalize: 'none' })}
             {campo('document', 'CPF ou CNPJ (opcional)', { keyboardType: 'number-pad' }, maskDocument)}
-            {campo('birthday', 'Aniversário (AAAA-MM-DD, opcional)', { placeholder: '1990-05-21' })}
+            <Controller
+              control={control}
+              name="birthday"
+              render={({ field }) => (
+                <Campo
+                  rotulo="Aniversário (opcional)"
+                  placeholder="21/05/1990"
+                  keyboardType="number-pad"
+                  value={aniversarioTexto ?? formatDate(field.value)}
+                  onChangeText={(t) => {
+                    const m = mascararData(t);
+                    setAniversarioTexto(m);
+                    field.onChange(m === '' ? '' : (isoFromBR(m) ?? m));
+                  }}
+                  erro={errors.birthday?.message}
+                />
+              )}
+            />
             <Campo rotulo="Tags (separe por vírgula, ex.: atacado, vip)" value={tagsTexto ?? (c?.tags ?? []).join(', ')} onChangeText={setTagsTexto} autoCapitalize="none" />
             {has('funnel') ? (
               <View className="gap-1.5">
@@ -169,7 +209,6 @@ export default function FormCliente() {
             {campo('notes', 'Anotações', { multiline: true, placeholder: 'Preferências, tamanhos, combinados…' })}
           </>
         ) : null}
-        {erro ? <Aviso tom="erro" texto={erro} /> : null}
       </View>
     </Page>
   );

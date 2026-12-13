@@ -36,11 +36,52 @@ export function unitAllowsFraction(unit: string): boolean {
   return unitInfo(unit).decimals > 0;
 }
 
-/** 2.5 kg -> "2,5 kg"; 3 un -> "3 un." */
+/** Mensagem quando a quantidade não serve para a unidade (un. só aceita inteiro). */
+export const WHOLE_QUANTITY_MESSAGE = 'Este produto é contado em unidades inteiras. Use um número sem vírgula.';
+
+/** Erro de quantidade para a unidade, ou null quando está certa. */
+export function quantityUnitError(quantity: number, unit: string): string | null {
+  if (!unitAllowsFraction(unit) && !Number.isInteger(quantity)) return WHOLE_QUANTITY_MESSAGE;
+  return null;
+}
+
+/** 2.5 kg -> "2,5 kg"; 3 un -> "3 un.". Saldo fracionado em un. (dado antigo) aparece com a fração, nunca arredondado. */
 export function formatQuantity(quantity: number, unit = 'un'): string {
   const info = unitInfo(unit);
-  const n = quantity.toLocaleString('pt-BR', { maximumFractionDigits: info.decimals || 0 });
+  const casas = Number.isInteger(quantity) ? info.decimals : Math.max(info.decimals, 3);
+  const n = quantity.toLocaleString('pt-BR', { maximumFractionDigits: casas });
   return `${n} ${info.short}`;
+}
+
+/** Item da contagem que muda o saldo (o que vai aparecer na confirmação). */
+export interface StockCountDiff {
+  productId: string;
+  name: string;
+  unit: string;
+  before: number;
+  counted: number;
+  diff: number;
+}
+
+/** Diferenças da contagem: só os itens contados cujo número difere do sistema. */
+export function stockCountDiffs(
+  products: { id: string; name: string; unit: string; stock: number }[],
+  counted: Record<string, number>,
+): StockCountDiff[] {
+  const out: StockCountDiff[] = [];
+  for (const p of products) {
+    const c = counted[p.id];
+    if (c === undefined || !Number.isFinite(c) || c < 0) continue;
+    const diff = Math.round((c - p.stock) * 1000) / 1000;
+    if (diff !== 0) out.push({ productId: p.id, name: p.name, unit: p.unit, before: p.stock, counted: c, diff });
+  }
+  return out;
+}
+
+/** "Camiseta: 11 un. → 10 un. (−1 un.)" */
+export function stockCountDiffText(d: StockCountDiff): string {
+  const sinal = d.diff > 0 ? '+' : '−';
+  return `${d.name}: ${formatQuantity(d.before, d.unit)} → ${formatQuantity(d.counted, d.unit)} (${sinal}${formatQuantity(Math.abs(d.diff), d.unit)})`;
 }
 
 export type StockStatus = 'out' | 'low' | 'ok';

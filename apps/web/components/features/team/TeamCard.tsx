@@ -52,7 +52,7 @@ export function TeamCard() {
 
   return (
     <Card className="p-5 sm:p-6">
-      <CardHeader icon={<Users className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Equipe" subtitle={`Quem acessa ${active.name}. Funcionários vendem e cadastram; só você vê custos e cancela vendas.`} />
+      <CardHeader icon={<Users className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Usuários e convites" subtitle={`Quem acessa ${active.name}. Funcionários vendem e cadastram; só você vê custos e cancela vendas.`} />
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-start" noValidate>
         <div className="flex-1">

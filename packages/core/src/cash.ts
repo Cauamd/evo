@@ -1,5 +1,7 @@
 /** Caixa: resumo de uma sessão. Espelha `cash_expected` do banco (que é quem decide); aqui só mostra. */
 
+import { formatBRL } from './money';
+
 export type CashEntryKind = 'sale' | 'refund' | 'withdrawal' | 'deposit' | 'receivable';
 export type CashMethod = 'cash' | 'pix' | 'card';
 
@@ -71,3 +73,9 @@ export function cashSummary(openingCents: number, entries: CashEntryLike[]): Cas
 
 /** contado − esperado. Negativo = falta dinheiro. */
 export const cashDifference = (countedCents: number, expectedCents: number): number => countedCents - expectedCents;
+
+/** Resultado do fechamento em palavras: "Faltaram R$ 5,00", "Sobraram R$ 2,00" ou "Bateu certinho". */
+export function cashDifferenceText(differenceCents: number): string {
+  if (differenceCents === 0) return 'Bateu certinho';
+  return differenceCents < 0 ? `Faltaram ${formatBRL(-differenceCents)}` : `Sobraram ${formatBRL(differenceCents)}`;
+}
