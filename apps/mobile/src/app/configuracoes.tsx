@@ -24,7 +24,7 @@ import { View } from 'react-native';
 import { compartilharCsv } from '@/lib/csv';
 import { rota } from '@/lib/ir';
 import { Page } from '@/ui/casca/Page';
-import { Aviso, Botao, Campo, Card, Chip, Interruptor, Sheet, Skeleton, Texto } from '@/ui/evo';
+import { Aviso, Botao, Campo, Card, Chip, ErroTela, Interruptor, Sheet, Skeleton, Texto } from '@/ui/evo';
 
 type TextoCampo = Exclude<keyof CompanyProfileValues, 'segment'>;
 type Apagar = 'empresa' | 'conta' | null;
@@ -89,7 +89,7 @@ export default function Configuracoes() {
   });
 
   const campo = (name: TextoCampo, rotulo: string, extra: Partial<React.ComponentProps<typeof Campo>> = {}, mascara?: (t: string) => string) => (
-    <Controller control={control} name={name} render={({ field }) => <Campo rotulo={rotulo} value={field.value} onChangeText={(t) => field.onChange(mascara ? mascara(t) : t)} erro={errors[name]?.message} {...extra} />} />
+    <Controller control={control} name={name} render={({ field }) => <Campo ref={field.ref} rotulo={rotulo} value={field.value} onChangeText={(t) => field.onChange(mascara ? mascara(t) : t)} erro={errors[name]?.message} {...extra} />} />
   );
 
   const guardarEmpresa = async (v: CompanyProfileValues) => {
@@ -140,6 +140,13 @@ export default function Configuracoes() {
     }
   };
 
+  // Erro (inclusive sessão recusada) não pode virar esqueleto para sempre.
+  if (perfil.isError)
+    return (
+      <Page titulo="Configurações" voltar>
+        <ErroTela texto="Não deu para carregar as configurações." onTentar={() => void perfil.refetch()} />
+      </Page>
+    );
   if (perfil.isLoading || !p)
     return (
       <Page titulo="Configurações" voltar>

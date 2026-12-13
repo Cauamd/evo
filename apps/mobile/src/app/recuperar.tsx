@@ -37,7 +37,7 @@ export default function Recuperar() {
       <Controller
         control={control}
         name="email"
-        render={({ field }) => <Campo tom="escuro" rotulo="E-mail" value={field.value} onChangeText={field.onChange} keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="voce@email.com" erro={errors.email?.message} />}
+        render={({ field }) => <Campo ref={field.ref} tom="escuro" rotulo="E-mail" value={field.value} onChangeText={field.onChange} keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="voce@email.com" erro={errors.email?.message} />}
       />
       {enviado ? <Aviso tom="sucesso" texto={`Confira seu e-mail. Se existir uma conta com ${enviado}, você vai receber um link para criar uma senha nova.`} /> : null}
       {erroGeral ? <Aviso tom="erro" texto={erroGeral} /> : null}

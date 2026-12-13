@@ -71,7 +71,7 @@ export const useAuth = create<AuthState>()((set, get) => ({
       // "Lembrar de mim" desmarcado: a sessão só vale enquanto o navegador estiver aberto.
       const esquecer = localStorage.getItem(REMEMBER_KEY) === "0" && !sessionStorage.getItem(TAB_KEY);
       if (data.session && esquecer) {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: "local" });
         apply(null);
         return;
       }
@@ -137,7 +137,7 @@ export const useAuth = create<AuthState>()((set, get) => ({
   logout() {
     sessionStorage.removeItem(TAB_KEY);
     set({ session: null });
-    void supabase.auth.signOut();
+    void supabase.auth.signOut({ scope: "local" });
   },
 }));
 

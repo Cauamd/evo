@@ -7,6 +7,8 @@ import {
   formatQuantity,
   isoDay,
   purchaseTotal,
+  quantityUnitError,
+  unitAllowsFraction,
   weightedAverageCost,
   type PurchaseLineInput,
 } from '@evo/core';
@@ -16,6 +18,7 @@ import { useMemo, useState } from 'react';
 import { Plus, Receipt } from 'lucide-react-native';
 import { View } from 'react-native';
 
+import { useDescartar } from '@/lib/descartar';
 import { novoIdVenda } from '@/lib/fila-vendas';
 import { rota } from '@/lib/ir';
 import { Page } from '@/ui/casca/Page';
@@ -70,6 +73,10 @@ export default function NovaCompra() {
   const [atualizarCusto, setAtualizarCusto] = useState(true);
   const [erros, setErros] = useState<Record<string, string>>({});
   const [erro, setErro] = useState<string | null>(null);
+  // Voltar com a compra mexida pergunta antes de descartar (D10).
+  const retrato = JSON.stringify([fornecedorId, novoForn, linhas, pagamento, parcelas, venc, pago, recebido]);
+  const [inicial] = useState(retrato);
+  const liberar = useDescartar(retrato !== inicial, 'Descartar esta compra?');
 
   const estoqueLigado = has('stock');
   const vendaveis = useMemo(() => produtos.filter((p) => p.active && p.kind !== 'service'), [produtos]);
@@ -141,6 +148,14 @@ export default function NovaCompra() {
     const vencimento = venc.trim() ? lerData(venc) : null;
     const problemas: Record<string, string> = {};
     if (venc.trim() && !vencimento) problemas.due = 'Use a data como 25/12/2026';
+    for (const l of entradas) {
+      const prod = l.productId ? porId.get(l.productId) : undefined;
+      const erroUnidade = prod ? quantityUnitError(l.quantity, prod.unit) : null;
+      if (erroUnidade) {
+        setErro(`${prod?.name}: ${erroUnidade}`);
+        return;
+      }
+    }
     const n = Number(parcelas);
     const c = checkPurchase({
       supplierId: fornecedorId,
@@ -166,6 +181,7 @@ export default function NovaCompra() {
         updateCost: recebido && atualizarCusto,
         lines: entradas.filter((l) => (l.productId || l.description.trim()) && l.quantity > 0 && l.unitCostCents > 0),
       });
+      liberar();
       router.replace(rota(`/compras/${compraId}`));
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não deu para registrar a compra.');
@@ -181,6 +197,8 @@ export default function NovaCompra() {
       semIcones
       rodape={
         <View className="gap-2 pb-3">
+          {/* No rodapé o erro fica sempre à vista, mesmo com a compra longa. */}
+          {erro ? <Aviso tom="erro" texto={erro} /> : null}
           <View className="flex-row items-baseline justify-between">
             <Texto v="legenda" cor="inkSoft">
               Total da compra
@@ -189,7 +207,8 @@ export default function NovaCompra() {
               {formatBRL(total)}
             </Texto>
           </View>
-          <Botao titulo="Registrar compra" cheio tamanho="lg" onPress={() => void enviar()} carregando={criar.isPending} />
+          {/* O total no botão: um valor digitado errado (D16) aparece antes de registrar. */}
+          <Botao titulo={total > 0 ? `Registrar compra de ${formatBRL(total)}` : 'Registrar compra'} cheio tamanho="lg" onPress={() => void enviar()} carregando={criar.isPending} />
         </View>
       }>
       <View className="gap-5">
@@ -253,7 +272,7 @@ export default function NovaCompra() {
                   </View>
                 ) : null}
                 {!p ? <Campo rotulo={`Nome do item ${i + 1}`} value={l.description} onChangeText={(t) => mudar(l.key, { description: t })} placeholder="Ex.: Caixa de papelão M" /> : null}
-                <Campo rotulo={`Quantidade do item ${i + 1}`} keyboardType="decimal-pad" value={l.quantidade} onChangeText={(t) => mudar(l.key, { quantidade: t })} />
+                <Campo rotulo={`Quantidade do item ${i + 1}`} keyboardType={p && !unitAllowsFraction(p.unit) ? 'number-pad' : 'decimal-pad'} value={l.quantidade} onChangeText={(t) => mudar(l.key, { quantidade: t })} />
                 <CampoMoeda rotulo={`Valor unitário do item ${i + 1}`} valor={l.unitCostCents} onChange={(v) => mudar(l.key, { unitCostCents: v })} />
                 {linhas.length > 1 ? <Botao titulo={`Remover item ${i + 1}`} variante="fantasma" onPress={() => setLinhas((ls) => ls.filter((x) => x.key !== l.key))} /> : null}
               </Card>
@@ -286,8 +305,22 @@ export default function NovaCompra() {
         </View>
 
         <View className="gap-1">
-          <Interruptor rotulo="Já paguei" dica="Desligado, a compra fica em “A pagar”." valor={pago} onChange={setPago} />
-          <Interruptor rotulo="Já recebi a mercadoria" dica={estoqueLigado ? 'Ligado, o estoque sobe agora.' : 'Registra que a mercadoria chegou.'} valor={recebido} onChange={setRecebido} />
+          {/* As dicas dizem o que acontece com a chave como ela está agora (B4). */}
+          <Interruptor rotulo="Já paguei" dica={pago ? 'A compra entra como paga.' : 'A compra fica em “A pagar” até você marcar que pagou.'} valor={pago} onChange={setPago} />
+          <Interruptor
+            rotulo="Já recebi a mercadoria"
+            dica={
+              recebido
+                ? estoqueLigado
+                  ? 'O estoque sobe agora.'
+                  : 'Registra que a mercadoria chegou.'
+                : estoqueLigado
+                  ? 'A compra fica “A caminho” e o estoque sobe quando você marcar que chegou.'
+                  : 'A compra fica “A caminho” até você marcar que chegou.'
+            }
+            valor={recebido}
+            onChange={setRecebido}
+          />
           {recebido && estoqueLigado ? <Interruptor rotulo="Atualizar o custo dos produtos" dica="Usa o custo médio entre o que já tinha e o que chegou." valor={atualizarCusto} onChange={setAtualizarCusto} /> : null}
         </View>
 
@@ -297,7 +330,6 @@ export default function NovaCompra() {
           </Texto>
         ))}
 
-        {erro ? <Aviso tom="erro" texto={erro} /> : null}
       </View>
     </Page>
   );

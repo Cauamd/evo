@@ -45,8 +45,9 @@ export function Stepper({
           onChange(Number.isNaN(n) ? Number.NaN : Math.min(max, n));
         }}
         onBlur={() => ajusta(atual)}
-        className="min-w-0 flex-1 border-x border-line-light text-center"
-        style={{ fontSize: 16, fontFamily: familia(400, true), color: colors.ink }}
+        className="flex-1 border-x border-line-light text-center"
+        // Largura mínima: numa linha com justify-between o Stepper encolhia até o número sumir (B6).
+        style={{ minWidth: 56, fontSize: 16, fontFamily: familia(400, true), color: colors.ink }}
       />
       <Pressable
         accessibilityRole="button"

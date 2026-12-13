@@ -10,6 +10,7 @@ import {
   formatDate,
   formatDocument,
   formatQuantity,
+  quantityUnitError,
   lineTotal,
   movementLabel,
   productSchema,
@@ -124,6 +125,11 @@ describe('estoque', () => {
   it('quantidade com unidade', () => {
     expect(formatQuantity(2.5, 'kg')).toBe('2,5 kg');
     expect(formatQuantity(3, 'un')).toBe('3 un.');
+    // Saldo antigo fracionado em un. não é arredondado.
+    expect(formatQuantity(8.5, 'un')).toBe('8,5 un.');
+    expect(quantityUnitError(1.5, 'un')).not.toBeNull();
+    expect(quantityUnitError(2, 'un')).toBeNull();
+    expect(quantityUnitError(1.5, 'kg')).toBeNull();
   });
   it('nome do movimento', () => expect(movementLabel('adjustment', 'loss')).toBe('Ajuste: perda'));
   it('produto: serviço sem preço é recusado; insumo pode ter preço zero', () => {

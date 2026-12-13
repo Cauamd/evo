@@ -6,6 +6,7 @@ import { ChevronRight, Plus, Trash2, UserRound } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 
+import { useDescartar } from '@/lib/descartar';
 import { voltar } from '@/lib/voltar';
 import { webBase } from '@/lib/web-url';
 import { Page } from '@/ui/casca/Page';
@@ -70,6 +71,10 @@ function Editor({ existente, produtos, carregandoProdutos }: { existente: Quote 
   const [escolherProduto, setEscolherProduto] = useState(false);
   const [q, setQ] = useState('');
   const [erro, setErro] = useState<string | null>(null);
+  // Voltar com o orçamento mexido pergunta antes de descartar (D10). O Editor só monta com os dados prontos.
+  const retrato = JSON.stringify([clienteId, linhas, desconto, dias, obs.trim()]);
+  const [inicial] = useState(retrato);
+  const liberar = useDescartar(retrato !== inicial, 'Descartar as mudanças do orçamento?');
 
   const catalogo = useMemo(() => sellableProducts(produtos), [produtos]);
   const filtrados = catalogo.filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase()));
@@ -110,6 +115,7 @@ function Editor({ existente, produtos, carregandoProdutos }: { existente: Quote 
           void Linking.openURL(whatsappShareLink(msg, cliente?.phone ?? null));
         }
       }
+      liberar();
       voltar(router, '/orcamentos');
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não deu para salvar o orçamento.');

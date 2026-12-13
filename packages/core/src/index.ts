@@ -24,3 +24,4 @@ export * from './payroll';
 export * from './profile';
 export * from './payables';
 export * from './texto';
+export * from './sessao';

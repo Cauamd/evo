@@ -15,6 +15,8 @@ export interface SaleItem {
   productId: string;
   description: string;
   quantity: number;
+  /** Unidade do produto (un, kg...), para mostrar a quantidade certa. */
+  unit: string;
   unitPriceCents: number;
   discountCents: number;
   surchargeCents: number;
@@ -54,7 +56,7 @@ export interface Sale {
 
 const COLUNAS = `id, number, customer_id, status, subtotal_cents, discount_cents, surcharge_cents, total_cents, notes, sold_at,
   cancel_reason, canceled_at, receipt_token, customers(name),
-  sale_items(id, product_id, position, description, quantity, unit_price_cents, discount_cents, surcharge_cents, total_cents),
+  sale_items(id, product_id, position, description, quantity, unit_price_cents, discount_cents, surcharge_cents, total_cents, products(unit)),
   sale_payments(id, method, amount_cents, received_cents, due_date, paid_at, receivable_payments(amount_cents, method, paid_at))`;
 
 type Linha = {
@@ -82,6 +84,7 @@ type Linha = {
     discount_cents: number;
     surcharge_cents: number;
     total_cents: number;
+    products: { unit: string } | null;
   }[];
   sale_payments: {
     id: string;
@@ -117,6 +120,7 @@ export function toSale(s: Linha): Sale {
         productId: i.product_id,
         description: i.description,
         quantity: Number(i.quantity),
+        unit: i.products?.unit ?? 'un',
         unitPriceCents: Number(i.unit_price_cents),
         discountCents: Number(i.discount_cents),
         surchargeCents: Number(i.surcharge_cents),
