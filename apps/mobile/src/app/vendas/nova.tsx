@@ -3,9 +3,11 @@ import {
   addDays,
   changeFor,
   checkSale,
+  customerMatches,
   formatBRL,
   formatQuantity,
   isoDay,
+  mascararTelefone,
   saleProblemMessage,
   saleTotals,
   type PaymentMethod,
@@ -32,6 +34,9 @@ interface ItemCatalogo {
 interface ClienteCache {
   id: string;
   name: string;
+  /** Para a busca do seletor (F4). Cópias antigas do aparelho podem não ter. */
+  phone?: string | null;
+  document?: string | null;
 }
 
 /**
@@ -68,7 +73,7 @@ export default function NovaVenda() {
         ?.map((p) => ({ id: p.id, name: p.name, priceCents: p.priceCents, unit: p.unit, trackStock: p.trackStock, stock: p.stock })) ?? null,
     [produtos.data],
   );
-  const clientesOnline = useMemo(() => clientes.data?.filter((c) => c.active).map((c) => ({ id: c.id, name: c.name })) ?? null, [clientes.data]);
+  const clientesOnline = useMemo(() => clientes.data?.filter((c) => c.active).map((c) => ({ id: c.id, name: c.name, phone: c.phone, document: c.document })) ?? null, [clientes.data]);
   useEffect(() => {
     if (catalogoOnline) void cacheOffline.salvar(companyId, 'catalogo', catalogoOnline);
     else if (produtos.isError) void cacheOffline.ler<ItemCatalogo[]>(companyId, 'catalogo').then(setCacheCatalogo);
@@ -228,33 +233,64 @@ export default function NovaVenda() {
           </View>
         }
       />
-      <Sheet aberta={escolherCliente} aoFechar={() => setEscolherCliente(false)} titulo="Cliente da venda" cheia>
-        <FlatList
-          data={[{ id: '', name: 'Sem cliente' }, ...listaClientes]}
-          keyExtractor={(c) => c.id || 'nenhum'}
-          renderItem={({ item }) => (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => (setClienteId(item.id || null), setEscolherCliente(false))}
-              className="min-h-[56px] justify-center border-b border-line-light px-1 active:bg-white">
-              <Texto v="corpo">{item.name}</Texto>
-            </Pressable>
-          )}
-          ListFooterComponent={
-            <View className="py-4">
-              <Botao
-                titulo="Cadastrar cliente novo"
-                variante="secundario"
-                cheio
-                onPress={() => {
-                  setEscolherCliente(false);
-                  router.push({ pathname: '/clientes/form', params: { rapido: '1' } });
-                }}
-              />
-            </View>
-          }
-        />
-      </Sheet>
+      <EscolherCliente
+        aberta={escolherCliente}
+        aoFechar={() => setEscolherCliente(false)}
+        clientes={listaClientes}
+        aoEscolher={(id) => (setClienteId(id), setEscolherCliente(false))}
+        aoCadastrar={() => {
+          setEscolherCliente(false);
+          router.push({ pathname: '/clientes/form', params: { rapido: '1' } });
+        }}
+      />
     </>
+  );
+}
+
+/** Seletor de cliente da venda com busca por nome, telefone ou documento (F4), como no orçamento e no funil. */
+function EscolherCliente({ aberta, aoFechar, clientes, aoEscolher, aoCadastrar }: { aberta: boolean; aoFechar: () => void; clientes: ClienteCache[]; aoEscolher: (id: string | null) => void; aoCadastrar: () => void }) {
+  const [q, setQ] = useState('');
+  const filtrados = q.trim() ? clientes.filter((c) => customerMatches(c, q)) : [{ id: '', name: 'Sem cliente' }, ...clientes];
+  const fechar = () => {
+    setQ('');
+    aoFechar();
+  };
+  return (
+    <Sheet aberta={aberta} aoFechar={fechar} titulo="Cliente da venda" cheia>
+      <View className="pb-2">
+        <Busca valor={q} onChange={setQ} dica="Buscar por nome, telefone ou documento" />
+      </View>
+      <FlatList
+        data={filtrados}
+        keyExtractor={(c) => c.id || 'nenhum'}
+        keyboardShouldPersistTaps="handled"
+        renderItem={({ item }) => (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setQ('');
+              aoEscolher(item.id || null);
+            }}
+            className="min-h-[56px] justify-center border-b border-line-light px-1 active:bg-white">
+            <Texto v="corpo">{item.name}</Texto>
+            {item.phone ? (
+              <Texto v="legenda" cor="inkSoft">
+                {mascararTelefone(item.phone)}
+              </Texto>
+            ) : null}
+          </Pressable>
+        )}
+        ListEmptyComponent={
+          <Texto v="legenda" cor="inkSoft" className="py-4 text-center">
+            {`Nenhum cliente com "${q.trim()}". Cadastre abaixo.`}
+          </Texto>
+        }
+        ListFooterComponent={
+          <View className="py-4">
+            <Botao titulo="Cadastrar cliente novo" variante="secundario" cheio onPress={() => (setQ(''), aoCadastrar())} />
+          </View>
+        }
+      />
+    </Sheet>
   );
 }

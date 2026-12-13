@@ -174,3 +174,13 @@ export function formatAddress(a: Address | null | undefined): string {
   const cidade = [a.city, a.state].filter(Boolean).join('/');
   return [rua, a.district, cidade].filter(Boolean).join(' · ');
 }
+
+/** Busca de cliente por nome (sem acento nem caixa), telefone ou documento (só dígitos). Termo vazio casa com todos. */
+export function customerMatches(c: { name: string; phone?: string | null; document?: string | null }, termo: string): boolean {
+  const t = termo.trim();
+  if (!t) return true;
+  const sem = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  if (sem(c.name).includes(sem(t))) return true;
+  const dig = t.replace(/\D/g, '');
+  return dig.length >= 3 && ((c.phone ?? '').replace(/\D/g, '').includes(dig) || (c.document ?? '').replace(/\D/g, '').includes(dig));
+}
