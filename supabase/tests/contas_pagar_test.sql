@@ -23,6 +23,7 @@ select public.mark_payable_paid(:'conta', false);
 select ok((select paid_at is null from public.payables where id = :'conta'), 'desfaz o pagamento');
 
 -- P2: o "A pagar" do Dashboard soma as contas lançadas e as compras em aberto (como a tela Contas a pagar).
+select public.set_company_module(:'empresa', 'reports', true);
 select public.set_company_module(:'empresa', 'dashboard', true);
 select public.set_company_module(:'empresa', 'purchases', true);
 select public.create_purchase(:'empresa', jsonb_build_object('items', jsonb_build_array(
