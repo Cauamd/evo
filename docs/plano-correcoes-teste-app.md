@@ -45,6 +45,15 @@ Este plano cobre **todos** os itens. Cada um tem uma tarefa, e cada tarefa vira 
 | T14 Mostrar inativos | #73 | |
 | T15 Equipe e folha | #74 | D9 vem com a T15b ("Usuários e convites") |
 | T16 Busca de cliente na venda | #75 | |
+| T17 Lucro como margem (P1) | #76 | ADR 0026 |
+| T18 Contas a pagar com compras (P2) | #77 | migration `20261213000200` (`dashboard_metrics` soma as contas lançadas) |
+| T19 Vencimento do fiado (P3) | #78 | empilhado no #67; a web já perguntava |
+| T20 Migração para São Paulo (P4) | #79 | só o plano; espera o "pode" e a escolha A/B dos dados |
+| T21 Nome do teste grátis (P5) | #80 | |
+| T22 Tipo de negócio com uma lista (P7) | #81 | sem migration |
+| T15b Usuários e convites (D9, P8) | #82 | empilhado no #74 |
+| T23 Dados QA | — | espera a confirmação do dono |
+| T24 Reteste e relatório | #83 | `relatorio-correcoes-teste-app.md` e V19 em `teste-app.md`; reteste no aparelho pendente |
 
 ## Regras para todas as tarefas
 - Branch a partir da `main` atualizada, um por tarefa; commits em Conventional Commits; PR com CI verde e merge antes da próxima.
