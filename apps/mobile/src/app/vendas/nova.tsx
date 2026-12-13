@@ -18,6 +18,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Minus, Plus, UserRound } from 'lucide-react-native';
 import { FlatList, Pressable, View } from 'react-native';
+import { useKeyboardState } from 'react-native-keyboard-controller';
 
 import { useDescartar } from '@/lib/descartar';
 import { cacheOffline, novoIdVenda, useFilaVendas } from '@/lib/fila-vendas';
@@ -61,6 +62,8 @@ export default function NovaVenda() {
   const [recebido, setRecebido] = useState(0);
   const [clienteId, setClienteId] = useState<string | null>(null);
   const [escolherCliente, setEscolherCliente] = useState(false);
+  // Com o teclado aberto o rodapé encolhe para o essencial (D14): sem as formas de pagamento e o cliente.
+  const tecladoAberto = useKeyboardState((k) => k.isVisible);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [saleId, setSaleId] = useState(novoIdVenda);
@@ -215,13 +218,15 @@ export default function NovaVenda() {
         }}
         rodape={
           <View className="gap-3 pb-3">
-            <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel="Forma de pagamento">
-              {metodos.map((m) => (
-                <Chip key={m.value} rotulo={m.label} ativo={metodo === m.value} onPress={() => (setMetodo(m.value), setErro(null))} />
-              ))}
-            </View>
+            {!tecladoAberto ? (
+              <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel="Forma de pagamento">
+                {metodos.map((m) => (
+                  <Chip key={m.value} rotulo={m.label} ativo={metodo === m.value} onPress={() => (setMetodo(m.value), setErro(null))} />
+                ))}
+              </View>
+            ) : null}
             {metodo === 'cash' ? <CampoMoeda rotulo={troco > 0 ? `Recebi em dinheiro · troco ${formatBRL(troco)}` : 'Recebi em dinheiro (para o troco)'} valor={recebido} onChange={setRecebido} /> : null}
-            {has('customers') ? (
+            {has('customers') && !tecladoAberto ? (
               <Pressable accessibilityRole="button" onPress={() => setEscolherCliente(true)} className="min-h-touch flex-row items-center gap-2">
                 <Icone icone={UserRound} tamanho={18} cor="inkSoft" />
                 <Texto v="corpo" cor="inkSoft" style={{ flex: 1, fontSize: 15 }}>
