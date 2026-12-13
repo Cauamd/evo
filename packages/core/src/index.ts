@@ -23,3 +23,4 @@ export * from './cash';
 export * from './payroll';
 export * from './profile';
 export * from './payables';
+export * from './sessao';

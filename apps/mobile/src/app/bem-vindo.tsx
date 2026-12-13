@@ -7,7 +7,7 @@ import { View } from 'react-native';
 
 import { voltar } from '@/lib/voltar';
 import { Page } from '@/ui/casca/Page';
-import { Aviso, Botao, Campo, Chip, Skeleton, Texto, Vazio } from '@/ui/evo';
+import { Aviso, Botao, Campo, Chip, ErroTela, Skeleton, Texto, Vazio } from '@/ui/evo';
 
 const TERMOS = [
   { value: 'auto', label: 'Cliente' },
@@ -29,11 +29,17 @@ function Pergunta({ titulo, children }: { titulo: string; children: React.ReactN
 /** Perfil do negócio (poucas perguntas, depois do cadastro). O mesmo da web, também dá para refazer depois. */
 export default function BemVindo() {
   const { active } = useCompany();
-  const { data, isLoading } = useBusinessProfile();
+  const { data, isLoading, isError, refetch } = useBusinessProfile();
   if (active?.role !== 'owner')
     return (
       <Page titulo="Seu negócio" voltar>
         <Vazio icone={Sparkles} titulo="Só o dono responde" texto="Peça ao dono da empresa para contar sobre o negócio." />
+      </Page>
+    );
+  if (isError)
+    return (
+      <Page titulo="Seu negócio" voltar>
+        <ErroTela texto="Não deu para carregar as perguntas." onTentar={() => void refetch()} />
       </Page>
     );
   if (isLoading || !data)
