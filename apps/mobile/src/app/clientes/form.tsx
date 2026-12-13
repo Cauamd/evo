@@ -1,4 +1,4 @@
-import { FUNNEL_STAGES, customerSchema, duplicateText, emptyCustomer, maskCep, maskDocument, mascararTelefone, normalizeTags, type CustomerValues } from '@evo/core';
+import { FUNNEL_STAGES, customerSchema, duplicateText, emptyCustomer, formatDate, isoFromBR, maskCep, maskDocument, mascararData, mascararTelefone, normalizeTags, type CustomerValues } from '@evo/core';
 import { useCustomer, useDuplicateCustomers, useModules, useSaveCustomer } from '@evo/data';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -24,6 +24,8 @@ export default function FormCliente() {
   const [cep, setCep] = useState<'idle' | 'buscando' | 'erro'>('idle');
   const curto = rapido === '1';
   const [tagsTexto, setTagsTexto] = useState<string | null>(null);
+  // Aniversário digitado como dd/mm/aaaa; o formulário guarda aaaa-mm-dd quando a data está completa.
+  const [aniversarioTexto, setAniversarioTexto] = useState<string | null>(null);
 
   const {
     control,
@@ -156,7 +158,24 @@ export default function FormCliente() {
           <>
             {campo('email', 'E-mail (opcional)', { keyboardType: 'email-address', autoCapitalize: 'none' })}
             {campo('document', 'CPF ou CNPJ (opcional)', { keyboardType: 'number-pad' }, maskDocument)}
-            {campo('birthday', 'Aniversário (AAAA-MM-DD, opcional)', { placeholder: '1990-05-21' })}
+            <Controller
+              control={control}
+              name="birthday"
+              render={({ field }) => (
+                <Campo
+                  rotulo="Aniversário (opcional)"
+                  placeholder="21/05/1990"
+                  keyboardType="number-pad"
+                  value={aniversarioTexto ?? formatDate(field.value)}
+                  onChangeText={(t) => {
+                    const m = mascararData(t);
+                    setAniversarioTexto(m);
+                    field.onChange(m === '' ? '' : (isoFromBR(m) ?? m));
+                  }}
+                  erro={errors.birthday?.message}
+                />
+              )}
+            />
             <Campo rotulo="Tags (separe por vírgula, ex.: atacado, vip)" value={tagsTexto ?? (c?.tags ?? []).join(', ')} onChangeText={setTagsTexto} autoCapitalize="none" />
             {has('funnel') ? (
               <View className="gap-1.5">
