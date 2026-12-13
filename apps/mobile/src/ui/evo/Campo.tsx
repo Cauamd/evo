@@ -21,7 +21,7 @@ type Props = Omit<TextInputProps, 'style'> & {
   mono?: boolean;
 };
 
-/** Campo com rótulo, dica e erro em português. 48 px de altura e fonte de 16 px (sem zoom no iPhone). */
+/** Campo com rótulo, dica e erro em português. 48 px de altura mínima e fonte de 16 px (sem zoom no iPhone). */
 export function Campo({ rotulo, erro, dica, tom = 'claro', esquerda, direita, mono, onFocus, onBlur, ...props }: Props) {
   const [foco, setFoco] = useState(false);
   const claro = tom === 'claro';
@@ -31,7 +31,7 @@ export function Campo({ rotulo, erro, dica, tom = 'claro', esquerda, direita, mo
       <Texto v="corpo" peso={500} cor={claro ? 'ink' : 'lavClara'} style={{ fontSize: 14, lineHeight: 20 }}>
         {rotulo}
       </Texto>
-      <View className={`h-12 flex-row items-center rounded-dd border px-3.5 ${claro ? 'bg-white' : 'bg-surface-1'} ${borda}`}>
+      <View className={`min-h-12 flex-row items-center rounded-dd border px-3.5 ${claro ? 'bg-white' : 'bg-surface-1'} ${borda}`}>
         {esquerda ? <View className="mr-2">{esquerda}</View> : null}
         <TextInput
           accessibilityLabel={rotulo}
@@ -46,7 +46,8 @@ export function Campo({ rotulo, erro, dica, tom = 'claro', esquerda, direita, mo
             onBlur?.(e);
           }}
           {...props}
-          style={{ flex: 1, height: 48, fontSize: 16, fontFamily: familia(400, !!mono), color: claro ? colors.ink : colors.lavClara }}
+          // Altura mínima (não fixa): com a fonte do sistema grande, o texto cortava no alto (D17).
+          style={{ flex: 1, minHeight: 48, paddingVertical: 10, fontSize: 16, fontFamily: familia(400, !!mono), color: claro ? colors.ink : colors.lavClara }}
         />
         {direita}
       </View>
