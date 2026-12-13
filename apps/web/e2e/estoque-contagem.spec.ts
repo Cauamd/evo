@@ -31,6 +31,8 @@ test("contagem: recusa fração em un. e confirma a diferença antes de ajustar"
   const confirmar = page.getByRole("dialog");
   await expect(confirmar.getByText("Camiseta lisa: 6 un. → 5 un. (−1 un.)")).toBeVisible();
   await confirmar.getByRole("button", { name: "Voltar" }).click();
+  // Espera a janela fechar: durante a animação o botão dela ainda existe e o nome se repete.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("cell", { name: "6 un." })).toBeVisible();
 
   await page.getByRole("button", { name: "Aplicar contagem" }).click();
