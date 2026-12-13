@@ -171,6 +171,47 @@ Pré-requisito: build novo (entram `expo-sharing` e `expo-file-system`, código 
 7. **Limpeza:** o kit antigo (`ui/kit`, `ui/primitives`, `TelaAuth`, `ui/assinatura`) foi removido; nenhuma tela usa mais Ionicons.
 8. **Pendente do aparelho (gate do plano):** rodar V1 a V10 num Android real antes de distribuir o APK a testadores.
 
+## V19 Reteste das correções (`relatorio-teste-app.md`)
+Build `preview` novo, mesmo aparelho, **fonte do sistema em 115%**. Cada linha é o passo que falhou no teste, com o que deve acontecer agora (PRs em `relatorio-correcoes-teste-app.md`).
+
+**Bugs**
+1. **B1:** num produto por unidade (un.), digite 1,5 na venda, no ajuste e na compra. É recusado ("só aceita quantidade inteira"). Em kg, 1,5 continua valendo.
+2. **B2:** salve o produto com o nome vazio. A tela rola até o campo, ele fica marcado e o rodapé avisa o erro.
+3. **B3/B4:** no Caixa, suprimento e sangria pedem valor e motivo, com textos certos. Na compra, o valor unitário vem selecionado e não soma dígitos (D16).
+4. **B5:** o Registro de alterações mostra nomes de módulo e o ajuste de estoque em português ("Ligou o módulo Compras e fornecedores").
+5. **B6:** no orçamento, o Stepper não perde a quantidade ao tocar + e −.
+6. **B7:** aniversário do cliente, vencimento da conta e data da compra: digite 21051990 e aparece 21/05/1990. Datas impossíveis (31/04) são recusadas.
+7. **B8:** contagem de estoque mostra a diferença ("de 10 para 9 un.") e pede confirmação antes de ajustar.
+8. **B9/B10:** "Sair da conta" sai só deste aparelho. Com a sessão vencida, o app leva ao login, sem tela vazia.
+
+**Detalhes**
+9. **D1:** depois da meia-noite, o Início diz "Boa noite"; de manhã, "Bom dia" (igual à web).
+10. **D2:** com o Dashboard desligado, depois da primeira venda, "Fazer a primeira venda" fica marcado.
+11. **D4:** o Começar manda a planilha para Mais › Importar.
+12. **D5/D11:** com o TalkBack, os botões não anunciam "ocupado" fora de hora; o Stepper diz "Diminuir a quantidade de …". "Pular" não encosta na borda.
+13. **D6/D7:** não aparece mais "un.." com ponto duplo; o telefone no comprovante tem máscara.
+14. **D8:** cancele a venda recém-feita: o aviso verde some.
+15. **D9:** o Mais mostra "Usuários e convites"; "Equipe e folha" não aparece no app (D9, F3).
+16. **D10:** em cliente, produto, orçamento e compra, o "próximo" do teclado vai ao campo seguinte. Voltar com algo digitado pergunta "Descartar o que você digitou?".
+17. **D12/D14/D17:** a 115% e no máximo, os chips do Funil quebram linha, as abas não cortam e a nova venda com o teclado aberto esconde o rodapé.
+18. **D15:** Começar, criar empresa, Configurações e Perfil do negócio mostram as mesmas 9 opções de "Tipo de negócio".
+19. **D18:** com todos os produtos inativos, a lista diz "Nenhum produto ativo" e oferece "Mostrar inativos".
+20. **D19/D22:** a planilha baixada se chama `evo-vendas.csv`; a importação diz "1 pronta". A Assinatura mostra "Teste grátis (tudo liberado)" uma vez; o orçamento se chama "Orçamento #1".
+21. **D20:** o seletor de arquivo da importação mostra só planilhas (CSV).
+22. **D21:** o Início diz "Vendido em dezembro" (o "Entrou" ainda não está no card).
+
+**Funções**
+23. **F1:** toque num orçamento aprovado: abre o detalhe com "Virar venda" (escolha o pagamento) e leva à venda criada.
+24. **F2:** em Produtos, Clientes e Fornecedores, "Mostrar inativos (N)" mostra os inativos com selo e permite reativar.
+25. **F4:** na nova venda, "Cliente" abre uma busca por nome, telefone ou documento.
+
+**Decisões**
+26. **P1:** um item de R$ 8,00 com custo de R$ 5,00 mostra lucro de 37,5% (margem sobre o preço), na web e no app.
+27. **P2:** Contas a pagar lista as compras não pagas ("Compra #N · fornecedor") junto das contas lançadas. Marcar uma compra como paga reflete em Compras e no card "A pagar" do Dashboard.
+28. **P3:** na venda no fiado aparece "Vence em" com a data de daqui a 30 dias; dá para mudar; uma data passada é recusada.
+
+**Ainda precisa do dono:** convite de funcionário, conta descartável (cadastro e "Excluir minha conta"), excluir uma empresa de teste, venda sem internet (modo avião), câmera, biometria e "Esqueci a senha", WhatsApp para o próprio número.
+
 ## V18 Vocabulário do negócio e atalhos do perfil
 1. **Vocabulário:** em Perfil do negócio (web ou app), escolher "Como chamar quem compra?" = Paciente (e o tipo "Beleza e saúde"). O menu da web, a barra de baixo e o Mais do app, o título da aba do navegador e o cartão do Início passam a dizer **Pacientes** e **Serviços**. Voltar para Cliente desfaz.
 2. **Atalhos "Para o seu momento":** com o perfil respondido e o plano com **Dashboard completo**, o Início (app) e o Dashboard (web) mostram até 3 atalhos, um por dor marcada (estoque, lucro, cobrar, contatos, equipe), só dos módulos ligados. Em plano sem Dashboard completo, ou sem perfil respondido, a faixa não aparece.
