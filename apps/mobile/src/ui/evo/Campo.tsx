@@ -88,6 +88,8 @@ export function CampoMoeda({ rotulo, valor, onChange, erro, tom = 'claro', ref }
       mono
       keyboardType="number-pad"
       placeholder="0,00"
+      // Já preenchido (ex.: custo da compra): tocar seleciona tudo, e digitar troca o valor em vez de somar dígitos (D16).
+      selectTextOnFocus
       value={texto}
       onChangeText={(t) => onChange(centsFromDigits(t))}
       esquerda={
