@@ -53,6 +53,37 @@ export function formatQuantity(quantity: number, unit = 'un'): string {
   return `${n} ${info.short}`;
 }
 
+/** Item da contagem que muda o saldo (o que vai aparecer na confirmação). */
+export interface StockCountDiff {
+  productId: string;
+  name: string;
+  unit: string;
+  before: number;
+  counted: number;
+  diff: number;
+}
+
+/** Diferenças da contagem: só os itens contados cujo número difere do sistema. */
+export function stockCountDiffs(
+  products: { id: string; name: string; unit: string; stock: number }[],
+  counted: Record<string, number>,
+): StockCountDiff[] {
+  const out: StockCountDiff[] = [];
+  for (const p of products) {
+    const c = counted[p.id];
+    if (c === undefined || !Number.isFinite(c) || c < 0) continue;
+    const diff = Math.round((c - p.stock) * 1000) / 1000;
+    if (diff !== 0) out.push({ productId: p.id, name: p.name, unit: p.unit, before: p.stock, counted: c, diff });
+  }
+  return out;
+}
+
+/** "Camiseta: 11 un. → 10 un. (−1 un.)" */
+export function stockCountDiffText(d: StockCountDiff): string {
+  const sinal = d.diff > 0 ? '+' : '−';
+  return `${d.name}: ${formatQuantity(d.before, d.unit)} → ${formatQuantity(d.counted, d.unit)} (${sinal}${formatQuantity(Math.abs(d.diff), d.unit)})`;
+}
+
 export type StockStatus = 'out' | 'low' | 'ok';
 
 /** Regra 11: saldo igual ou abaixo do mínimo entra em "está acabando". Zero ou menos: "sem estoque". */
