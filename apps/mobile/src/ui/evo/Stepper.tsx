@@ -30,7 +30,7 @@ export function Stepper({
     <View className={`h-12 flex-row items-stretch overflow-hidden rounded-dd border bg-white ${invalido ? 'border-erro-ink' : 'border-line-light-hover'}`}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Diminuir ${rotulo}`}
+        accessibilityLabel={`Diminuir a ${rotulo}`}
         disabled={atual <= min}
         onPress={() => ajusta(atual - 1)}
         className={`w-12 items-center justify-center active:bg-lav-clara ${atual <= min ? 'opacity-30' : ''}`}>
@@ -51,7 +51,7 @@ export function Stepper({
       />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Aumentar ${rotulo}`}
+        accessibilityLabel={`Aumentar a ${rotulo}`}
         disabled={atual >= max}
         onPress={() => ajusta(atual + 1)}
         className={`w-12 items-center justify-center active:bg-lav-clara ${atual >= max ? 'opacity-30' : ''}`}>

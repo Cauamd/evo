@@ -7,7 +7,7 @@ import { View } from 'react-native';
 
 import { rota } from '@/lib/ir';
 import { PageLista } from '@/ui/casca/PageLista';
-import { BarraEstoque, Botao, Busca, Chips, ErroTela, Linha, ListaSkeleton, SeloEstoque, Texto, Vazio } from '@/ui/evo';
+import { BarraEstoque, Botao, Busca, Chips, ErroTela, Interruptor, Linha, ListaSkeleton, Selo, SeloEstoque, Texto, Vazio } from '@/ui/evo';
 
 export default function Produtos() {
   const router = useRouter();
@@ -17,13 +17,18 @@ export default function Produtos() {
   const verCusto = can('see_costs');
   const [tipo, setTipo] = useState<ProductKind>('product');
   const [q, setQ] = useState('');
+  // Inativos ficam fora da lista até a pessoa pedir (F2); abrir o cadastro mostra "Reativar".
+  const [inativos, setInativos] = useState(false);
+  const doTipo = data.filter((p) => p.kind === tipo);
+  const temAtivo = doTipo.some((p) => p.active);
+  const qtdInativos = doTipo.filter((p) => !p.active).length;
   const lista = useMemo(
     () =>
       data
-        .filter((p) => p.kind === tipo && p.active)
+        .filter((p) => p.kind === tipo && (inativos || p.active))
         .filter((p) => !q || `${p.name} ${p.categoryName} ${p.sku ?? ''}`.toLowerCase().includes(q.toLowerCase()))
         .sort((a, b) => a.name.localeCompare(b.name)),
-    [data, tipo, q],
+    [data, tipo, q, inativos],
   );
   const podeEditar = can('edit_products') && escreve;
   const novo = () => router.push({ pathname: '/produtos/form', params: { tipo } });
@@ -38,7 +43,12 @@ export default function Produtos() {
           {podeEditar ? <Botao titulo="Novo cadastro" icone={Plus} onPress={novo} /> : null}
         </View>
       }
-      sticky={<Busca valor={q} onChange={setQ} dica="Buscar por nome, código ou categoria" />}
+      sticky={
+        <View className="gap-1">
+          <Busca valor={q} onChange={setQ} dica="Buscar por nome, código ou categoria" />
+          {qtdInativos > 0 ? <Interruptor rotulo={`Mostrar inativos (${qtdInativos})`} valor={inativos} onChange={setInativos} /> : null}
+        </View>
+      }
       data={lista}
       keyExtractor={(p) => p.id}
       onRefresh={() => void refetch()}
@@ -48,6 +58,14 @@ export default function Produtos() {
           <ListaSkeleton />
         ) : isError ? (
           <ErroTela texto="Não deu para carregar os produtos." onTentar={() => void refetch()} />
+        ) : !q && !temAtivo && qtdInativos > 0 && !inativos ? (
+          // D18: só há inativos deste tipo; "cadastre o primeiro" seria falso.
+          <Vazio
+            icone={Package}
+            titulo="Nenhum cadastro ativo"
+            texto={`${qtdInativos === 1 ? 'Há 1 inativo' : `Há ${qtdInativos} inativos`}. Reative pelo cadastro ou crie um novo.`}
+            acao={<Botao titulo="Mostrar inativos" variante="secundario" onPress={() => setInativos(true)} />}
+          />
         ) : (
           <Vazio
             icone={Package}
@@ -65,7 +83,8 @@ export default function Produtos() {
             detalhe={
               <View className="gap-1.5">
                 <Texto v="legenda" cor="inkSoft" numberOfLines={1}>
-                  {[p.kind !== 'supply' ? formatBRL(p.priceCents) : null, p.parentId ? `variação ${variantLabel(p.variant)}`.trim() : p.categoryName || null].filter(Boolean).join(' · ') || 'Sem categoria'}
+                  {[p.kind !== 'supply' ? formatBRL(p.priceCents) : null, p.parentId ? `variação ${variantLabel(p.variant)}`.trim() : p.categoryName || null].filter(Boolean).join(' · ') ||
+                    'Sem categoria'}
                 </Texto>
                 {lucro ? (
                   <Texto v="legenda" cor={lucro.profitCents < 0 ? 'erroInk' : 'sucessoInk'}>
@@ -75,7 +94,7 @@ export default function Produtos() {
                 <BarraEstoque p={p} />
               </View>
             }
-            direita={<SeloEstoque p={p} />}
+            direita={p.active ? <SeloEstoque p={p} /> : <Selo texto="Inativo" tom="neutro" />}
             onPress={podeEditar ? () => router.push(rota(`/produtos/form?id=${p.id}`)) : undefined}
           />
         );

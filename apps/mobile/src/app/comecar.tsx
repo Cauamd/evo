@@ -86,7 +86,11 @@ export default function Comecar() {
     );
 
   return (
-    <Page titulo="Começar" sub={`· passo ${passo + 1} de ${PASSOS.length}`} voltar acoes={<Botao titulo="Pular" variante="escuro" onPress={() => void terminar('/')} />} semIcones rodape={rodape}>
+    <Page titulo="Começar" sub={`· passo ${passo + 1} de ${PASSOS.length}`} voltar acoes={
+        <View className="mr-2">
+          <Botao titulo="Pular" variante="escuro" onPress={() => void terminar('/')} />
+        </View>
+      } semIcones rodape={rodape}>
       <View className="gap-4">
         <Texto v="h4">{PASSOS[passo]}</Texto>
         {erro ? <Aviso tom="erro" texto={erro} /> : null}

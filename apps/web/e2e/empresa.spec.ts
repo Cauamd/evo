@@ -19,7 +19,7 @@ test("duas empresas não enxergam uma à outra", async ({ browser }) => {
 
   // O dono da Padaria também não vê convites nem equipe da Loja da Ana
   await bruno.goto("/configuracoes");
-  await expect(bruno.getByRole("heading", { name: "Equipe" })).toBeVisible();
+  await expect(bruno.getByRole("heading", { name: "Usuários e convites" })).toBeVisible();
   await expect(bruno.getByText(/ana-/)).toHaveCount(0);
 });
 
@@ -48,7 +48,7 @@ test("dono convida um funcionário novo por e-mail: ele define a senha, aceita e
 
   // funcionário não vê a equipe
   await staff.goto("/configuracoes");
-  await expect(staff.getByRole("heading", { name: "Equipe" })).toHaveCount(0);
+  await expect(staff.getByRole("heading", { name: "Usuários e convites" })).toHaveCount(0);
 
   // o dono vê o funcionário na equipe
   await dono.reload();

@@ -98,7 +98,7 @@ function Perguntas({ inicial }: { inicial: BusinessProfileValues }) {
         <Texto v="corpo" cor="inkSoft">
           São poucas perguntas. Assim o Evo fala a sua língua e destaca o que mais importa.
         </Texto>
-        <Pergunta titulo="O que você faz?">
+        <Pergunta titulo="Tipo de negócio">
           {BUSINESS_TYPES.map((b) => (
             <Chip key={b.value} rotulo={b.label} ativo={v.segment === b.value} onPress={() => setV({ ...v, segment: b.value })} />
           ))}

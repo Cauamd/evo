@@ -6,7 +6,7 @@ import { LayoutGrid } from 'lucide-react-native';
 import { Page } from '@/ui/casca/Page';
 import { Botao, Skeleton, Vazio } from '@/ui/evo';
 
-/** Módulo sem tela própria no app (ainda): avisa e leva ao início. */
+/** Módulo sem tela no app (link antigo ou direto): avisa que funciona na web e leva ao início. Não aparece no Mais (F3). */
 export default function Modulo() {
   const { key } = useLocalSearchParams<{ key: string }>();
   const router = useRouter();
@@ -21,8 +21,8 @@ export default function Modulo() {
       ) : (
         <Vazio
           icone={LayoutGrid}
-          titulo={!info ? 'Módulo não encontrado' : ligado ? `${info.label}: em breve no app` : `${info.label} está desligado`}
-          texto={ligado ? 'Este módulo está ligado para a sua empresa e já funciona no sistema web. A tela do app chega nas próximas etapas.' : 'Seus dados continuam salvos. Ao ligar o módulo, ele volta na hora.'}
+          titulo={!info ? 'Módulo não encontrado' : ligado ? `${info.label} fica no computador` : `${info.label} está desligado`}
+          texto={ligado ? 'Este módulo está ligado e funciona no Evo pelo navegador do computador. No app ele não tem tela.' : 'Seus dados continuam salvos. Ao ligar o módulo, ele volta na hora.'}
           acao={<Botao titulo="Voltar ao início" variante="secundario" onPress={() => router.replace('/')} />}
         />
       )}
