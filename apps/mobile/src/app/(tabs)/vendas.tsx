@@ -1,8 +1,8 @@
 import { addDays, formatBRL, formatDate, isoDay, paymentLabel, startOfDayISO } from '@evo/core';
 import { useSales, useWritable } from '@evo/data';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Plus, Receipt } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { useFilaVendas } from '@/lib/fila-vendas';
@@ -27,11 +27,14 @@ export default function Vendas() {
   const troco = Number(params.troco ?? 0);
   const avisos = params.avisos ? params.avisos.split('|').filter(Boolean) : [];
   const termo = busca.trim().toLowerCase();
+  // O aviso "Venda #N registrada" é da volta da venda: some ao sair da aba e se a venda for cancelada (D8).
+  useFocusEffect(useCallback(() => () => router.setParams({ feita: undefined, troco: undefined, avisos: undefined }), [router]));
+  const feitaCancelada = !!params.feita && data.some((s) => String(s.number) === params.feita && s.status !== 'confirmed');
   const lista = termo ? data.filter((s) => `${s.number} ${s.customerName ?? ''}`.toLowerCase().includes(termo)) : data;
 
   const cabecalho = (
     <>
-      {params.feita ? (
+      {params.feita && !feitaCancelada ? (
         <Aviso
           tom="sucesso"
           texto={
