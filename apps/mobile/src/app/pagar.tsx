@@ -1,5 +1,5 @@
 import { PAYABLE_STATUS_LABEL, formatBRL, formatDate, isoDay, isoFromBR, mascararData, payableDueText, payableStatus, payableTotals, type PayableStatus } from '@evo/core';
-import { useAddPayable, useFeature, useMarkPayablePaid, usePayables, usePermissions, type Payable } from '@evo/data';
+import { useAccountsPayable, useAddPayable, useFeature, useMarkAccountPaid, useModules, usePermissions, type Payable } from '@evo/data';
 import { useRouter } from 'expo-router';
 import { CheckCheck, Plus, WalletCards } from 'lucide-react-native';
 import { useState } from 'react';
@@ -17,8 +17,10 @@ export default function Pagar() {
   const router = useRouter();
   const permitido = useFeature('contas-pagar');
   const { isOwner } = usePermissions();
-  const { data = [], isLoading, isError, refetch, isRefetching } = usePayables();
-  const pagar = useMarkPayablePaid();
+  // Contas lançadas e compras ainda não pagas, na mesma lista e nos mesmos totais (P2).
+  const { data, isLoading, isError, refetch, isRefetching } = useAccountsPayable();
+  const pagar = useMarkAccountPaid();
+  const { has } = useModules();
   const adicionar = useAddPayable();
   const [aberto, setAberto] = useState(false);
   const [descricao, setDescricao] = useState('');
@@ -87,6 +89,11 @@ export default function Pagar() {
                 </Texto>
               </View>
             </View>
+            {has('purchases') ? (
+              <Texto v="legenda" cor="lavSuave">
+                Inclui as compras ainda não pagas.
+              </Texto>
+            ) : null}
             <Botao titulo="Nova conta" icone={Plus} onPress={() => setAberto(true)} />
           </View>
         }
@@ -95,14 +102,14 @@ export default function Pagar() {
         onRefresh={() => void refetch()}
         refreshing={isRefetching}
         vazio={
-          isLoading ? <ListaSkeleton /> : isError ? <ErroTela texto="Não deu para carregar as contas." onTentar={() => void refetch()} /> : <Vazio icone={WalletCards} titulo="Nenhuma conta lançada" texto='Toque em "Nova conta" para lançar a primeira.' />
+          isLoading ? <ListaSkeleton /> : isError ? <ErroTela texto="Não deu para carregar as contas." onTentar={() => void refetch()} /> : <Vazio icone={WalletCards} titulo="Nada a pagar" texto={has('purchases') ? 'Sem contas lançadas nem compras em aberto. Toque em "Nova conta" para lançar.' : 'Toque em "Nova conta" para lançar a primeira.'} />
         }
         renderItem={({ item: p }) => {
           const s = payableStatus(p, hoje);
           return (
-            <Deslizavel aEsquerda={!p.paidAt ? { rotulo: 'Paga', icone: CheckCheck, tom: 'sucesso', onAcao: () => pagar.mutate({ id: p.id, paid: true }) } : undefined}>
+            <Deslizavel aEsquerda={!p.paidAt ? { rotulo: 'Paga', icone: CheckCheck, tom: 'sucesso', onAcao: () => pagar.mutate({ item: p, paid: true }) } : undefined}>
               <Linha
-                titulo={p.description}
+                titulo={p.supplier ? `${p.description} · ${p.supplier}` : p.description}
                 detalhe={`${formatBRL(p.amountCents)} · ${p.paidAt ? 'paga' : formatDate(p.dueOn)}${p.paidAt ? '' : ` (${payableDueText(p.dueOn, hoje)})`}`}
                 direita={<Selo texto={PAYABLE_STATUS_LABEL[s]} tom={TOM[s]} />}
                 apagado={!!p.paidAt}
@@ -125,12 +132,13 @@ export default function Pagar() {
         aberta={!!alvo}
         aoFechar={() => setAlvo(null)}
         titulo={alvo?.paidAt ? 'Desfazer o pagamento?' : 'Marcar como paga?'}
-        texto={alvo?.description ?? ''}
+        texto={alvo ? `${alvo.description}${alvo.supplier ? ` · ${alvo.supplier}` : ''} · ${formatBRL(alvo.amountCents)}` : ''}
         rotuloConfirmar={alvo?.paidAt ? 'Desfazer pagamento' : 'Marcar como paga'}
         perigo={false}
         carregando={pagar.isPending}
         onConfirmar={() => {
-          if (alvo) pagar.mutate({ id: alvo.id, paid: !alvo.paidAt });
+          const item = alvo ? data.find((x) => x.id === alvo.id) : undefined;
+          if (item) pagar.mutate({ item, paid: !item.paidAt });
           setAlvo(null);
         }}
       />
