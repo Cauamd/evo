@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Minus, Plus, UserRound } from 'lucide-react-native';
 import { FlatList, Pressable, View } from 'react-native';
 
+import { useDescartar } from '@/lib/descartar';
 import { cacheOffline, novoIdVenda, useFilaVendas } from '@/lib/fila-vendas';
 import { recado } from '@/lib/recado';
 import { PageLista } from '@/ui/casca/PageLista';
@@ -116,6 +117,9 @@ export default function NovaVenda() {
     setQtd((m) => ({ ...m, [id]: Math.max(0, (m[id] ?? 0) + delta) }));
   };
 
+  // Voltar com produtos na venda pergunta antes de descartar (D10). Sem nada escolhido, volta direto.
+  const liberar = useDescartar(linhas.length > 0, 'Descartar esta venda?');
+
   const confirmar = async () => {
     if (!metodo) return setErro('Escolha a forma de pagamento.');
     const pagamentos = [
@@ -139,6 +143,7 @@ export default function NovaVenda() {
         resumo: `${nomes}${cliente ? ` · ${cliente.name}` : ''}`,
       });
       // Volta para a lista de Vendas que já está na pilha (ou abre uma), sem empilhar outra.
+      liberar();
       router.dismissTo({
         pathname: '/vendas',
         params: { feita: r.numero ? String(r.numero) : 'fila', troco: String(troco), avisos: r.avisos.join('|') },

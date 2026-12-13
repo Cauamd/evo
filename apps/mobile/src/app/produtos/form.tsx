@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
+import { useDescartar } from '@/lib/descartar';
 import { voltar } from '@/lib/voltar';
 import { Page } from '@/ui/casca/Page';
 import { PrecoPorFornecedor } from '@/ui/produtos/PrecoPorFornecedor';
@@ -34,7 +35,8 @@ export default function FormProduto() {
   const {
     control,
     handleSubmit,
-    formState: { errors },
+    setFocus,
+    formState: { errors, isDirty },
   } = useForm<ProductValues>({
     resolver: zodResolver(productSchema),
     values: p
@@ -66,6 +68,10 @@ export default function FormProduto() {
         },
   });
   const [preco, custo, unidade, controla] = useWatch({ control, name: ['priceCents', 'costCents', 'unit', 'trackStock'] });
+  // Voltar com algo digitado pergunta antes de descartar (D10).
+  const liberar = useDescartar(isDirty);
+  /** "Próximo" do teclado leva ao campo de texto seguinte (os chips de unidade e os interruptores ficam fora). */
+  const proximo = (campo: 'categoryName' | 'minStock' | 'sku' | 'description') => ({ returnKeyType: 'next' as const, submitBehavior: 'submit' as const, onSubmitEditing: () => setFocus(campo) });
 
   if (id && isLoading)
     return (
@@ -78,6 +84,7 @@ export default function FormProduto() {
     setErro(null);
     try {
       await salvar.mutateAsync({ id, values: { ...v, trackStock: v.kind === 'service' ? false : v.trackStock }, withCost: verCusto && !temFicha });
+      liberar();
       voltar(router, '/produtos');
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não deu para salvar.');
@@ -98,11 +105,11 @@ export default function FormProduto() {
         </View>
       }>
       <View className="gap-4">
-        <Controller control={control} name="name" render={({ field }) => <Campo ref={field.ref} rotulo="Nome" value={field.value} onChangeText={field.onChange} erro={errors.name?.message} autoFocus={!p} />} />
+        <Controller control={control} name="name" render={({ field }) => <Campo ref={field.ref} rotulo="Nome" value={field.value} onChangeText={field.onChange} erro={errors.name?.message} autoFocus={!p} {...proximo('categoryName')} />} />
         <Controller
           control={control}
           name="categoryName"
-          render={({ field }) => <Campo ref={field.ref} rotulo="Categoria (opcional)" value={field.value} onChangeText={field.onChange} erro={errors.categoryName?.message} placeholder="Ex.: Camisetas (se não existir, é criada)" />}
+          render={({ field }) => <Campo ref={field.ref} rotulo="Categoria (opcional)" value={field.value} onChangeText={field.onChange} erro={errors.categoryName?.message} placeholder="Ex.: Camisetas (se não existir, é criada)" returnKeyType="done" />}
         />
         <View className="gap-1.5">
           <Texto v="corpo" peso={500} style={{ fontSize: 14, lineHeight: 20 }}>
@@ -156,6 +163,7 @@ export default function FormProduto() {
                     onChangeText={(t) => field.onChange(num(t))}
                     erro={errors.initialStock?.message}
                     placeholder="0"
+                    {...proximo('minStock')}
                   />
                 )}
               />
@@ -171,12 +179,13 @@ export default function FormProduto() {
                   onChangeText={(t) => field.onChange(num(t))}
                   erro={errors.minStock?.message}
                   placeholder="0"
+                  {...proximo('sku')}
                 />
               )}
             />
           </>
         ) : null}
-        <Controller control={control} name="sku" render={({ field }) => <Campo ref={field.ref} rotulo="Código (opcional)" value={field.value} onChangeText={field.onChange} erro={errors.sku?.message} autoCapitalize="characters" />} />
+        <Controller control={control} name="sku" render={({ field }) => <Campo ref={field.ref} rotulo="Código (opcional)" value={field.value} onChangeText={field.onChange} erro={errors.sku?.message} autoCapitalize="characters" {...proximo('description')} />} />
         <Controller control={control} name="description" render={({ field }) => <Campo ref={field.ref} rotulo="Descrição (opcional)" value={field.value} onChangeText={field.onChange} multiline erro={errors.description?.message} />} />
         {p && verCusto && has('purchases') ? <PrecoPorFornecedor produtoId={p.id} /> : null}
         {p ? (
@@ -185,7 +194,7 @@ export default function FormProduto() {
             variante="fantasma"
             cheio
             carregando={ativar.isPending}
-            onPress={() => void ativar.mutateAsync({ id: p.id, active: !p.active }).then(() => voltar(router, '/produtos'), (e: Error) => setErro(e.message))}
+            onPress={() => void ativar.mutateAsync({ id: p.id, active: !p.active }).then(() => (liberar(), voltar(router, '/produtos')), (e: Error) => setErro(e.message))}
           />
         ) : null}
       </View>

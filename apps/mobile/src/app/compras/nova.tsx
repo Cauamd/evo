@@ -18,6 +18,7 @@ import { useMemo, useState } from 'react';
 import { Plus, Receipt } from 'lucide-react-native';
 import { View } from 'react-native';
 
+import { useDescartar } from '@/lib/descartar';
 import { novoIdVenda } from '@/lib/fila-vendas';
 import { rota } from '@/lib/ir';
 import { Page } from '@/ui/casca/Page';
@@ -72,6 +73,10 @@ export default function NovaCompra() {
   const [atualizarCusto, setAtualizarCusto] = useState(true);
   const [erros, setErros] = useState<Record<string, string>>({});
   const [erro, setErro] = useState<string | null>(null);
+  // Voltar com a compra mexida pergunta antes de descartar (D10).
+  const retrato = JSON.stringify([fornecedorId, novoForn, linhas, pagamento, parcelas, venc, pago, recebido]);
+  const [inicial] = useState(retrato);
+  const liberar = useDescartar(retrato !== inicial, 'Descartar esta compra?');
 
   const estoqueLigado = has('stock');
   const vendaveis = useMemo(() => produtos.filter((p) => p.active && p.kind !== 'service'), [produtos]);
@@ -176,6 +181,7 @@ export default function NovaCompra() {
         updateCost: recebido && atualizarCusto,
         lines: entradas.filter((l) => (l.productId || l.description.trim()) && l.quantity > 0 && l.unitCostCents > 0),
       });
+      liberar();
       router.replace(rota(`/compras/${compraId}`));
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não deu para registrar a compra.');

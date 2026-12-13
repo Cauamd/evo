@@ -7,6 +7,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
 import { recado } from '@/lib/recado';
+import { useDescartar } from '@/lib/descartar';
 import { voltar } from '@/lib/voltar';
 import { Page } from '@/ui/casca/Page';
 import { Aviso, Botao, Campo, Chip, Skeleton, Texto } from '@/ui/evo';
@@ -28,7 +29,8 @@ export default function FormCliente() {
     control,
     handleSubmit,
     setValue,
-    formState: { errors },
+    setFocus,
+    formState: { errors, isDirty },
   } = useForm<CustomerValues>({
     resolver: zodResolver(customerSchema),
     values: c
@@ -71,16 +73,32 @@ export default function FormCliente() {
     }
   };
 
+  // Voltar com algo digitado pergunta antes de descartar (D10).
+  const liberar = useDescartar(isDirty || tagsTexto !== null);
+  // Ordem do "próximo" do teclado; o último envia.
+  const ordem: CampoTexto[] = curto ? ['name', 'phone'] : ['name', 'phone', 'email', 'document', 'birthday', 'cep', 'street', 'number', 'district', 'city', 'state', 'notes'];
+  const aoInvalido = () => setErro('Confira os campos marcados em vermelho.');
+
   const enviar = async (v: CustomerValues) => {
     setErro(null);
     try {
       const tags = curto ? undefined : normalizeTags((tagsTexto ?? (c?.tags ?? []).join(', ')).split(','));
       const novo = await salvar.mutateAsync({ id, values: { ...v, tags } });
       if (curto) recado.deixarCliente({ id: novo.id, name: novo.name });
+      liberar();
       voltar(router, curto ? '/vendas/nova' : '/clientes');
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não deu para salvar.');
     }
+  };
+
+  /** "Próximo" leva ao campo seguinte; no último, "concluir" envia. Anotações (várias linhas) usam o Enter normal. */
+  const teclado = (name: CampoTexto): Partial<React.ComponentProps<typeof Campo>> => {
+    if (name === 'notes') return {};
+    const proximo = ordem[ordem.indexOf(name) + 1];
+    return proximo
+      ? { returnKeyType: 'next', submitBehavior: 'submit', onSubmitEditing: () => setFocus(proximo) }
+      : { returnKeyType: 'done', onSubmitEditing: () => void handleSubmit(enviar, aoInvalido)() };
   };
 
   const campo = (name: CampoTexto, rotulo: string, extra: Partial<React.ComponentProps<typeof Campo>> = {}, mascara?: (t: string) => string) => (
@@ -97,6 +115,7 @@ export default function FormCliente() {
             if (name === 'cep') void buscarCep(v);
           }}
           erro={errors[name]?.message}
+          {...teclado(name)}
           {...extra}
         />
       )}
@@ -119,7 +138,7 @@ export default function FormCliente() {
         <View className="gap-2 pb-3">
           {erro ? <Aviso tom="erro" texto={erro} /> : null}
           {/* Erro de validação: o foco vai para o primeiro campo errado e o aviso fica sempre à vista aqui no rodapé. */}
-          <Botao titulo={c ? 'Salvar' : 'Cadastrar cliente'} cheio tamanho="lg" onPress={handleSubmit(enviar, () => setErro('Confira os campos marcados em vermelho.'))} carregando={salvar.isPending} />
+          <Botao titulo={c ? 'Salvar' : 'Cadastrar cliente'} cheio tamanho="lg" onPress={handleSubmit(enviar, aoInvalido)} carregando={salvar.isPending} />
         </View>
       }>
       <View className="gap-4">
