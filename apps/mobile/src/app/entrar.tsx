@@ -40,13 +40,13 @@ export default function Entrar() {
       <Controller
         control={control}
         name="email"
-        render={({ field }) => <Campo tom="escuro" rotulo="E-mail" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="voce@email.com" erro={errors.email?.message} />}
+        render={({ field }) => <Campo ref={field.ref} tom="escuro" rotulo="E-mail" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="voce@email.com" erro={errors.email?.message} />}
       />
       <Controller
         control={control}
         name="password"
         render={({ field }) => (
-          <Campo
+          <Campo ref={field.ref}
             tom="escuro"
             rotulo="Senha"
             value={field.value}

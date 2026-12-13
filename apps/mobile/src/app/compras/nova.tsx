@@ -181,6 +181,8 @@ export default function NovaCompra() {
       semIcones
       rodape={
         <View className="gap-2 pb-3">
+          {/* No rodapé o erro fica sempre à vista, mesmo com a compra longa. */}
+          {erro ? <Aviso tom="erro" texto={erro} /> : null}
           <View className="flex-row items-baseline justify-between">
             <Texto v="legenda" cor="inkSoft">
               Total da compra
@@ -297,7 +299,6 @@ export default function NovaCompra() {
           </Texto>
         ))}
 
-        {erro ? <Aviso tom="erro" texto={erro} /> : null}
       </View>
     </Page>
   );

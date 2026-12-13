@@ -88,7 +88,7 @@ export default function FormCliente() {
       control={control}
       name={name}
       render={({ field }) => (
-        <Campo
+        <Campo ref={field.ref}
           rotulo={rotulo}
           value={field.value}
           onChangeText={(t) => {
@@ -116,8 +116,10 @@ export default function FormCliente() {
       voltar
       semIcones
       rodape={
-        <View className="pb-3">
-          <Botao titulo={c ? 'Salvar' : 'Cadastrar cliente'} cheio tamanho="lg" onPress={handleSubmit(enviar)} carregando={salvar.isPending} />
+        <View className="gap-2 pb-3">
+          {erro ? <Aviso tom="erro" texto={erro} /> : null}
+          {/* Erro de validação: o foco vai para o primeiro campo errado e o aviso fica sempre à vista aqui no rodapé. */}
+          <Botao titulo={c ? 'Salvar' : 'Cadastrar cliente'} cheio tamanho="lg" onPress={handleSubmit(enviar, () => setErro('Confira os campos marcados em vermelho.'))} carregando={salvar.isPending} />
         </View>
       }>
       <View className="gap-4">
@@ -169,7 +171,6 @@ export default function FormCliente() {
             {campo('notes', 'Anotações', { multiline: true, placeholder: 'Preferências, tamanhos, combinados…' })}
           </>
         ) : null}
-        {erro ? <Aviso tom="erro" texto={erro} /> : null}
       </View>
     </Page>
   );
