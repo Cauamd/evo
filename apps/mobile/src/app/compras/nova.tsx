@@ -6,6 +6,8 @@ import {
   formatDate,
   formatQuantity,
   isoDay,
+  isoFromBR,
+  mascararData,
   purchaseTotal,
   weightedAverageCost,
   type PurchaseLineInput,
@@ -33,15 +35,6 @@ const numero = (t: string) => {
   const n = Number(t.replace(',', '.'));
   return Number.isFinite(n) ? n : 0;
 };
-
-/** "25/12/2026" vira "2026-12-25"; vazio ou inválido vira null. */
-function lerData(t: string): string | null {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(t.trim());
-  if (!m) return null;
-  const iso = `${m[3]}-${m[2]}-${m[1]}`;
-  const d = new Date(`${iso}T12:00:00`);
-  return Number.isNaN(d.getTime()) || d.getDate() !== Number(m[1]) ? null : iso;
-}
 
 export default function NovaCompra() {
   const router = useRouter();
@@ -138,7 +131,7 @@ export default function NovaCompra() {
 
   const enviar = async () => {
     setErro(null);
-    const vencimento = venc.trim() ? lerData(venc) : null;
+    const vencimento = venc.trim() ? isoFromBR(venc) : null;
     const problemas: Record<string, string> = {};
     if (venc.trim() && !vencimento) problemas.due = 'Use a data como 25/12/2026';
     const n = Number(parcelas);
@@ -282,7 +275,7 @@ export default function NovaCompra() {
             ))}
           </View>
           {credito ? <Campo rotulo="Parcelas" keyboardType="number-pad" value={parcelas} onChangeText={setParcelas} erro={erros.installments} /> : null}
-          <Campo rotulo="Vencimento (opcional)" keyboardType="numbers-and-punctuation" value={venc} onChangeText={setVenc} placeholder="25/12/2026" erro={erros.due} />
+          <Campo rotulo="Vencimento (opcional)" keyboardType="number-pad" value={venc} onChangeText={(t) => setVenc(mascararData(t))} placeholder="25/12/2026" erro={erros.due} />
         </View>
 
         <View className="gap-1">

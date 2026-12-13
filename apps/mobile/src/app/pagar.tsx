@@ -1,4 +1,4 @@
-import { PAYABLE_STATUS_LABEL, formatBRL, formatDate, isoDay, payableDueText, payableStatus, payableTotals, type PayableStatus } from '@evo/core';
+import { PAYABLE_STATUS_LABEL, formatBRL, formatDate, isoDay, isoFromBR, mascararData, payableDueText, payableStatus, payableTotals, type PayableStatus } from '@evo/core';
 import { useAddPayable, useFeature, useMarkPayablePaid, usePayables, usePermissions, type Payable } from '@evo/data';
 import { useRouter } from 'expo-router';
 import { CheckCheck, Plus, WalletCards } from 'lucide-react-native';
@@ -23,7 +23,8 @@ export default function Pagar() {
   const [aberto, setAberto] = useState(false);
   const [descricao, setDescricao] = useState('');
   const [valor, setValor] = useState(0);
-  const [vence, setVence] = useState(isoDay());
+  // Digitado como dd/mm/aaaa (regra do projeto); vira aaaa-mm-dd só ao lançar.
+  const [vence, setVence] = useState(() => formatDate(isoDay()));
   const [erro, setErro] = useState('');
   const [alvo, setAlvo] = useState<Payable | null>(null);
   const hoje = isoDay();
@@ -48,12 +49,14 @@ export default function Pagar() {
     setErro('');
     if (descricao.trim().length < 2) return setErro('Digite o que é a conta.');
     if (valor <= 0) return setErro('Informe o valor.');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(vence)) return setErro('Use o vencimento no formato AAAA-MM-DD.');
+    const dueOn = isoFromBR(vence);
+    if (!dueOn) return setErro('Use o vencimento como 25/12/2026.');
     try {
-      await adicionar.mutateAsync({ description: descricao, supplier: '', amountCents: valor, dueOn: vence, note: '' });
+      await adicionar.mutateAsync({ description: descricao, supplier: '', amountCents: valor, dueOn, note: '' });
       setAberto(false);
       setDescricao('');
       setValor(0);
+      setVence(formatDate(isoDay()));
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não deu para lançar agora.');
     }
@@ -113,7 +116,7 @@ export default function Pagar() {
         <View className="gap-3 pb-2">
           <Campo rotulo="O que é" placeholder="Ex.: Aluguel" value={descricao} onChangeText={setDescricao} />
           <CampoMoeda rotulo="Valor" valor={valor} onChange={setValor} />
-          <Campo rotulo="Vencimento (AAAA-MM-DD)" placeholder="2026-12-25" value={vence} onChangeText={setVence} />
+          <Campo rotulo="Vencimento" placeholder="25/12/2026" keyboardType="number-pad" value={vence} onChangeText={(t) => setVence(mascararData(t))} />
           {erro ? <Aviso tom="erro" texto={erro} /> : null}
           <Botao titulo="Lançar" cheio tamanho="lg" onPress={() => void lancar()} carregando={adicionar.isPending} />
         </View>
