@@ -4,8 +4,11 @@ import {
   changeFor,
   checkSale,
   formatBRL,
+  formatDate,
   formatQuantity,
   isoDay,
+  isoFromBR,
+  mascararData,
   saleProblemMessage,
   saleTotals,
   type PaymentMethod,
@@ -20,7 +23,7 @@ import { useDescartar } from '@/lib/descartar';
 import { cacheOffline, novoIdVenda, useFilaVendas } from '@/lib/fila-vendas';
 import { recado } from '@/lib/recado';
 import { PageLista } from '@/ui/casca/PageLista';
-import { Aviso, Botao, Busca, CampoMoeda, Chip, Icone, ListaSkeleton, Sheet, Texto } from '@/ui/evo';
+import { Aviso, Botao, Busca, Campo, CampoMoeda, Chip, Icone, ListaSkeleton, Sheet, Texto } from '@/ui/evo';
 
 interface ItemCatalogo {
   id: string;
@@ -111,6 +114,8 @@ export default function NovaVenda() {
   });
   const metodos = PAYMENT_METHODS.filter((m) => m.value !== 'store_credit' || has('customers'));
   const cliente = listaClientes.find((c) => c.id === clienteId);
+  // Fiado: o vencimento é perguntado, já com 30 dias (P3). Digitado como dd/mm/aaaa.
+  const [venceFiado, setVenceFiado] = useState(() => formatDate(addDays(isoDay(), 30)));
 
   const mudar = (id: string, delta: number) => {
     setErro(null);
@@ -122,12 +127,14 @@ export default function NovaVenda() {
 
   const confirmar = async () => {
     if (!metodo) return setErro('Escolha a forma de pagamento.');
+    const vencimento = metodo === 'store_credit' ? isoFromBR(venceFiado) : null;
+    if (metodo === 'store_credit' && (!vencimento || vencimento < isoDay())) return setErro('Use o vencimento do fiado como 25/12/2026, de hoje em diante.');
     const pagamentos = [
       {
         method: metodo,
         amountCents: total,
         receivedCents: metodo === 'cash' && recebido ? recebido : null,
-        dueDate: metodo === 'store_credit' ? addDays(isoDay(), 30) : null,
+        dueDate: vencimento,
       },
     ];
     const problemas = checkSale({ lines: linhas, discountCents: 0, surchargeCents: 0, payments: pagamentos, customerId: clienteId });
@@ -222,6 +229,9 @@ export default function NovaVenda() {
                 </Texto>
                 <Icone icone={ChevronRight} tamanho={18} cor="lavDeco" />
               </Pressable>
+            ) : null}
+            {metodo === 'store_credit' ? (
+              <Campo rotulo="Vence em" keyboardType="number-pad" placeholder="25/12/2026" value={venceFiado} onChangeText={(t) => (setVenceFiado(mascararData(t)), setErro(null))} />
             ) : null}
             {erro ? <Aviso tom="erro" texto={erro} /> : null}
             {!erro && faltando.length > 0 && !bloqueia ? (
