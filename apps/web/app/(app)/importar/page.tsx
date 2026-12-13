@@ -4,7 +4,7 @@ import { Suspense, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from "lucide-react";
 import { toast } from "sonner";
-import { IMPORT_COLUMNS, MAX_IMPORT_ROWS, importTemplate, planImport, toCsv, type CustomerImportRow, type ImportKind, type ImportPlan, type ProductImportRow } from "@evo/core";
+import { IMPORT_COLUMNS, MAX_IMPORT_ROWS, importTemplate, planImport, plural, toCsv, type CustomerImportRow, type ImportKind, type ImportPlan, type ProductImportRow } from "@evo/core";
 import { useImportRows, useModules, usePermissions, type ImportResult } from "@evo/data";
 import { useQueryParam } from "@/lib/useQuery";
 import { baixarCsv, lerPlanilha } from "@/lib/planilha";
@@ -130,7 +130,7 @@ function ImportInner() {
       {plano && (
         <Card className="overflow-hidden">
           <div className="p-5 sm:p-6">
-            <CardHeader title="3. Confira e importe" subtitle={plano.missing.length ? undefined : `${boas.length} prontas · ${ruins.length} com problema`} />
+            <CardHeader title="3. Confira e importe" subtitle={plano.missing.length ? undefined : `${plural(boas.length, "pronta", "prontas")} · ${ruins.length} com problema`} />
             {plano.missing.length > 0 ? (
               <Callout tone="erro" className="mt-4">
                 Falta a coluna {plano.missing.join(", ")}. Use o modelo ou renomeie a coluna no seu arquivo.

@@ -1,4 +1,4 @@
-import { EXPORT_KINDS, PLAN_LABEL, SEGMENTS, companyProfileSchema, exportHeader, exportRows, formatDate, maskDocument, mascararTelefone, subscriptionBanner, type CompanyProfileValues, type ExportKind } from '@evo/core';
+import { EXPORT_KINDS, PLAN_LABEL, SEGMENTS, companyProfileSchema, exportFileName, exportHeader, exportRows, formatDate, maskDocument, mascararTelefone, subscriptionBanner, type CompanyProfileValues, type ExportKind } from '@evo/core';
 import {
   PERMISSIONS,
   useAuth,
@@ -116,7 +116,7 @@ export default function Configuracoes() {
     setErro(null);
     try {
       const data = await exportar.mutateAsync(o);
-      await compartilharCsv(`evo-${o}.csv`, [exportHeader(data), ...exportRows(data).map((l) => l.map(String))]);
+      await compartilharCsv(exportFileName(o), [exportHeader(data), ...exportRows(data).map((l) => l.map(String))]);
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não deu para baixar agora.');
     } finally {
@@ -201,8 +201,8 @@ export default function Configuracoes() {
           <Secao titulo="Assinatura">
             <Card className="gap-1">
               <Texto v="h4">{assinatura.data ? `Plano ${PLAN_LABEL[assinatura.data.plan]}` : 'Carregando…'}</Texto>
-              {assinatura.data ? <Texto v="legenda" cor="inkSoft">{ESTADO[assinatura.data.state] ?? ''}</Texto> : null}
-              {banner ? <Texto v="legenda" cor="inkSoft">{banner.title}</Texto> : null}
+              {/* Uma linha só: o aviso ("Teste grátis: faltam 14 dias") já diz o estado; sem aviso, mostra o estado. */}
+              {banner ? <Texto v="legenda" cor="inkSoft">{banner.title}</Texto> : assinatura.data ? <Texto v="legenda" cor="inkSoft">{ESTADO[assinatura.data.state] ?? ''}</Texto> : null}
             </Card>
             <Botao titulo="Ver planos" variante="secundario" cheio onPress={() => router.push(rota('/planos'))} />
           </Secao>

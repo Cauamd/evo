@@ -1,4 +1,4 @@
-import { ADJUSTMENT_REASONS, adjustStockSchema, formatDateTime, formatQuantity, movementLabel } from '@evo/core';
+import { ADJUSTMENT_REASONS, adjustStockSchema, fimDeFrase, formatDateTime, formatQuantity, movementLabel } from '@evo/core';
 import { useAdjustStock, usePermissions, useProducts, useStockMovements, useWritable } from '@evo/data';
 import { useLocalSearchParams } from 'expo-router';
 import { ArrowDownToLine, SlidersHorizontal } from 'lucide-react-native';
@@ -55,7 +55,7 @@ export default function EstoqueItem() {
     if (modo === 'adjustment' && !confirmar) return setConfirmar(true);
     try {
       const saldo = await ajustar.mutateAsync({ productId: p.id, values: valores });
-      setMsg({ tom: 'sucesso', texto: `${modo === 'entry' ? 'Entrada registrada' : 'Ajuste registrado'}. Agora: ${formatQuantity(saldo, p.unit)}.` });
+      setMsg({ tom: 'sucesso', texto: fimDeFrase(`${modo === 'entry' ? 'Entrada registrada' : 'Ajuste registrado'}. Agora: ${formatQuantity(saldo, p.unit)}`) });
       fechar();
       setQtd('');
       setNota('');
@@ -132,7 +132,7 @@ export default function EstoqueItem() {
         aberta={!!modo}
         aoFechar={fechar}
         titulo={confirmar ? 'Confirmar ajuste' : modo === 'entry' ? 'Entrada de estoque' : 'Ajustar estoque'}
-        descricao={confirmar ? `O saldo vai de ${formatQuantity(p.stock, p.unit)} para ${formatQuantity(p.stock + quantidade, p.unit)}. O ajuste fica no histórico e não pode ser desfeito, só corrigido com outro ajuste.` : undefined}>
+        descricao={confirmar ? `O saldo vai de ${formatQuantity(p.stock, p.unit)} para ${fimDeFrase(formatQuantity(p.stock + quantidade, p.unit))} O ajuste fica no histórico e não pode ser desfeito, só corrigido com outro ajuste.` : undefined}>
         <View className="gap-3 pb-2">
           {confirmar ? (
             <>
