@@ -2096,6 +2096,98 @@ export type Database = {
         };
         Relationships: [];
       };
+      statement_imports: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          file_name: string;
+          id: string;
+          lines_new: number;
+          lines_total: number;
+          source: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          file_name: string;
+          id?: string;
+          lines_new?: number;
+          lines_total?: number;
+          source: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          file_name?: string;
+          id?: string;
+          lines_new?: number;
+          lines_total?: number;
+          source?: string;
+        };
+        Relationships: [];
+      };
+      statement_lines: {
+        Row: {
+          amount_cents: number;
+          bank_id: string | null;
+          company_id: string;
+          created_at: string;
+          description: string;
+          id: string;
+          import_id: string;
+          line_hash: string;
+          match_id: string | null;
+          match_kind: string | null;
+          matched_at: string | null;
+          matched_by: string | null;
+          note: string | null;
+          posted_on: string;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          bank_id?: string | null;
+          company_id: string;
+          created_at?: string;
+          description: string;
+          id?: string;
+          import_id: string;
+          line_hash: string;
+          match_id?: string | null;
+          match_kind?: string | null;
+          matched_at?: string | null;
+          matched_by?: string | null;
+          note?: string | null;
+          posted_on: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          bank_id?: string | null;
+          company_id?: string;
+          created_at?: string;
+          description?: string;
+          id?: string;
+          import_id?: string;
+          line_hash?: string;
+          match_id?: string | null;
+          match_kind?: string | null;
+          matched_at?: string | null;
+          matched_by?: string | null;
+          note?: string | null;
+          posted_on?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -2344,6 +2436,14 @@ export type Database = {
       cash_flow: { Args: { p_company: string; p_from: string; p_to: string }; Returns: Json };
       finance_dre: { Args: { p_company: string; p_from: string; p_to: string; p_unit?: string }; Returns: Json };
       set_opening_balance: { Args: { p_cents: number; p_company: string }; Returns: undefined };
+      create_entry_from_line: { Args: { p_category?: string; p_line: string }; Returns: undefined };
+      import_statement: { Args: { p_company: string; p_file_name: string; p_lines: Json; p_source: string }; Returns: Json };
+      match_statement_line: { Args: { p_kind: string; p_line: string; p_match: string }; Returns: undefined };
+      reconcile_candidates: {
+        Args: { p_company: string; p_from: string; p_to: string };
+        Returns: { amount_cents: number; id: string; kind: string; label: string; on_date: string }[];
+      };
+      set_statement_line_status: { Args: { p_line: string; p_note?: string; p_status: string }; Returns: undefined };
       my_access: { Args: { p_company: string }; Returns: Json };
       set_my_unit: { Args: { p_company: string; p_unit: string | null }; Returns: undefined };
       transfer_stock: { Args: { p_from: string; p_note?: string; p_product: string; p_quantity: number; p_to: string }; Returns: string };

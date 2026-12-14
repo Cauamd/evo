@@ -11,6 +11,7 @@ import {
   LineChart,
   Package,
   Receipt,
+  ScanLine,
   ShoppingBag,
   Truck,
   Users,
@@ -53,6 +54,7 @@ export const NAV: NavItem[] = [
 
   { href: "/receber", label: "A receber", icon: HandCoins, module: "sales" },
   { href: "/pagar", label: "Contas a pagar", icon: CalendarClock, module: "purchases" },
+  { href: "/conciliacao", label: "Conciliação", icon: ScanLine, feature: "conciliacao", ownerOnly: true },
   { href: "/financeiro", label: "DRE e fluxo de caixa", icon: LineChart, feature: "dre-fluxo", ownerOnly: true, tour: "nav-financeiro" },
   { href: "/relatorio-vendas", label: "Relatório de Vendas", icon: FileBarChart, module: "reports" },
   { href: "/relatorio-compras", label: "Relatório de Compras", icon: FileSpreadsheet, module: "reports" },

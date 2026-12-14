@@ -29,3 +29,4 @@ export * from './menu';
 export * from './access';
 export * from './panel';
 export * from './finance';
+export * from './statement';
