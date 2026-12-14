@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Hammer, PowerOff } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Hammer, Lock, PowerOff } from "lucide-react";
 import { moduleInfo, type ModuleKey } from "@evo/core";
-import { useCompany, useModules } from "@evo/data";
+import { useCompany, useModules, usePermissions } from "@evo/data";
 import { Skeleton } from "@/components/ui/primitives";
 
 /** Módulos cujas telas já leem os dados reais da empresa. Os outros mostram "em breve". */
@@ -16,9 +17,11 @@ export const READY_MODULES: readonly ModuleKey[] = ["products", "stock", "custom
 export function ModuleGate({ module, children }: { module: ModuleKey; children?: React.ReactNode }) {
   const { active } = useCompany();
   const { has, loading, error, refetch } = useModules();
+  const access = usePermissions();
+  const pathname = usePathname();
   const info = moduleInfo(module);
 
-  if (loading) return <Skeleton className="h-64 w-full" />;
+  if (loading || access.loading) return <Skeleton className="h-64 w-full" />;
 
   if (error) {
     return (
@@ -32,6 +35,18 @@ export function ModuleGate({ module, children }: { module: ModuleKey; children?:
   }
 
   const on = has(module);
+  // Funcionário sem esta tela no perfil (ADR 0030): o banco também recusa, aqui só explica.
+  if (on && !access.canRoute(pathname)) {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
+        <span className="flex h-14 w-14 items-center justify-center rounded-card bg-white text-indigo shadow-[var(--shadow-soft-md)]">
+          <Lock className="h-6 w-6" strokeWidth={1.75} aria-hidden />
+        </span>
+        <h1 className="t-h2 mt-5">Esta tela não está no seu acesso</h1>
+        <p className="mt-2 max-w-md text-[15px] leading-6 text-ink-soft">Peça ao dono da empresa para liberar no seu perfil.</p>
+      </div>
+    );
+  }
   if (on && READY_MODULES.includes(module)) return <>{children}</>;
   const Icon = on ? Hammer : PowerOff;
   return (
