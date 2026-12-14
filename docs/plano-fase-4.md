@@ -212,3 +212,4 @@ Cada tarefa: lint, typecheck, Vitest, pgTAP e Playwright verdes no CI. Funciona 
 | Tarefa | Status | PR |
 |---|---|---|
 | T0 Documentação e referências | feito | #86 |
+| T1 Base visual (tokens, Switch, menu em seções) | feito | T1 |
