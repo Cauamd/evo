@@ -26,3 +26,4 @@ export * from './payables';
 export * from './texto';
 export * from './sessao';
 export * from './menu';
+export * from './access';

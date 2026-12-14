@@ -15,14 +15,14 @@ export function MenuRapido({ aberta, aoFechar }: { aberta: boolean; aoFechar: ()
   const router = useRouter();
   const { modules } = useModules();
   const escreve = useWritable();
-  const { can } = usePermissions();
+  const { can, canScreen } = usePermissions();
   const tem = (k: string) => (modules as string[]).includes(k);
 
   const itens: Item[] = [
-    { chave: 'venda', rotulo: 'Nova venda', texto: 'Cliente, produtos e lucro na hora', icone: ShoppingBag, rota: '/vendas/nova', liberado: tem('sales') && escreve },
-    { chave: 'cliente', rotulo: 'Novo cliente', texto: 'Contato, CEP e etapa do funil', icone: UserPlus, rota: '/clientes/form', liberado: tem('customers') && escreve },
-    { chave: 'produto', rotulo: 'Novo produto', texto: 'Custo, preço e estoque', icone: Package, rota: '/produtos/form', liberado: tem('products') && escreve && can('edit_products') },
-    { chave: 'compra', rotulo: 'Nova compra', texto: 'Fornecedor, pagamento e vencimento', icone: Receipt, rota: '/compras/nova', liberado: tem('purchases') && escreve && can('see_costs') },
+    { chave: 'venda', rotulo: 'Nova venda', texto: 'Cliente, produtos e lucro na hora', icone: ShoppingBag, rota: '/vendas/nova', liberado: tem('sales') && escreve && canScreen('sales', 'create') },
+    { chave: 'cliente', rotulo: 'Novo cliente', texto: 'Contato, CEP e etapa do funil', icone: UserPlus, rota: '/clientes/form', liberado: tem('customers') && escreve && canScreen('customers', 'create') },
+    { chave: 'produto', rotulo: 'Novo produto', texto: 'Custo, preço e estoque', icone: Package, rota: '/produtos/form', liberado: tem('products') && escreve && canScreen('products', 'create') },
+    { chave: 'compra', rotulo: 'Nova compra', texto: 'Fornecedor, pagamento e vencimento', icone: Receipt, rota: '/compras/nova', liberado: tem('purchases') && escreve && canScreen('purchases', 'create') && can('see_costs') },
   ].filter((i) => i.liberado);
 
   return (

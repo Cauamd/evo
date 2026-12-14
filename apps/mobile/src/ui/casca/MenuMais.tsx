@@ -1,4 +1,4 @@
-import { FEATURES, PLAN_LABEL, activeModules, groupBySection, sectionOf, vocabLabel, type MenuSection } from '@evo/core';
+import { FEATURES, PLAN_LABEL, ROUTE_ACCESS, activeModules, groupBySection, sectionOf, vocabLabel, type MenuSection } from '@evo/core';
 import { useAuth, useModules, useCompany, usePermissions, useFeature, useVocab } from '@evo/data';
 import { useRouter } from 'expo-router';
 import {
@@ -61,7 +61,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
   const { modules } = useModules();
   const dono = active?.role === 'owner';
   const vocab = useVocab();
-  const { can } = usePermissions();
+  const { can, canRoute, loading: carregandoAcesso } = usePermissions();
   const temPagar = useFeature('contas-pagar');
   const planoPagar = PLAN_LABEL[FEATURES.find((f) => f.id === 'contas-pagar')?.minPlan ?? 'completo'];
 
@@ -71,7 +71,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
       const tela = TELAS[m.key];
       return tela ? [tela] : [];
     });
-  const itens: Item[] = [
+  const todos: Item[] = [
     ...doModulo,
     ...(modules.includes('purchases') ? [{ chave: 'fornecedores', rotulo: 'Fornecedores', icone: Truck, rota: '/fornecedores' }] : []),
     ...(modules.includes('reports') && modules.includes('purchases') && can('see_costs') ? [{ chave: 'relatorio-compras', rotulo: 'Relatório de compras', icone: ChartColumn, rota: '/relatorio-compras' }] : []),
@@ -89,6 +89,8 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
         ]
       : []),
   ];
+  // Funcionário: só as telas que o perfil libera (ADR 0030); enquanto carrega, só o que não depende de perfil.
+  const itens = todos.filter((i) => (carregandoAcesso ? !ROUTE_ACCESS[i.rota] : canRoute(i.rota)));
 
   return (
     <Sheet aberta={aberta} aoFechar={aoFechar} escura titulo="Mais" descricao="Todos os módulos do Evo">

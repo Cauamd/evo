@@ -3,16 +3,17 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Mail, Trash2, UserPlus, Users } from "lucide-react";
+import { Lock, LockOpen, Mail, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
-import { inviteStaffSchema, ROLE_LABEL, type InviteStaffValues } from "@evo/core";
-import { AuthError, useCancelInvite, useCompany, useInviteStaff, useRemoveMember, useTeam } from "@evo/data";
+import { inviteStaffSchema, PROFILE_LABEL, ROLE_LABEL, type InviteStaffValues } from "@evo/core";
+import { AuthError, useCancelInvite, useCompany, useInviteStaff, useRemoveMember, useSetMemberBlocked, useTeam, type TeamMember } from "@evo/data";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { Badge, Card, CardHeader, ConfirmDialog, EmptyState, Skeleton } from "@/components/ui/primitives";
 import { useAuth } from "@/lib/store/auth";
+import { MemberAccessModal } from "./MemberAccessModal";
 
-/** Equipe da empresa: só o dono vê. Convida funcionário por e-mail e remove quem saiu. */
+/** Equipe da empresa: só o dono vê. Convida por e-mail, define o acesso de cada um (ADR 0030), bloqueia e remove. */
 export function TeamCard() {
   const { active } = useCompany();
   const isOwner = active?.role === "owner";
@@ -21,6 +22,8 @@ export function TeamCard() {
   const invite = useInviteStaff(companyId);
   const cancel = useCancelInvite(companyId);
   const remove = useRemoveMember(companyId);
+  const block = useSetMemberBlocked(companyId);
+  const [editing, setEditing] = useState<TeamMember | null>(null);
   const me = useAuth((s) => s.session?.email);
   const [toRemove, setToRemove] = useState<{ userId: string; label: string } | null>(null);
   const [formError, setFormError] = useState("");
@@ -52,7 +55,7 @@ export function TeamCard() {
 
   return (
     <Card className="p-5 sm:p-6">
-      <CardHeader icon={<Users className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Usuários e convites" subtitle={`Quem acessa ${active.name}. Funcionários vendem e cadastram; só você vê custos e cancela vendas.`} />
+      <CardHeader icon={<Users className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Usuários e convites" subtitle={`Quem acessa ${active.name}. Cada funcionário vê só o que o perfil dele libera.`} />
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-start" noValidate>
         <div className="flex-1">
@@ -79,11 +82,35 @@ export function TeamCard() {
                     <p className="truncate text-[15px] font-medium">{m.name || m.email}</p>
                     <p className="t-data truncate text-[13px] text-ink-soft">{m.email}</p>
                   </div>
-                  <Badge tone={m.role === "owner" ? "indigo" : "neutral"}>{ROLE_LABEL[m.role]}</Badge>
+                  {m.blockedAt && <Badge tone="erro">Acesso bloqueado</Badge>}
+                  <Badge tone={m.role === "owner" ? "indigo" : "neutral"}>{m.role === "owner" ? ROLE_LABEL.owner : PROFILE_LABEL[m.profile]}</Badge>
                   {m.role !== "owner" && m.email !== me && (
-                    <Button variant="ghost" size="sm" aria-label={`Remover ${m.name || m.email}`} icon={<Trash2 className="h-4 w-4" strokeWidth={1.75} />} onClick={() => setToRemove({ userId: m.userId, label: m.name || m.email })}>
-                      Remover
-                    </Button>
+                    <div className="flex flex-wrap gap-1">
+                      <Button variant="secondary" size="sm" aria-label={`Acesso de ${m.name || m.email}`} icon={<ShieldCheck className="h-4 w-4" strokeWidth={1.75} />} onClick={() => setEditing(m)}>
+                        Acesso
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`${m.blockedAt ? "Liberar" : "Bloquear"} o acesso de ${m.name || m.email}`}
+                        icon={m.blockedAt ? <LockOpen className="h-4 w-4" strokeWidth={1.75} /> : <Lock className="h-4 w-4" strokeWidth={1.75} />}
+                        loading={block.isPending && block.variables?.userId === m.userId}
+                        onClick={() =>
+                          block.mutate(
+                            { userId: m.userId, blocked: !m.blockedAt },
+                            {
+                              onSuccess: () => toast(m.blockedAt ? "Acesso liberado" : "Acesso bloqueado. A pessoa não vê mais nada da empresa."),
+                              onError: () => toast.error("Não deu para mudar o acesso agora. Tente de novo."),
+                            },
+                          )
+                        }
+                      >
+                        {m.blockedAt ? "Liberar" : "Bloquear"}
+                      </Button>
+                      <Button variant="ghost" size="sm" aria-label={`Remover ${m.name || m.email}`} icon={<Trash2 className="h-4 w-4" strokeWidth={1.75} />} onClick={() => setToRemove({ userId: m.userId, label: m.name || m.email })}>
+                        Remover
+                      </Button>
+                    </div>
                   )}
                 </li>
               ))}
@@ -111,6 +138,8 @@ export function TeamCard() {
           </>
         )}
       </div>
+
+      <MemberAccessModal companyId={active.id} member={editing} onClose={() => setEditing(null)} />
 
       <ConfirmDialog
         open={!!toRemove}

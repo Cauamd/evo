@@ -389,10 +389,13 @@ export type Database = {
       company_members: {
         Row: {
           active: boolean;
+          blocked_at: string | null;
           company_id: string;
           created_at: string;
           created_by: string | null;
           id: string;
+          permissions: Json;
+          profile: string;
           role: string;
           updated_at: string;
           user_id: string;
@@ -400,20 +403,26 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           active?: boolean;
+          blocked_at?: string | null;
           company_id: string;
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          permissions?: Json;
+          profile?: string;
           role: string;
           updated_at?: string;
           user_id: string;
         };
         Update: {
           active?: boolean;
+          blocked_at?: string | null;
           company_id?: string;
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          permissions?: Json;
+          profile?: string;
           role?: string;
           updated_at?: string;
           user_id?: string;
@@ -2001,6 +2010,7 @@ export type Database = {
         Args: { p_company: string; p_enabled: boolean; p_key: string };
         Returns: undefined;
       };
+      apply_legacy_permission: { Args: { p_company: string; p_on: boolean; p_perm: string }; Returns: undefined };
       apply_purchase_receipt: {
         Args: { p_purchase: string; p_update_cost: boolean };
         Returns: undefined;
@@ -2033,6 +2043,7 @@ export type Database = {
       birthday_in_year: { Args: { p_birthday: string; p_year: number }; Returns: string };
       can: { Args: { p_company: string; p_perm: string }; Returns: boolean };
       can_purchase: { Args: { p_company: string }; Returns: boolean };
+      can_screen: { Args: { p_action?: string; p_company: string; p_screen: string }; Returns: boolean };
       can_write: { Args: { p_company: string }; Returns: boolean };
       cancel_company_deletion: { Args: { p_company: string }; Returns: undefined };
       cancel_payroll_payment: { Args: { p_payment: string }; Returns: undefined };
@@ -2049,8 +2060,11 @@ export type Database = {
         Args: { p_company: string };
         Returns: {
           active: boolean;
+          blocked_at: string;
           email: string;
           name: string;
+          permissions: Json;
+          profile: string;
           role: string;
           user_id: string;
         }[];
@@ -2139,6 +2153,7 @@ export type Database = {
       module_enabled: { Args: { p_company: string; p_key: string }; Returns: boolean };
       module_level: { Args: { p_company: string; p_module: string }; Returns: string };
       module_writable: { Args: { p_company: string; p_key: string }; Returns: boolean };
+      my_access: { Args: { p_company: string }; Returns: Json };
       my_pending_invites: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2275,6 +2290,8 @@ export type Database = {
       };
       set_company_settings: { Args: { p_company: string; p_settings: Json }; Returns: Json };
       set_initial_stock: { Args: { p_product: string; p_quantity: number }; Returns: number };
+      set_member_access: { Args: { p_company: string; p_permissions: Json; p_profile: string; p_user: string }; Returns: undefined };
+      set_member_blocked: { Args: { p_blocked: boolean; p_company: string; p_user: string }; Returns: undefined };
       set_purchase_paid: { Args: { p_paid: boolean; p_purchase: string }; Returns: undefined };
       set_recipe: { Args: { p_items: Json; p_product: string }; Returns: undefined };
       set_sale_seller: { Args: { p_employee: string; p_sale: string }; Returns: undefined };
@@ -2282,6 +2299,7 @@ export type Database = {
       stock_policy: { Args: { p_company: string }; Returns: string };
       storage_company: { Args: { p_name: string }; Returns: string };
       subscription_state: { Args: { p_company: string }; Returns: string };
+      validate_member_permissions: { Args: { p_perms: Json }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;

@@ -14,3 +14,12 @@ Hoje as 5 permissões de funcionário (`settings.permissions`) valem para a empr
 
 ## Consequências
 - Mudar de perfil é imediato no banco. A tela de Configurações deixa de ter as permissões gerais e passa para Equipe > Acessos.
+
+## Implementação (T2a, 14/12/2026)
+- `permissions` = `{"screens": {tela: ["view","create","edit","delete"]}, "special": {see_costs, discount_prices, close_cash, see_reports}}`. As permissões antigas viram ações de tela: editar produtos = Produtos/editar, mexer no estoque = Estoque/editar, cancelar venda = Vendas/excluir. Mesma régua no banco (`can`, `can_screen`) e em `packages/core/src/access.ts`.
+- `can_module()` ficou com o nome `can_screen(company, screen, action)`, porque as telas não batem 1 a 1 com os módulos (Fornecedores e Compras são uma tela de permissão).
+- Funcionário novo nasce Vendedor. Os atuais viraram Personalizado com tudo o que já viam, mais as 5 permissões que a empresa tinha, "Fechar caixa" e "Ver relatórios" (nada some de quem já usa).
+- Bloqueado deixa de ser membro para `is_member` e `has_role` (a RLS corta tudo).
+- Perfil, permissões e bloqueio só mudam pelas funções (`set_member_access`, `set_member_blocked`), com validação, plano Completo e auditoria; a coluna não aceita `update` direto.
+- O app já instalado ainda manda `settings.permissions`: `set_company_settings` aplica a mudança a todos os funcionários.
+

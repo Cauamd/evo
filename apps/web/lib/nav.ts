@@ -61,11 +61,15 @@ export function groupNav<T extends Pick<NavItem, "href">>(items: T[]): { section
   return groupBySection(items, (i) => sectionOf(i.href));
 }
 
-/** Itens que esta pessoa vê: módulo ligado, dono/funcionário. O plano não esconde: só põe cadeado. */
-export function visibleNav(opts: { modules: readonly string[]; owner: boolean }): NavItem[] {
+/**
+ * Itens que esta pessoa vê: módulo ligado, dono/funcionário e, para o funcionário, as telas que o perfil libera (ADR 0030).
+ * O plano não esconde: só põe cadeado.
+ */
+export function visibleNav(opts: { modules: readonly string[]; owner: boolean; canRoute?: (href: string) => boolean }): NavItem[] {
   return NAV.filter((n) => {
     if (n.ownerOnly && !opts.owner) return false;
     if (n.staffOnly && opts.owner) return false;
+    if (opts.canRoute && !opts.canRoute(n.href)) return false;
     return !n.module || opts.modules.includes(n.module);
   });
 }
@@ -85,6 +89,6 @@ export const PAGE_TITLES: Record<string, string> = {
 export const moduleForPath = (path: string) => NAV.find((n) => path === n.href || path.startsWith(n.href + "/"))?.module;
 
 /** Primeira tela de quem entra: o primeiro item do menu entre os módulos ligados. */
-export function homeHref(activeModules: readonly string[]): string {
-  return NAV.find((n) => !!n.module && activeModules.includes(n.module))?.href ?? "/configuracoes";
+export function homeHref(activeModules: readonly string[], canRoute: (href: string) => boolean = () => true): string {
+  return NAV.find((n) => !!n.module && activeModules.includes(n.module) && canRoute(n.href))?.href ?? "/configuracoes";
 }

@@ -73,6 +73,9 @@ O `packages/core/src/plans.ts` já lista todos esses recursos com `minPlan` (Com
 - Web: aba "Acessos" em `/equipe` (`AccessTab` e `AccessSection` do protótipo, sem a parte de usuário e senha): perfil pronto, ajuste fino por tela, bloquear e remover. O convite continua por e-mail.
 - App: em "Usuários e convites", escolher o perfil e bloquear. Lucro e custo somem de toda tela sem `see_costs`, inclusive gráficos e exportação (já é assim; conferir as telas novas).
 - Testes: pgTAP de cada perfil (o vendedor não ajusta estoque, o caixa fecha caixa, o estoquista não vê vendas) e RLS.
+- Dividida em duas entregas (14/12/2026):
+  - **T2a**: perfil, permissões e bloqueio por pessoa no banco (`set_member_access`, `set_member_blocked`, `my_access`, `can_screen`), `can()` por pessoa, "Fechar caixa" conferido no banco, perfis exigem o plano Completo (`perfis-acesso`), tela de Acesso na web (Configurações > Usuários e convites) e no app, menu, abas e (+) só com as telas liberadas. As permissões gerais da empresa saem de Configurações. O app já instalado que ainda mexe nelas aplica a mudança a todos os funcionários.
+  - **T2b**: o banco confere a tela e a ação (`can_screen`) nas políticas e RPCs de cada tabela, mais "Ver relatórios" nos relatórios, e o vínculo `employees.member_id`.
 
 ### T3 Meu painel do funcionário e metas
 - Migration:
@@ -213,3 +216,4 @@ Cada tarefa: lint, typecheck, Vitest, pgTAP e Playwright verdes no CI. Funciona 
 |---|---|---|
 | T0 Documentação e referências | feito | #86 |
 | T1 Base visual (tokens, Switch, menu em seções) | feito | #87 |
+| T2a Acesso por funcionário (perfil, bloqueio, telas, menu) | em revisão | — |
