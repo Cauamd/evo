@@ -33,7 +33,7 @@ select is((select quantity from public.unit_stock_levels where product_id = :'ca
 select is((select quantity from public.unit_stock_levels where product_id = :'caneca' and unit_id = :'centro'), 4.000, 'centro fica com 4');
 select is((select quantity from public.stock_levels where product_id = :'caneca'), 10.000, 'o total não muda na transferência');
 select throws_ok(format($$ select public.transfer_stock(%L, %L, %L, 5) $$, :'caneca', :'centro', :'principal'), '22023', null, 'não transfere mais do que tem');
-select ok(exists (select 1 from public.audit_log where company_id = :'empresa' and action = 'stock.transfer'), 'transferência fica na auditoria');
+select ok(exists (select 1 from public.audit_logs where company_id = :'empresa' and action = 'stock.transfer'), 'transferência fica na auditoria');
 
 -- Venda e caixa na unidade em uso
 select public.set_my_unit(:'empresa', :'centro');
