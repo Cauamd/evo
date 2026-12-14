@@ -30,3 +30,4 @@ export * from './access';
 export * from './panel';
 export * from './finance';
 export * from './statement';
+export * from './charges';

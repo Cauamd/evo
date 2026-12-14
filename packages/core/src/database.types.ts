@@ -1392,6 +1392,7 @@ export type Database = {
       receivable_payments: {
         Row: {
           amount_cents: number;
+          charge_id: string | null;
           company_id: string;
           created_at: string;
           created_by: string | null;
@@ -1403,6 +1404,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           amount_cents: number;
+          charge_id?: string | null;
           company_id: string;
           created_at?: string;
           created_by?: string | null;
@@ -1413,6 +1415,7 @@ export type Database = {
         };
         Update: {
           amount_cents?: number;
+          charge_id?: string | null;
           company_id?: string;
           created_at?: string;
           created_by?: string | null;
@@ -2188,6 +2191,125 @@ export type Database = {
         };
         Relationships: [];
       };
+      charges: {
+        Row: {
+          amount_cents: number;
+          boleto_line: string | null;
+          canceled_at: string | null;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          customer_id: string;
+          description: string;
+          due_on: string;
+          environment: string;
+          id: string;
+          link: string | null;
+          method: string;
+          number: number;
+          paid_at: string | null;
+          paid_cents: number | null;
+          pix_code: string | null;
+          provider: string;
+          provider_ref: string;
+          sale_payment_id: string | null;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          boleto_line?: string | null;
+          canceled_at?: string | null;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id: string;
+          description: string;
+          due_on: string;
+          environment: string;
+          id?: string;
+          link?: string | null;
+          method: string;
+          number: number;
+          paid_at?: string | null;
+          paid_cents?: number | null;
+          pix_code?: string | null;
+          provider?: string;
+          provider_ref: string;
+          sale_payment_id?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          boleto_line?: string | null;
+          canceled_at?: string | null;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id?: string;
+          description?: string;
+          due_on?: string;
+          environment?: string;
+          id?: string;
+          link?: string | null;
+          method?: string;
+          number?: number;
+          paid_at?: string | null;
+          paid_cents?: number | null;
+          pix_code?: string | null;
+          provider?: string;
+          provider_ref?: string;
+          sale_payment_id?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      gateway_accounts: {
+        Row: {
+          company_id: string;
+          connected_at: string;
+          connected_by: string | null;
+          environment: string;
+          fees: Json;
+          key_hint: string;
+          provider: string;
+          secret_id: string;
+          updated_at: string;
+          webhook_ref: string | null;
+          webhook_token_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          connected_at?: string;
+          connected_by?: string | null;
+          environment: string;
+          fees?: Json;
+          key_hint: string;
+          provider?: string;
+          secret_id: string;
+          updated_at?: string;
+          webhook_ref?: string | null;
+          webhook_token_hash: string;
+        };
+        Update: {
+          company_id?: string;
+          connected_at?: string;
+          connected_by?: string | null;
+          environment?: string;
+          fees?: Json;
+          key_hint?: string;
+          provider?: string;
+          secret_id?: string;
+          updated_at?: string;
+          webhook_ref?: string | null;
+          webhook_token_hash?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -2436,6 +2558,13 @@ export type Database = {
       cash_flow: { Args: { p_company: string; p_from: string; p_to: string }; Returns: Json };
       finance_dre: { Args: { p_company: string; p_from: string; p_to: string; p_unit?: string }; Returns: Json };
       set_opening_balance: { Args: { p_cents: number; p_company: string }; Returns: undefined };
+      charge_cancel_check: { Args: { p_charge: string }; Returns: Json };
+      charge_prepare: {
+        Args: { p_amount_cents: number; p_company: string; p_customer: string; p_due_on: string; p_method: string; p_sale_payment: string; p_user?: string };
+        Returns: Json;
+      };
+      gateway_connect_check: { Args: { p_company: string }; Returns: Json };
+      set_gateway_fees: { Args: { p_company: string; p_fees: Json }; Returns: undefined };
       create_entry_from_line: { Args: { p_category?: string; p_line: string }; Returns: undefined };
       import_statement: { Args: { p_company: string; p_file_name: string; p_lines: Json; p_source: string }; Returns: Json };
       match_statement_line: { Args: { p_kind: string; p_line: string; p_match: string }; Returns: undefined };

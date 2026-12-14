@@ -1,7 +1,7 @@
 import { RECEIVE_METHODS, checkReceive, dueText, formatBRL, formatDate, isoDay, whatsappLink, type ReceiveMethod } from '@evo/core';
-import { useReceivables, useReceivePayment } from '@evo/data';
+import { useFeature, useGatewayAccount, useReceivables, useReceivePayment } from '@evo/data';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { MessageCircle } from 'lucide-react-native';
+import { MessageCircle, QrCode } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
@@ -14,6 +14,8 @@ export default function ReceberFiado() {
   const router = useRouter();
   const { data, isLoading, isError, refetch } = useReceivables();
   const receber = useReceivePayment();
+  const conta = useGatewayAccount();
+  const temCobranca = useFeature('cobranca') && !!conta.data;
   const r = data?.find((x) => x.salePaymentId === id);
   const [valor, setValor] = useState<number | null>(null);
   const [forma, setForma] = useState<ReceiveMethod>('pix');
@@ -94,6 +96,7 @@ export default function ReceberFiado() {
             ))}
           </View>
         </View>
+        {temCobranca && r.customerId ? <Botao titulo="Cobrar pelo Asaas (Pix, boleto ou cartão)" icone={QrCode} variante="secundario" cheio onPress={() => router.push(rota(`/cobrancas/nova?fiado=${r.salePaymentId}`))} /> : null}
         {cobranca ? <Botao titulo="Cobrar pelo WhatsApp" icone={MessageCircle} variante="secundario" cheio onPress={() => void Linking.openURL(cobranca)} /> : null}
       </View>
     </Page>

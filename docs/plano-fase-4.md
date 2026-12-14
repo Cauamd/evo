@@ -222,4 +222,5 @@ Cada tarefa: lint, typecheck, Vitest, pgTAP e Playwright verdes no CI. Funciona 
 | T4a Unidades: banco, saldo por unidade, transferência e caixa por unidade (ADR 0033) | em revisão | #91 |
 | T4b Unidades: tela /unidades, seletor na Topbar e no Início do app, filtros e venda com unidade | em revisão | #92 |
 | T5 DRE e fluxo de caixa (despesas, saldo inicial, aviso de saldo negativo; app só consulta) | em revisão | #93 |
-| T6 Conciliação de extrato OFX/CSV (web; no app, "Abra no computador") | em revisão | — |
+| T6 Conciliação de extrato OFX/CSV (web; no app, "Abra no computador") | em revisão | #94 |
+| T7 Cobranças com Asaas (conexão, Pix/boleto/cartão, webhook com baixa do fiado; web e app) | em revisão, teste real pendente (chave sandbox do dono) | — |

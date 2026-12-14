@@ -12,7 +12,7 @@ export interface AuditEntry {
   detail: Record<string, unknown>;
 }
 
-export type NotificationKind = 'stock_low' | 'receivable_due' | 'subscription' | 'birthday' | 'customer_idle';
+export type NotificationKind = 'stock_low' | 'receivable_due' | 'subscription' | 'birthday' | 'customer_idle' | 'charge_paid';
 
 export interface AppNotification {
   id: string;
@@ -61,14 +61,31 @@ export function auditText(e: Pick<AuditEntry, 'action' | 'detail'>): string {
       return d.active_before !== d.active_after ? (d.active_after ? 'Reativou um membro da equipe' : 'Desativou um membro da equipe') : 'Mudou o papel de um membro da equipe';
     case 'member.remove':
       return 'Tirou um membro da equipe';
+    case 'stock.transfer':
+      return 'Transferiu estoque entre unidades';
+    case 'statement.import':
+      return `Importou o extrato ${typeof d.file === 'string' ? d.file : ''}`.trim();
+    case 'gateway.connect':
+      return 'Ligou a conta Asaas de cobrança';
+    case 'gateway.disconnect':
+      return 'Desligou a conta Asaas de cobrança';
+    case 'charge.create':
+      return `Gerou a cobrança nº ${String(d.number ?? '')}`;
+    case 'charge.cancel':
+      return `Cancelou a cobrança nº ${String(d.number ?? '')}`;
+    case 'charge.paid':
+      return `Cobrança nº ${String(d.number ?? '')} paga pelo Asaas`;
+    case 'charge.refunded':
+      return `Cobrança nº ${String(d.number ?? '')} estornada no Asaas`;
     default:
       return e.action;
   }
 }
 
 /** Para onde o aviso leva. */
-export function notificationHref(n: Pick<AppNotification, 'kind'>): '/receber' | '/estoque' | '/clientes' | '/' {
+export function notificationHref(n: Pick<AppNotification, 'kind'>): '/receber' | '/estoque' | '/clientes' | '/cobrancas' | '/' {
   if (n.kind === 'receivable_due') return '/receber';
+  if (n.kind === 'charge_paid') return '/cobrancas';
   if (n.kind === 'birthday' || n.kind === 'customer_idle') return '/clientes';
   if (n.kind === 'stock_low') return '/estoque';
   return '/';

@@ -23,3 +23,4 @@ export * from './panel';
 export * from './units';
 export * from './finance';
 export * from './statement';
+export * from './charges';

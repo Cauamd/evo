@@ -2,6 +2,7 @@ import { FEATURES, PLAN_LABEL, ROUTE_ACCESS, activeModules, groupBySection, sect
 import { useAuth, useModules, useCompany, usePermissions, useFeature, useVocab } from '@evo/data';
 import { useRouter } from 'expo-router';
 import {
+  QrCode,
   ScanLine,
   LineChart,
   Bell,
@@ -67,6 +68,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
   const temPagar = useFeature('contas-pagar');
   const temDre = useFeature('dre-fluxo');
   const temConciliacao = useFeature('conciliacao');
+  const temCobranca = useFeature('cobranca');
   const planoPagar = PLAN_LABEL[FEATURES.find((f) => f.id === 'contas-pagar')?.minPlan ?? 'completo'];
 
   const doModulo: Item[] = activeModules(modules)
@@ -80,6 +82,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
     ...(modules.includes('purchases') ? [{ chave: 'fornecedores', rotulo: 'Fornecedores', icone: Truck, rota: '/fornecedores' }] : []),
     ...(modules.includes('reports') && modules.includes('purchases') && can('see_costs') ? [{ chave: 'relatorio-compras', rotulo: 'Relatório de compras', icone: ChartColumn, rota: '/relatorio-compras' }] : []),
     ...(modules.includes('sales') ? [{ chave: 'receber', rotulo: 'A receber', icone: Wallet, rota: '/receber' }] : []),
+    ...(modules.includes('sales') && temCobranca ? [{ chave: 'cobrancas', rotulo: 'Cobranças', icone: QrCode, rota: '/cobrancas' }] : []),
     { chave: 'avisos', rotulo: 'Avisos', icone: Bell, rota: '/avisos' },
     { chave: 'configuracoes', rotulo: 'Configurações', icone: Settings, rota: '/configuracoes' },
     ...(dono
