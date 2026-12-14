@@ -93,8 +93,9 @@ create policy "staff_tasks: dono ou a pessoa le" on public.staff_tasks for selec
   using (public.has_role(company_id, 'owner') or employee_id = public.my_employee_id(company_id));
 create policy "staff_tasks: dono ou a pessoa anota" on public.staff_tasks for insert to authenticated
   with check (public.can_write(company_id)
-    and (public.has_role(company_id, 'owner') or employee_id = public.my_employee_id(company_id))
-    and exists (select 1 from public.employees e where e.id = employee_id and e.company_id = staff_tasks.company_id));
+    and ((public.has_role(company_id, 'owner')
+          and exists (select 1 from public.employees e where e.id = employee_id and e.company_id = staff_tasks.company_id))
+         or employee_id = public.my_employee_id(company_id)));
 create policy "staff_tasks: dono ou a pessoa marca" on public.staff_tasks for update to authenticated
   using (public.has_role(company_id, 'owner') or employee_id = public.my_employee_id(company_id))
   with check (public.can_write(company_id) and (public.has_role(company_id, 'owner') or employee_id = public.my_employee_id(company_id)));
