@@ -4,6 +4,9 @@
 
 alter table public.employees
   add column goal_cents bigint not null default 0 check (goal_cents >= 0);
+-- employees tem permissão por coluna (20261209000500): a meta precisa ser liberada.
+grant insert (goal_cents) on public.employees to authenticated;
+grant update (goal_cents) on public.employees to authenticated;
 
 create unique index employees_one_per_user on public.employees (company_id, user_id) where user_id is not null;
 
