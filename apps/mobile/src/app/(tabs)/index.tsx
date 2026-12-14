@@ -13,6 +13,7 @@ import { FaixaPlano } from '@/ui/casca/FaixaPlano';
 import { nomeDoUsuario } from '@/ui/casca/ContaSheet';
 import { AtalhosDoPerfil } from '@/ui/inicio/AtalhosDoPerfil';
 import { MeuPainel } from '@/ui/inicio/MeuPainel';
+import { SeletorUnidade } from '@/ui/inicio/SeletorUnidade';
 import { BarrasH, BarrasMensais, Botao, Card, Icone, Indicador, Roda, Sheet, Skeleton, Texto, Vazio } from '@/ui/evo';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -86,6 +87,7 @@ export default function Inicio() {
       }>
       <View className="gap-6">
         <FaixaPlano />
+        <SeletorUnidade />
 
         {pendentes.length ? (
           <View accessibilityRole="alert" className="rounded-dd border border-erro-ink/40 bg-erro/10 px-4 py-3">

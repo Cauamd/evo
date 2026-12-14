@@ -5,7 +5,7 @@ import { useCompany } from './company';
 import { fail } from './errors';
 
 /** Unidade (filial) da empresa (F4 T4). */
-export interface Unit {
+export interface CompanyUnit {
   id: string;
   name: string;
   address: string | null;
@@ -21,7 +21,7 @@ export function useUnits() {
     queryKey: ['units', companyId],
     enabled: !!companyId,
     staleTime: 60_000,
-    queryFn: async (): Promise<Unit[]> => {
+    queryFn: async (): Promise<CompanyUnit[]> => {
       const { data, error } = await client
         .from('units')
         .select('id, name, address, manager_name, is_main, active')
@@ -156,6 +156,7 @@ export function useTransferStock() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['unit-stock', companyId] });
       void qc.invalidateQueries({ queryKey: ['stock-movements'] });
+      void qc.invalidateQueries({ queryKey: ['products', companyId] });
     },
   });
 }

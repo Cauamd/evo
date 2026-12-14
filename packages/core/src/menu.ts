@@ -32,6 +32,7 @@ export const ROUTE_SECTION: Readonly<Record<string, MenuSection>> = {
 
   '/meu-painel': 'equipe',
   '/equipe': 'equipe',
+  '/unidades': 'empresa',
 };
 
 export function sectionOf(route: string): MenuSection {
