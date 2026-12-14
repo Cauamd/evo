@@ -1,19 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { CHARGE_METHOD_LABEL, CHARGE_STATUS_LABEL, chargeStatus, formatDate, isoDay, type ChargeStatus } from "@evo/core";
 import { useCharges, useFeature, useGatewayAccount, type Charge } from "@evo/data";
 import { brl, cn } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
-import { Callout, Card, EmptyState, PageHeader, PageSkeleton, SectionTag } from "@/components/ui/primitives";
+import { Callout, Card, EmptyState, PageHeader, PageSkeleton, SectionTag, Tabs } from "@/components/ui/primitives";
 import { FilterChips, SearchInput, TableShell, Th, matches, tdClass, trClass } from "@/components/ui/Table";
 import { LoadError, errorText } from "@/components/ui/LoadError";
 import { ChargeBadge, ChargeDetail, ChargeModal } from "@/components/features/charges/ChargeParts";
+import { RemindersPanel } from "@/components/features/charges/RemindersPanel";
 
 type Filtro = ChargeStatus | "all";
 
-export default function ChargesPage() {
+function ChargesList() {
   const allowed = useFeature("cobranca");
   const conta = useGatewayAccount();
   const lista = useCharges();
@@ -37,12 +39,9 @@ export default function ChargesPage() {
 
   if (!allowed)
     return (
-      <div className="space-y-5">
-        <PageHeader tag={<SectionTag>Vendas</SectionTag>} first="Cobranças." second="Pix, boleto e cartão com baixa sozinha." />
-        <Callout tone="info" title="Faz parte do plano Deluxe" action={<Button size="sm" variant="primary" href="/planos">Ver planos</Button>}>
-          Cobre clientes pela sua conta Asaas. Quando pagam, o fiado é baixado sozinho e você recebe um aviso.
-        </Callout>
-      </div>
+      <Callout tone="info" title="Faz parte do plano Deluxe" action={<Button size="sm" variant="primary" href="/planos">Ver planos</Button>}>
+        Cobre clientes pela sua conta Asaas. Quando pagam, o fiado é baixado sozinho e você recebe um aviso.
+      </Callout>
     );
   if (lista.isLoading) return <PageSkeleton />;
   if (lista.isError) return <LoadError message={errorText(lista.error)} onRetry={() => void lista.refetch()} />;
@@ -56,12 +55,9 @@ export default function ChargesPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        tag={<SectionTag>Vendas</SectionTag>}
-        first="Cobranças."
-        second="Pix, boleto e cartão com baixa sozinha."
-        actions={<Button variant="primary" icon={<Plus className="h-4 w-4" strokeWidth={2} />} onClick={() => setNovo(true)}>Nova cobrança</Button>}
-      />
+      <div className="flex justify-end">
+        <Button variant="primary" icon={<Plus className="h-4 w-4" strokeWidth={2} />} onClick={() => setNovo(true)}>Nova cobrança</Button>
+      </div>
       {!conta.isLoading && !conta.data && (
         <Callout tone="info" title="Ligue a sua conta Asaas para cobrar" action={<Button size="sm" variant="primary" href="/configuracoes">Configurações</Button>}>
           O dinheiro cai direto na conta do seu negócio. O Evo só cria a cobrança e dá baixa quando o cliente paga.
@@ -130,5 +126,45 @@ export default function ChargesPage() {
       {novo && <ChargeModal onClose={() => setNovo(false)} />}
       {aberta && <ChargeDetail charge={todas.find((c) => c.id === aberta.id) ?? aberta} onClose={() => setAberta(null)} />}
     </div>
+  );
+}
+
+type Aba = "cobrancas" | "lembretes";
+
+function ChargesPageInner() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const temLembretes = useFeature("lembretes-whatsapp");
+  const aba: Aba = params.get("aba") === "lembretes" ? "lembretes" : "cobrancas";
+  return (
+    <div className="space-y-5">
+      <PageHeader tag={<SectionTag>Vendas</SectionTag>} first="Cobranças." second="Pix, boleto e cartão com baixa sozinha." />
+      <Tabs
+        id="cob-abas"
+        value={aba}
+        onChange={(v: Aba) => router.replace(v === "lembretes" ? "/cobrancas?aba=lembretes" : "/cobrancas")}
+        items={[
+          { value: "cobrancas", label: "Cobranças" },
+          { value: "lembretes", label: "Lembretes" },
+        ]}
+      />
+      {aba === "cobrancas" ? (
+        <ChargesList />
+      ) : temLembretes ? (
+        <RemindersPanel />
+      ) : (
+        <Callout tone="info" title="Faz parte do plano Deluxe" action={<Button size="sm" variant="primary" href="/planos">Ver planos</Button>}>
+          O Evo monta a fila de lembretes dos fiados e cobranças; você toca e o WhatsApp abre com a mensagem pronta.
+        </Callout>
+      )}
+    </div>
+  );
+}
+
+export default function ChargesPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ChargesPageInner />
+    </Suspense>
   );
 }

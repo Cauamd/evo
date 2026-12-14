@@ -1,7 +1,7 @@
 import { CHARGE_METHOD_LABEL, CHARGE_STATUS_LABEL, chargeStatus, formatBRL, formatDate, isoDay } from '@evo/core';
-import { useCharges, useFeature, useGatewayAccount, type Charge } from '@evo/data';
-import { useRouter } from 'expo-router';
-import { QrCode } from 'lucide-react-native';
+import { useCharges, useFeature, useGatewayAccount, useRemindersToday, type Charge } from '@evo/data';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { BellRing, QrCode } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
@@ -16,7 +16,11 @@ type Filtro = 'abertas' | 'paid' | 'all';
 /** Cobranças pelo Asaas (Deluxe). Novas cobranças saem do fiado, em A receber. */
 export default function Cobrancas() {
   const router = useRouter();
+  const { aba } = useLocalSearchParams<{ aba?: string }>();
   const permitido = useFeature('cobranca');
+  const temLembretes = useFeature('lembretes-whatsapp');
+  const lembretes = useRemindersToday(temLembretes);
+  const paraMandar = (lembretes.data ?? []).filter((r) => r.status === 'pending').length;
   const conta = useGatewayAccount();
   const { data = [], isLoading, isError, refetch, isRefetching } = useCharges();
   const [q, setQ] = useState('');
@@ -33,6 +37,7 @@ export default function Cobrancas() {
   );
   const aberto = data.filter((c) => c.status === 'pending').reduce((t, c) => t + c.amountCents, 0);
 
+  if (aba === 'lembretes') return <Redirect href={rota('/cobrancas/lembretes')} />;
   if (!permitido)
     return (
       <Page titulo="Cobranças" voltar>
@@ -58,6 +63,9 @@ export default function Cobrancas() {
       sticky={
         <View className="gap-2">
           {!conta.isLoading && !conta.data ? <Aviso tom="info" texto="Ligue a conta Asaas na web, em Configurações → Cobrança, para criar cobranças." /> : null}
+          {temLembretes ? (
+            <Botao titulo={`Lembretes de hoje${paraMandar ? ` (${paraMandar})` : ''}`} icone={BellRing} variante="secundario" cheio onPress={() => router.push(rota('/cobrancas/lembretes'))} />
+          ) : null}
           <Busca valor={q} onChange={setQ} dica="Buscar cliente ou nº" />
           <Chips<Filtro>
             valor={f}
