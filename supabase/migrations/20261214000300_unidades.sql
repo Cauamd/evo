@@ -171,6 +171,8 @@ alter table public.cash_sessions add column unit_id uuid references public.units
 alter table public.purchases add column unit_id uuid references public.units (id);
 -- Na equipe, sem unidade = trabalha em todas.
 alter table public.employees add column unit_id uuid references public.units (id) on delete set null;
+grant insert (unit_id) on public.employees to authenticated;
+grant update (unit_id) on public.employees to authenticated;
 
 update public.sales s set unit_id = u.id from public.units u where u.company_id = s.company_id and u.is_main;
 update public.purchases p set unit_id = u.id from public.units u where u.company_id = p.company_id and u.is_main;
