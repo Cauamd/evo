@@ -1,6 +1,6 @@
 # Plano da Fase 4: plano Deluxe completo
 
-Status: **aguardando aprovação do dono do produto** (rascunho de 13/12/2026).
+Status: **aprovado em 14/12/2026**, com as quatro propostas de "Para aprovar". ADRs 0027 a 0032.
 
 Base: `main` depois do PR #85 (todas as correções do teste do app mescladas). Referência: protótipo `Cauamd/evo-sistema`, commit `30ecbef` ("Plano Deluxe completo e correção de marca, login e acesso de funcionários", 08/12/2026), clonado em `scratchpad/repos/evo-sistema`. A Fase 3 portou até o commit `148c0d9`.
 
@@ -207,3 +207,8 @@ Domínio próprio do site, site "Completa" (vitrine e pedido), pagamento da equi
 
 ## Verificação
 Cada tarefa: lint, typecheck, Vitest, pgTAP e Playwright verdes no CI. Funciona na web e no app em celular pequeno, respeitando plano, perfil e unidade. Carregamento, vazio e erro em português.
+
+## Progresso
+| Tarefa | Status | PR |
+|---|---|---|
+| T0 Documentação e referências | feito | #86 |
