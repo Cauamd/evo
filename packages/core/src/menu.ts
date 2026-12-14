@@ -30,6 +30,7 @@ export const ROUTE_SECTION: Readonly<Record<string, MenuSection>> = {
   '/relatorio-vendas': 'financeiro',
   '/relatorio-compras': 'financeiro',
 
+  '/meu-painel': 'equipe',
   '/equipe': 'equipe',
 };
 

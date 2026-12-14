@@ -594,6 +594,7 @@ export type Database = {
           cpf: string | null;
           created_at: string;
           created_by: string | null;
+          goal_cents: number;
           id: string;
           name: string;
           pay_day: number;
@@ -613,6 +614,7 @@ export type Database = {
           cpf?: string | null;
           created_at?: string;
           created_by?: string | null;
+          goal_cents?: number;
           id?: string;
           name: string;
           pay_day?: number;
@@ -631,6 +633,7 @@ export type Database = {
           cpf?: string | null;
           created_at?: string;
           created_by?: string | null;
+          goal_cents?: number;
           id?: string;
           name?: string;
           pay_day?: number;
@@ -1700,6 +1703,46 @@ export type Database = {
           },
         ];
       };
+      staff_tasks: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          done: boolean;
+          done_at: string | null;
+          due_on: string;
+          employee_id: string;
+          id: string;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          done?: boolean;
+          done_at?: string | null;
+          due_on?: string;
+          employee_id: string;
+          id?: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          done?: boolean;
+          done_at?: string | null;
+          due_on?: string;
+          employee_id?: string;
+          id?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       stock_levels: {
         Row: {
           company_id: string;
@@ -2043,6 +2086,7 @@ export type Database = {
       birthday_in_year: { Args: { p_birthday: string; p_year: number }; Returns: string };
       can: { Args: { p_company: string; p_perm: string }; Returns: boolean };
       can_purchase: { Args: { p_company: string }; Returns: boolean };
+      can_screen_any: { Args: { p_action?: string; p_company: string; p_screens: string[] }; Returns: boolean };
       can_screen: { Args: { p_action?: string; p_company: string; p_screen: string }; Returns: boolean };
       can_write: { Args: { p_company: string }; Returns: boolean };
       cancel_company_deletion: { Args: { p_company: string }; Returns: undefined };
@@ -2153,7 +2197,10 @@ export type Database = {
       module_enabled: { Args: { p_company: string; p_key: string }; Returns: boolean };
       module_level: { Args: { p_company: string; p_module: string }; Returns: string };
       module_writable: { Args: { p_company: string; p_key: string }; Returns: boolean };
+      linkable_members: { Args: { p_company: string }; Returns: { label: string; user_id: string }[] };
       my_access: { Args: { p_company: string }; Returns: Json };
+      my_employee_id: { Args: { p_company: string }; Returns: string };
+      my_panel: { Args: { p_company: string; p_employee?: string }; Returns: Json };
       my_pending_invites: {
         Args: Record<PropertyKey, never>;
         Returns: {

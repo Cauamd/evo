@@ -16,6 +16,10 @@ export interface Employee {
   commissionPct: number;
   payDay: number;
   active: boolean;
+  /** Meta de vendas do mês (F4 T3). */
+  goalCents: number;
+  /** Pessoa da equipe que entra no sistema com esta ficha. */
+  userId: string | null;
 }
 
 export interface PayrollPayment {
@@ -55,7 +59,7 @@ export function useEmployees() {
     queryFn: async (): Promise<Employee[]> => {
       const { data, error } = await client
         .from('employees')
-        .select('id, name, role, cpf, phone, pix_key, pay_type, amount_cents, commission_pct, pay_day, active')
+        .select('id, name, role, cpf, phone, pix_key, pay_type, amount_cents, commission_pct, pay_day, active, goal_cents, user_id')
         .eq('company_id', companyId!)
         .order('name');
       if (error) fail(error);
@@ -71,6 +75,8 @@ export function useEmployees() {
         commissionPct: Number(e.commission_pct),
         payDay: e.pay_day,
         active: e.active,
+        goalCents: e.goal_cents,
+        userId: e.user_id,
       }));
     },
   });
@@ -87,6 +93,8 @@ export interface EmployeeValues {
   commissionPct: number;
   payDay: number;
   active: boolean;
+  goalCents?: number;
+  userId?: string | null;
 }
 
 export function useSaveEmployee() {
@@ -106,6 +114,8 @@ export function useSaveEmployee() {
         commission_pct: v.commissionPct,
         pay_day: v.payDay,
         active: v.active,
+        ...(v.goalCents !== undefined ? { goal_cents: v.goalCents } : {}),
+        ...(v.userId !== undefined ? { user_id: v.userId } : {}),
       };
       const { error } = id
         ? await client.from('employees').update(row).eq('id', id)

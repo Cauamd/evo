@@ -27,3 +27,4 @@ export * from './texto';
 export * from './sessao';
 export * from './menu';
 export * from './access';
+export * from './panel';

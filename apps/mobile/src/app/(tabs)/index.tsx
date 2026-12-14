@@ -12,6 +12,7 @@ import { Page } from '@/ui/casca/Page';
 import { FaixaPlano } from '@/ui/casca/FaixaPlano';
 import { nomeDoUsuario } from '@/ui/casca/ContaSheet';
 import { AtalhosDoPerfil } from '@/ui/inicio/AtalhosDoPerfil';
+import { MeuPainel } from '@/ui/inicio/MeuPainel';
 import { BarrasH, BarrasMensais, Botao, Card, Icone, Indicador, Roda, Sheet, Skeleton, Texto, Vazio } from '@/ui/evo';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -94,6 +95,9 @@ export default function Inicio() {
           </View>
         ) : null}
 
+        {/* F4 T3: o funcionário vê o painel dele (vendas, meta, comissão e tarefas). */}
+        {!dono && active ? <MeuPainel largura={largura} /> : null}
+
         {faltaOnboarding ? (
           <Card className="gap-3">
             <Texto v="h4">Vamos configurar sua empresa</Texto>
@@ -117,12 +121,15 @@ export default function Inicio() {
         {carregandoModulos ? (
           <Skeleton className="h-[148px] rounded-kpi" />
         ) : !comPainel ? (
+          // Funcionário sem a tela Dashboard: o painel dele (acima) já basta.
+          !dono && has('dashboard') ? null : (
           <Vazio
             icone={TrendingUp}
             titulo={has('dashboard') ? 'O painel não está no seu acesso' : 'O painel está desligado'}
             texto={dono ? 'Ligue o módulo Dashboard para ver faturamento, gráficos e mais vendidos.' : has('dashboard') ? 'Peça ao dono para liberar o Dashboard no seu perfil.' : 'Peça ao dono da empresa para ligar o módulo Dashboard.'}
             acao={dono ? <Botao titulo="Ver módulos" variante="secundario" onPress={() => router.push(rota('/modulos'))} /> : undefined}
           />
+          )
         ) : metricas.isError ? (
           <Card className="items-center gap-3 py-8">
             <Icone icone={CircleAlert} tamanho={28} cor="erroInk" />

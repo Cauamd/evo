@@ -12,6 +12,7 @@ import {
   ShoppingBag,
   Truck,
   Users,
+  Smile,
   UsersRound,
   Wallet,
   type LucideIcon,
@@ -53,6 +54,7 @@ export const NAV: NavItem[] = [
   { href: "/relatorio-vendas", label: "Relatório de Vendas", icon: FileBarChart, module: "reports" },
   { href: "/relatorio-compras", label: "Relatório de Compras", icon: FileSpreadsheet, module: "reports" },
 
+  { href: "/meu-painel", label: "Meu painel", icon: Smile, staffOnly: true },
   { href: "/equipe", label: "Equipe", icon: UsersRound, module: "payroll" },
 ];
 
