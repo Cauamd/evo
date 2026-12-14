@@ -155,6 +155,7 @@ export type Database = {
           opened_by: string | null;
           opening_cents: number;
           updated_at: string;
+          unit_id: string;
         };
         ComputedFields: never;
         Insert: {
@@ -169,6 +170,7 @@ export type Database = {
           opened_by?: string | null;
           opening_cents?: number;
           updated_at?: string;
+          unit_id?: string;
         };
         Update: {
           closed_at?: string | null;
@@ -182,6 +184,7 @@ export type Database = {
           opened_by?: string | null;
           opening_cents?: number;
           updated_at?: string;
+          unit_id?: string;
         };
         Relationships: [
           {
@@ -399,6 +402,7 @@ export type Database = {
           role: string;
           updated_at: string;
           user_id: string;
+          unit_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -413,6 +417,7 @@ export type Database = {
           role: string;
           updated_at?: string;
           user_id: string;
+          unit_id?: string | null;
         };
         Update: {
           active?: boolean;
@@ -426,6 +431,7 @@ export type Database = {
           role?: string;
           updated_at?: string;
           user_id?: string;
+          unit_id?: string | null;
         };
         Relationships: [
           {
@@ -604,6 +610,7 @@ export type Database = {
           role: string | null;
           updated_at: string;
           user_id: string | null;
+          unit_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -624,6 +631,7 @@ export type Database = {
           role?: string | null;
           updated_at?: string;
           user_id?: string | null;
+          unit_id?: string | null;
         };
         Update: {
           active?: boolean;
@@ -643,6 +651,7 @@ export type Database = {
           role?: string | null;
           updated_at?: string;
           user_id?: string | null;
+          unit_id?: string | null;
         };
         Relationships: [
           {
@@ -944,6 +953,7 @@ export type Database = {
           products: number | null;
           sales_month: number | null;
           users: number | null;
+          units: number | null;
         };
         ComputedFields: never;
         Insert: {
@@ -952,6 +962,7 @@ export type Database = {
           products?: number | null;
           sales_month?: number | null;
           users?: number | null;
+          units?: number | null;
         };
         Update: {
           customers?: number | null;
@@ -959,6 +970,7 @@ export type Database = {
           products?: number | null;
           sales_month?: number | null;
           users?: number | null;
+          units?: number | null;
         };
         Relationships: [];
       };
@@ -1163,6 +1175,7 @@ export type Database = {
           total_cents: number;
           update_cost: boolean;
           updated_at: string;
+          unit_id: string;
         };
         ComputedFields: never;
         Insert: {
@@ -1186,6 +1199,7 @@ export type Database = {
           total_cents: number;
           update_cost?: boolean;
           updated_at?: string;
+          unit_id?: string;
         };
         Update: {
           cancel_reason?: string | null;
@@ -1208,6 +1222,7 @@ export type Database = {
           total_cents?: number;
           update_cost?: boolean;
           updated_at?: string;
+          unit_id?: string;
         };
         Relationships: [
           {
@@ -1635,6 +1650,7 @@ export type Database = {
           surcharge_cents: number;
           total_cents: number;
           updated_at: string;
+          unit_id: string;
         };
         ComputedFields: never;
         Insert: {
@@ -1657,6 +1673,7 @@ export type Database = {
           surcharge_cents?: number;
           total_cents: number;
           updated_at?: string;
+          unit_id?: string;
         };
         Update: {
           cancel_reason?: string | null;
@@ -1678,6 +1695,7 @@ export type Database = {
           surcharge_cents?: number;
           total_cents?: number;
           updated_at?: string;
+          unit_id?: string;
         };
         Relationships: [
           {
@@ -1800,6 +1818,7 @@ export type Database = {
           ref_id: string | null;
           ref_type: string | null;
           updated_at: string;
+          unit_id: string;
         };
         ComputedFields: never;
         Insert: {
@@ -1815,6 +1834,7 @@ export type Database = {
           ref_id?: string | null;
           ref_type?: string | null;
           updated_at?: string;
+          unit_id?: string;
         };
         Update: {
           company_id?: string;
@@ -1829,6 +1849,7 @@ export type Database = {
           ref_id?: string | null;
           ref_type?: string | null;
           updated_at?: string;
+          unit_id?: string;
         };
         Relationships: [
           {
@@ -1954,6 +1975,71 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      units: {
+        Row: {
+          active: boolean;
+          address: string | null;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_main: boolean;
+          manager_name: string | null;
+          name: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          address?: string | null;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_main?: boolean;
+          manager_name?: string | null;
+          name: string;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          address?: string | null;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_main?: boolean;
+          manager_name?: string | null;
+          name?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      unit_stock_levels: {
+        Row: {
+          company_id: string;
+          product_id: string;
+          quantity: number;
+          unit_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          product_id: string;
+          quantity?: number;
+          unit_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          product_id?: string;
+          quantity?: number;
+          unit_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
     };
     Views: {
@@ -2198,7 +2284,15 @@ export type Database = {
       module_level: { Args: { p_company: string; p_module: string }; Returns: string };
       module_writable: { Args: { p_company: string; p_key: string }; Returns: boolean };
       linkable_members: { Args: { p_company: string }; Returns: { label: string; user_id: string }[] };
+      current_unit: { Args: { p_company: string }; Returns: string };
+      main_unit: { Args: { p_company: string }; Returns: string };
       my_access: { Args: { p_company: string }; Returns: Json };
+      set_my_unit: { Args: { p_company: string; p_unit: string | null }; Returns: undefined };
+      transfer_stock: { Args: { p_from: string; p_note?: string; p_product: string; p_quantity: number; p_to: string }; Returns: string };
+      units_overview: {
+        Args: { p_company: string; p_month?: string };
+        Returns: { is_main: boolean; name: string; open_cash: boolean; profit_cents: number | null; sales_count: number; total_cents: number; unit_id: string }[];
+      };
       my_employee_id: { Args: { p_company: string }; Returns: string };
       my_panel: { Args: { p_company: string; p_employee?: string }; Returns: Json };
       my_pending_invites: {

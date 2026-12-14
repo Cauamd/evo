@@ -218,4 +218,5 @@ Cada tarefa: lint, typecheck, Vitest, pgTAP e Playwright verdes no CI. Funciona 
 | T1 Base visual (tokens, Switch, menu em seções) | feito | #87 |
 | T2a Acesso por funcionário (perfil, bloqueio, telas, menu) | em revisão | #88 |
 | T2b Banco confere tela e ação em tabelas e funções | em revisão | #89 |
-| T3 Meu painel do funcionário e metas | em revisão | — |
+| T3 Meu painel do funcionário e metas | em revisão | #90 |
+| T4a Unidades: banco, saldo por unidade, transferência e caixa por unidade (ADR 0033) | em revisão | — |
