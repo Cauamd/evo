@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { QUOTE_STATUS_LABEL, formatDate, formatQuantity, isQuoteCode, type PublicQuote } from "@evo/core";
 import { brl } from "@/lib/format";
+import { publicBrand } from "@/lib/publicBrand";
 import { DecideButtons } from "./DecideButtons";
 
 // Orçamento público: abre sem login, com o código difícil de adivinhar. Nunca vai para buscadores.
@@ -28,17 +29,20 @@ export default async function OrcamentoPage({ params }: { params: Promise<{ codi
   const q = await buscar(codigo);
   if (!q) notFound();
 
+  const m = publicBrand(q.brand, { name: q.company_name, phone: q.company_phone });
+
   return (
     <main className="min-h-screen bg-lav-clara px-4 py-8 print:bg-white print:p-0">
-      <article aria-label={`Orçamento ${q.number}`} className="print-area mx-auto max-w-[560px] rounded-card bg-white p-6 shadow-[var(--shadow-soft-md)] sm:p-8">
-        <header className="flex items-start gap-4">
+      <article style={m.style} aria-label={`Orçamento ${q.number}`} className="print-area mx-auto max-w-[560px] rounded-card bg-white p-6 shadow-[var(--shadow-soft-md)] sm:p-8">
+        <header className={m.brand ? "flex items-start gap-4 border-b-2 pb-4" : "flex items-start gap-4"} style={m.rule}>
           {q.company_logo_url && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={q.company_logo_url} alt="" className="h-12 w-12 rounded-[10px] object-cover" />
           )}
           <div className="min-w-0 flex-1">
-            <h1 className="text-[20px] font-semibold text-ink">{q.company_name}</h1>
-            {q.company_phone && <p className="text-[14px] text-ink-soft">{q.company_phone}</p>}
+            <h1 className="text-[20px] font-semibold text-ink">{m.name}</h1>
+            {(m.phone || m.doc) && <p className="text-[14px] text-ink-soft">{[m.phone, m.doc].filter(Boolean).join(" · ")}</p>}
+            {m.address && <p className="text-[13px] text-ink-soft">{m.address}</p>}
           </div>
           <div className="text-right">
             <p className="text-[12px] uppercase tracking-wide text-ink-soft">Orçamento</p>
@@ -80,12 +84,13 @@ export default async function OrcamentoPage({ params }: { params: Promise<{ codi
             )}
             <tr className="border-t border-indigo/20">
               <td colSpan={3} className="pt-3 text-right text-ink-soft">Total</td>
-              <td className="t-data pt-3 text-right text-[18px] font-medium text-ink">{brl(q.total_cents)}</td>
+              <td className="t-data pt-3 text-right text-[18px] font-medium text-ink" style={m.accent}>{brl(q.total_cents)}</td>
             </tr>
           </tfoot>
         </table>
 
         {q.notes && <p className="mt-6 whitespace-pre-line text-[14px] text-ink-soft">{q.notes}</p>}
+        {m.brand?.thanks && <p className="mt-6 text-center text-[13px] text-ink-soft">{m.brand.thanks}</p>}
 
         <section aria-label="Sua resposta" className="no-print mt-8">
           {q.status === "sent" ? (

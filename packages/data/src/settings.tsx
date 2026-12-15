@@ -1,4 +1,15 @@
-import { vocabulary } from '@evo/core';
+import {
+  canLegacy,
+  canRoute,
+  canScreen,
+  parseMemberPermissions,
+  vocabulary,
+  type AccessActor,
+  type AccessScreen,
+  type LegacyPermission,
+  type MemberPermissions,
+  type ScreenAction,
+} from '@evo/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
@@ -98,16 +109,42 @@ export function useCompanyProfile() {
   });
 }
 
-/** O que a pessoa pode fazer na empresa em uso (dono pode tudo). */
+/** Acesso de quem está usando, por pessoa (ADR 0030). `null` = dono, ou ainda carregando. */
+export function useMyAccess() {
+  const { client, active } = useCompany();
+  const companyId = active?.id ?? null;
+  const isOwner = active?.role === 'owner';
+  return useQuery({
+    queryKey: ['my-access', companyId],
+    enabled: !!companyId && !isOwner,
+    staleTime: 60_000,
+    queryFn: async (): Promise<MemberPermissions> => {
+      const { data, error } = await client.rpc('my_access', { p_company: companyId! });
+      if (error) fail(error);
+      const d = (data ?? {}) as { permissions?: unknown };
+      return parseMemberPermissions(d.permissions);
+    },
+  });
+}
+
+/**
+ * O que a pessoa pode fazer na empresa em uso (dono pode tudo).
+ * Enquanto carrega, o funcionário não pode nada (o banco confere de novo de qualquer jeito).
+ */
 export function usePermissions() {
   const { active } = useCompany();
-  const profile = useCompanyProfile();
   const isOwner = active?.role === 'owner';
-  const perms = profile.data?.settings.permissions;
+  const access = useMyAccess();
+  const actor: AccessActor = isOwner ? null : (access.data ?? parseMemberPermissions(null));
   return {
     isOwner,
-    loading: profile.isLoading,
-    can: (p: Permission) => isOwner || !!perms?.[p],
+    loading: !isOwner && access.isLoading,
+    /** Permissões antigas e especiais (ver custo, dar desconto, cancelar venda, mexer no estoque...). */
+    can: (p: LegacyPermission) => canLegacy(actor, p),
+    /** Permissão por tela e ação. */
+    canScreen: (screen: AccessScreen, action: ScreenAction = 'view') => canScreen(actor, screen, action),
+    /** Pode abrir a rota (menu e atalhos). */
+    canRoute: (route: string) => canRoute(actor, route),
   };
 }
 

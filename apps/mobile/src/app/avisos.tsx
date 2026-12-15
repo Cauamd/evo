@@ -5,6 +5,7 @@ import { Bell, CheckCheck, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { rota } from '@/lib/ir';
 import { PageLista } from '@/ui/casca/PageLista';
 import { Aviso, Botao, Deslizavel, ErroTela, Linha, ListaSkeleton, Selo, Vazio } from '@/ui/evo';
 
@@ -69,7 +70,7 @@ export default function Avisos() {
             direita={n.read ? null : <Selo texto="Novo" tom="aviso" />}
             onPress={() => {
               if (!n.read) marcar.mutate([n.id]);
-              router.push(notificationHref(n));
+              router.push(rota(notificationHref(n)));
             }}
           />
         </Deslizavel>

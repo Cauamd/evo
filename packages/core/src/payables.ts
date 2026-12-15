@@ -51,3 +51,39 @@ export function payableDueText(dueOn: string, today: string): string {
   if (d > 1) return `vence em ${d} dias`;
   return d === -1 ? 'venceu ontem' : `venceu há ${-d} dias`;
 }
+
+/** Compra como aparece em Contas a pagar (P2): só o necessário para a lista e os totais. */
+export interface PurchaseDebtSource {
+  id: string;
+  number: number;
+  supplierName: string | null;
+  status: string;
+  totalCents: number;
+  /** aaaa-mm-dd, ou data e hora. */
+  purchasedAt: string;
+  dueDate: string | null;
+  paidAt: string | null;
+}
+
+export interface PurchaseDebt extends PayableLike {
+  purchaseId: string;
+  description: string;
+  supplier: string | null;
+}
+
+/**
+ * Compras que entram em Contas a pagar: abertas (não canceladas) e ainda não pagas, mais as pagas nos últimos
+ * 30 dias, para dar para desfazer. Sem vencimento, vale a data da compra (já está para pagar).
+ */
+export function purchaseDebts(purchases: readonly PurchaseDebtSource[], today: string): PurchaseDebt[] {
+  return purchases
+    .filter((p) => p.status === 'open' && p.totalCents > 0 && (!p.paidAt || daysUntil(p.paidAt.slice(0, 10), today) >= -30))
+    .map((p) => ({
+      purchaseId: p.id,
+      description: `Compra #${p.number}`,
+      supplier: p.supplierName,
+      amountCents: p.totalCents,
+      dueOn: p.dueDate ?? p.purchasedAt.slice(0, 10),
+      paidAt: p.paidAt,
+    }));
+}

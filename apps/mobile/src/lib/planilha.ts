@@ -15,7 +15,12 @@ export interface PlanilhaLida {
  * Excel (.xlsx) fica só na web: a leitura dele não foi validada no motor do celular.
  */
 export async function escolherPlanilha(): Promise<PlanilhaLida | null> {
-  const r = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true, multiple: false });
+  // Só arquivos de texto/CSV no seletor (D20). Alguns aparelhos marcam o .csv como "vnd.ms-excel" ou "csv" genérico.
+  const r = await DocumentPicker.getDocumentAsync({
+    type: ['text/csv', 'text/comma-separated-values', 'application/csv', 'text/plain', 'application/vnd.ms-excel'],
+    copyToCacheDirectory: true,
+    multiple: false,
+  });
   if (r.canceled) return null;
   const arq = r.assets[0];
   if (!arq) return null;

@@ -1,5 +1,5 @@
 import { customerIndicators, formatAddress, formatBRL, formatDate, formatDocument, mascararTelefone, whatsappLink } from '@evo/core';
-import { useAddCustomerNote, useCustomer, useCustomerNotes, useCustomerTopProducts, useDeleteCustomerNote, useModules, useSales, useWritable } from '@evo/data';
+import { useAddCustomerNote, useCustomer, useCustomerNotes, useCustomerTopProducts, useDeleteCustomerNote, useFeature, useModules, useSales, useSetCustomerActive, useSetCustomerRemindersPaused, useWritable } from '@evo/data';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { MessageCircle, Pencil, ShoppingCart, Trash2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
@@ -9,7 +9,7 @@ import { recado } from '@/lib/recado';
 import { rota } from '@/lib/ir';
 import { Page } from '@/ui/casca/Page';
 import { Pendencias } from '@/ui/clientes/Pendencias';
-import { Aviso, Avatar, Botao, Campo, Card, ErroTela, Icone, Linha, LinhaBotoes, Selo, Skeleton, Texto } from '@/ui/evo';
+import { Aviso, Avatar, Botao, Campo, Card, ErroTela, Icone, Interruptor, Linha, LinhaBotoes, Selo, Skeleton, Texto } from '@/ui/evo';
 
 function Dado({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
@@ -70,7 +70,8 @@ function Anotacoes({ id }: { id: string }) {
               accessibilityRole="button"
               accessibilityLabel="Apagar anotação"
               onPress={() => apagar.mutate({ id: n.id, customerId: id }, { onError: (e) => setErro(e.message) })}
-              className="h-11 w-11 items-center justify-center">
+              className="h-11 w-11 items-center justify-center"
+            >
               <Icone icone={Trash2} tamanho={18} cor="inkSoft" />
             </Pressable>
           </View>
@@ -80,11 +81,30 @@ function Anotacoes({ id }: { id: string }) {
   );
 }
 
+/** Pausar os lembretes de cobrança deste cliente (F4 T8). */
+function LembretesCliente({ clienteId, pausado }: { clienteId: string; pausado: boolean }) {
+  const permitido = useFeature('lembretes-whatsapp');
+  const pausar = useSetCustomerRemindersPaused();
+  if (!permitido) return null;
+  return (
+    <Card>
+      <Interruptor
+        rotulo="Lembretes de cobrança"
+        dica={pausado ? 'Pausados: este cliente não entra na fila.' : 'Entra na fila de lembretes do WhatsApp.'}
+        valor={!pausado}
+        desabilitado={pausar.isPending}
+        onChange={(on) => pausar.mutate({ customerId: clienteId, paused: !on })}
+      />
+    </Card>
+  );
+}
+
 export default function FichaCliente() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { has } = useModules();
   const escreve = useWritable();
+  const reativar = useSetCustomerActive();
   const historico = has('customer_history') && has('sales');
   const { data: c, isLoading, isError, refetch } = useCustomer(id ?? null);
   const vendas = useSales({ customerId: historico ? (id ?? null) : null, limit: 200 });
@@ -125,6 +145,13 @@ export default function FichaCliente() {
           {wa ? <Botao titulo="WhatsApp" icone={MessageCircle} variante="secundario" onPress={() => void Linking.openURL(wa)} /> : null}
           <Botao titulo="Editar" icone={Pencil} variante="fantasma" onPress={() => router.push({ pathname: '/clientes/form', params: { id: c.id } })} />
         </LinhaBotoes>
+        {!c.active ? (
+          <Aviso tom="aviso" texto="Cliente inativo: não aparece na lista nem na venda. O histórico continua aqui.">
+            {escreve ? (
+              <Botao titulo="Reativar cliente" variante="secundario" carregando={reativar.isPending} onPress={() => void reativar.mutateAsync({ id: c.id, active: true }).catch(() => undefined)} />
+            ) : null}
+          </Aviso>
+        ) : null}
         {has('sales') && c.active && escreve ? (
           <Botao
             titulo="Registrar venda"
@@ -172,6 +199,7 @@ export default function FichaCliente() {
           ) : null}
         </Card>
         <Pendencias clienteId={c.id} />
+        <LembretesCliente clienteId={c.id} pausado={c.remindersPaused} />
         {historico && maisComprados.data?.length ? (
           <Card className="gap-1.5">
             <Texto v="corpo" peso={600}>

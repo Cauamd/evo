@@ -67,8 +67,8 @@ export default function Empresa() {
       <Texto v="tag" cor="lavSuave" accessibilityRole="header" style={{ textTransform: 'uppercase' }}>
         {pendentes.length > 0 ? 'Ou crie uma empresa sua' : 'Criar empresa'}
       </Texto>
-      <Controller control={control} name="name" render={({ field }) => <Campo tom="escuro" rotulo="Nome da empresa" value={field.value} onChangeText={field.onChange} placeholder="Loja da Maria" erro={errors.name?.message} />} />
-      <Controller control={control} name="document" render={({ field }) => <Campo tom="escuro" rotulo="CPF ou CNPJ (opcional)" value={field.value} onChangeText={field.onChange} keyboardType="number-pad" placeholder="Só números" erro={errors.document?.message} />} />
+      <Controller control={control} name="name" render={({ field }) => <Campo ref={field.ref} tom="escuro" rotulo="Nome da empresa" value={field.value} onChangeText={field.onChange} placeholder="Loja da Maria" erro={errors.name?.message} />} />
+      <Controller control={control} name="document" render={({ field }) => <Campo ref={field.ref} tom="escuro" rotulo="CPF ou CNPJ (opcional)" value={field.value} onChangeText={field.onChange} keyboardType="number-pad" placeholder="Só números" erro={errors.document?.message} />} />
       <Controller
         control={control}
         name="segment"

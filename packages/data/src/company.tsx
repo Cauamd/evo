@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from 'react';
 
+import { ACCESS_PROFILES, parseMemberPermissions, type AccessProfile, type MemberPermissions } from '@evo/core';
+
 import { AuthError, useAuth } from './auth';
 import { DataError } from './errors';
 import type { EvoClient } from './client';
@@ -35,6 +37,11 @@ export interface TeamMember {
   name: string;
   role: CompanyRole;
   active: boolean;
+  /** Perfil de acesso do funcionário (ADR 0030). O dono ignora. */
+  profile: AccessProfile;
+  permissions: MemberPermissions;
+  /** Acesso bloqueado pelo dono (não apaga nada). */
+  blockedAt: string | null;
 }
 
 export interface SentInvite {
@@ -222,7 +229,7 @@ export function usePendingInvites() {
   });
 }
 
-/** Equipe e convites enviados da empresa. Só o dono recebe dados. */
+/** Usuários e convites enviados da empresa. Só o dono recebe dados. */
 export function useTeam(companyId: string | null) {
   const { client } = useCompany();
   return useQuery({
@@ -248,6 +255,9 @@ export function useTeam(companyId: string | null) {
           name: m.name,
           role: m.role as CompanyRole,
           active: m.active,
+          profile: (ACCESS_PROFILES as readonly string[]).includes(m.profile) ? (m.profile as AccessProfile) : 'custom',
+          permissions: parseMemberPermissions(m.permissions),
+          blockedAt: m.blocked_at ?? null,
         })),
         invites: (convites.data ?? []).map((i) => ({
           id: i.id,
@@ -323,6 +333,41 @@ export function useRemoveMember(companyId: string | null) {
         .delete()
         .eq('company_id', companyId!)
         .eq('user_id', userId);
+      if (error) falhar(error);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['team', companyId] }),
+  });
+}
+
+/** Dono muda o perfil e as permissões de um funcionário (ADR 0030). */
+export function useSetMemberAccess(companyId: string | null) {
+  const { client } = useCompany();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { userId: string; profile: AccessProfile; permissions: MemberPermissions }) => {
+      const { error } = await client.rpc('set_member_access', {
+        p_company: companyId!,
+        p_user: input.userId,
+        p_profile: input.profile,
+        p_permissions: input.permissions as never,
+      });
+      if (error) falhar(error);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['team', companyId] }),
+  });
+}
+
+/** Dono bloqueia ou libera o acesso de um funcionário (não apaga nada). */
+export function useSetMemberBlocked(companyId: string | null) {
+  const { client } = useCompany();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { userId: string; blocked: boolean }) => {
+      const { error } = await client.rpc('set_member_blocked', {
+        p_company: companyId!,
+        p_user: input.userId,
+        p_blocked: input.blocked,
+      });
       if (error) falhar(error);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['team', companyId] }),

@@ -20,11 +20,13 @@ export interface Customer {
   stage: FunnelStage;
   stageSince: string;
   active: boolean;
+  /** Lembretes de cobrança pausados para este cliente (F4 T8). */
+  remindersPaused: boolean;
   createdAt: string;
 }
 
 const COLUNAS =
-  'id, name, phone, email, document, address, birthday, notes, tags, stage, stage_since, active, created_at';
+  'id, name, phone, email, document, address, birthday, notes, tags, stage, stage_since, active, reminders_paused, created_at';
 
 type Linha = {
   id: string;
@@ -39,6 +41,7 @@ type Linha = {
   stage: string;
   stage_since: string;
   active: boolean;
+  reminders_paused: boolean;
   created_at: string;
 };
 
@@ -56,6 +59,7 @@ function paraCliente(c: Linha): Customer {
     stage: c.stage as FunnelStage,
     stageSince: c.stage_since,
     active: c.active,
+    remindersPaused: c.reminders_paused ?? false,
     createdAt: c.created_at,
   };
 }

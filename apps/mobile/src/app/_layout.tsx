@@ -1,7 +1,7 @@
 import '../../global.css';
 
 import { AuthProvider, CompanyProvider, limitKindOf, moduleLockedOf, useAuth, useCompany } from '@evo/data';
-import { LIMIT_LABEL, moduleInfo } from '@evo/core';
+import { LIMIT_LABEL, isSessionError, moduleInfo } from '@evo/core';
 import { colors } from '@evo/ui-tokens';
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
@@ -9,7 +9,7 @@ import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
@@ -21,9 +21,16 @@ import { supabase } from '@/lib/supabase';
 import { fontesEvo } from '@/ui/evo/fontes';
 import { CascaProvider } from '@/ui/casca/CascaContext';
 import { Carregando, PortalProvider } from '@/ui/evo';
+import { MarcaProvider } from '@/ui/marca/Marca';
 
 // A splash fica na tela até as fontes carregarem, para o texto não trocar de fonte na cara do usuário.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+/** O app voltou para a frente: o AuthProvider confere se a sessão ainda vale. */
+function aoVoltar(cb: () => void) {
+  const sub = AppState.addEventListener('change', (s) => s === 'active' && cb());
+  return () => sub.remove();
+}
 
 export default function RootLayout() {
   const [fontesProntas, erroFontes] = useFonts(fontesEvo);
@@ -52,7 +59,8 @@ export default function RootLayout() {
             ]);
           },
         }),
-        defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
+        // Sessão recusada não tenta de novo: o AuthProvider confere e leva ao login.
+        defaultOptions: { queries: { retry: (n, e) => n < 1 && !isSessionError(e), staleTime: 30_000 } },
       }),
   );
   if (!fontesResolvidas) return null;
@@ -60,20 +68,22 @@ export default function RootLayout() {
     // Uma única raiz de gestos, em volta de tudo (navegação e folhas do portal).
     <GestureHandlerRootView style={{ flex: 1 }}>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider client={supabase}>
+        <AuthProvider client={supabase} subscribeForeground={aoVoltar}>
           <CompanyProvider client={supabase} storage={activeCompanyStorage}>
-            <FilaVendasProvider>
-              <StatusBar style="light" />
-              <KeyboardProvider>
-                <PortalProvider>
-                  <CascaProvider>
-                    <BiometriaProvider>
-                      <Navegacao />
-                    </BiometriaProvider>
-                  </CascaProvider>
-                </PortalProvider>
-              </KeyboardProvider>
-            </FilaVendasProvider>
+            <MarcaProvider>
+              <FilaVendasProvider>
+                <StatusBar style="light" />
+                <KeyboardProvider>
+                  <PortalProvider>
+                    <CascaProvider>
+                      <BiometriaProvider>
+                        <Navegacao />
+                      </BiometriaProvider>
+                    </CascaProvider>
+                  </PortalProvider>
+                </KeyboardProvider>
+              </FilaVendasProvider>
+            </MarcaProvider>
           </CompanyProvider>
         </AuthProvider>
       </QueryClientProvider>

@@ -1,16 +1,13 @@
 import { z } from 'zod';
 
 import { cpfCnpjValido } from './documento';
+import { BUSINESS_TYPES } from './profile';
 
-/** Tipos de negócio atendidos (companies.segment). Textos em português para a interface. */
-export const SEGMENTS = [
-  { value: 'commerce', label: 'Comércio' },
-  { value: 'food', label: 'Alimentação' },
-  { value: 'beauty', label: 'Beleza e estética' },
-  { value: 'services', label: 'Serviços e reparos' },
-  { value: 'autonomous', label: 'Autônomo' },
-  { value: 'resale', label: 'Revenda' },
-] as const;
+/**
+ * Tipo de negócio: uma lista só (P7/D15), a mesma do Perfil do negócio. Vale no Começar, em criar empresa,
+ * nas Configurações e no Perfil; tudo grava em `companies.segment`.
+ */
+export const SEGMENTS = BUSINESS_TYPES;
 
 export type SegmentValue = (typeof SEGMENTS)[number]['value'];
 

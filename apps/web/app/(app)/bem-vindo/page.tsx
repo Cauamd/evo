@@ -62,7 +62,7 @@ export default function WelcomePage() {
     <div className="mx-auto max-w-[720px] space-y-5">
       <PageHeader tag={<SectionTag>Bem-vindo</SectionTag>} first="Conte sobre o seu negócio." second="Assim o Evo fala a sua língua." />
       <Card className="space-y-6 p-5 sm:p-6">
-        <Field label="O que você faz?" htmlFor="bv-tipo">
+        <Field label="Tipo de negócio" htmlFor="bv-tipo">
           <Select id="bv-tipo" value={v.segment} onChange={(e) => setV({ ...v, segment: e.target.value as typeof v.segment })}>
             {BUSINESS_TYPES.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
           </Select>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatDate, formatDateTime, formatQuantity, isReceiptToken, paymentLabel, type PublicReceipt } from "@evo/core";
 import { brl } from "@/lib/format";
+import { publicBrand } from "@/lib/publicBrand";
 import { PrintButton } from "./PrintButton";
 import { WhatsAppButton } from "./WhatsAppButton";
 
@@ -30,17 +31,20 @@ export default async function ComprovantePage({ params }: { params: Promise<{ co
   if (!r) notFound();
   const cancelada = r.status === "canceled";
 
+  const m = publicBrand(r.brand, { name: r.company_name, phone: r.company_phone });
+
   return (
     <main className="min-h-screen bg-lav-clara px-4 py-8 print:bg-white print:p-0">
-      <article aria-label={`Comprovante da venda ${r.number}`} className="print-area mx-auto max-w-[560px] rounded-card bg-white p-6 shadow-[var(--shadow-soft-md)] sm:p-8">
-        <header className="flex items-start gap-4">
+      <article style={m.style} aria-label={`Comprovante da venda ${r.number}`} className="print-area mx-auto max-w-[560px] rounded-card bg-white p-6 shadow-[var(--shadow-soft-md)] sm:p-8">
+        <header className={m.brand ? "flex items-start gap-4 border-b-2 pb-4" : "flex items-start gap-4"} style={m.rule}>
           {r.company_logo_url && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={r.company_logo_url} alt="" className="h-12 w-12 rounded-[10px] object-cover" />
           )}
           <div className="min-w-0 flex-1">
-            <h1 className="text-[20px] font-semibold text-ink">{r.company_name}</h1>
-            {r.company_phone && <p className="text-[14px] text-ink-soft">{r.company_phone}</p>}
+            <h1 className="text-[20px] font-semibold text-ink">{m.name}</h1>
+            {(m.phone || m.doc) && <p className="text-[14px] text-ink-soft">{[m.phone, m.doc].filter(Boolean).join(" · ")}</p>}
+            {m.address && <p className="text-[13px] text-ink-soft">{m.address}</p>}
           </div>
           <div className="text-right">
             <p className="text-[12px] uppercase tracking-wide text-ink-soft">Venda</p>
@@ -92,7 +96,7 @@ export default async function ComprovantePage({ params }: { params: Promise<{ co
             )}
             <tr className="border-t border-indigo/20">
               <td colSpan={3} className="pt-3 text-right text-ink-soft">Total</td>
-              <td className="t-data pt-3 text-right text-[18px] font-medium text-ink">{brl(r.total_cents)}</td>
+              <td className="t-data pt-3 text-right text-[18px] font-medium text-ink" style={m.accent}>{brl(r.total_cents)}</td>
             </tr>
           </tfoot>
         </table>
@@ -112,7 +116,7 @@ export default async function ComprovantePage({ params }: { params: Promise<{ co
           </ul>
         </section>
 
-        <p className="mt-8 text-center text-[13px] text-ink-soft">Obrigado pela preferência!</p>
+        <p className="mt-8 text-center text-[13px] text-ink-soft">{m.brand?.receiptFooter ?? "Obrigado pela preferência!"}</p>
         <div className="no-print mt-6 flex flex-wrap justify-center gap-3">
           <WhatsAppButton code={codigo} companyName={r.company_name} number={r.number} totalCents={r.total_cents} customerFirstName={r.customer_first_name} />
           <PrintButton />

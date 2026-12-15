@@ -70,7 +70,7 @@ export default function Comecar() {
   };
 
   const campo = (name: TextoCampo, rotulo: string, extra: Partial<React.ComponentProps<typeof Campo>> = {}, mascara?: (t: string) => string) => (
-    <Controller control={control} name={name} render={({ field }) => <Campo rotulo={rotulo} value={field.value} onChangeText={(t) => field.onChange(mascara ? mascara(t) : t)} erro={errors[name]?.message} {...extra} />} />
+    <Controller control={control} name={name} render={({ field }) => <Campo ref={field.ref} rotulo={rotulo} value={field.value} onChangeText={(t) => field.onChange(mascara ? mascara(t) : t)} erro={errors[name]?.message} {...extra} />} />
   );
 
   const n = produtos.data?.length ?? 0;
@@ -86,7 +86,11 @@ export default function Comecar() {
     );
 
   return (
-    <Page titulo="Começar" sub={`· passo ${passo + 1} de ${PASSOS.length}`} voltar acoes={<Botao titulo="Pular" variante="escuro" onPress={() => void terminar('/')} />} semIcones rodape={rodape}>
+    <Page titulo="Começar" sub={`· passo ${passo + 1} de ${PASSOS.length}`} voltar acoes={
+        <View className="mr-2">
+          <Botao titulo="Pular" variante="escuro" onPress={() => void terminar('/')} />
+        </View>
+      } semIcones rodape={rodape}>
       <View className="gap-4">
         <Texto v="h4">{PASSOS[passo]}</Texto>
         {erro ? <Aviso tom="erro" texto={erro} /> : null}
@@ -132,7 +136,7 @@ export default function Comecar() {
             <Texto v="corpo">{n ? `${n} ${n === 1 ? 'produto cadastrado' : 'produtos cadastrados'} até agora.` : 'Cadastre seus primeiros produtos para começar a vender.'}</Texto>
             {has('products') ? <Botao titulo="Cadastrar um produto" variante="secundario" cheio onPress={() => router.push('/produtos/form')} /> : null}
             <Texto v="legenda" cor="inkSoft">
-              Tem uma planilha? Importe pelo Evo no computador, em Produtos › Importar planilha.
+              Tem uma planilha? Importe aqui mesmo, em Mais › Importar planilha, ou pelo Evo no computador.
             </Texto>
             {has('sales') ? <Botao titulo="Concluir sem vender agora" variante="fantasma" cheio carregando={concluir.isPending} onPress={() => void terminar('/')} /> : null}
             <Botao titulo="Voltar" variante="fantasma" cheio onPress={() => setPasso(1)} />

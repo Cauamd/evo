@@ -3,9 +3,14 @@ import {
   addDays,
   changeFor,
   checkSale,
+  customerMatches,
   formatBRL,
+  formatDate,
   formatQuantity,
   isoDay,
+  isoFromBR,
+  mascararData,
+  mascararTelefone,
   saleProblemMessage,
   saleTotals,
   type PaymentMethod,
@@ -15,11 +20,13 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Minus, Plus, UserRound } from 'lucide-react-native';
 import { FlatList, Pressable, View } from 'react-native';
+import { useKeyboardState } from 'react-native-keyboard-controller';
 
+import { useDescartar } from '@/lib/descartar';
 import { cacheOffline, novoIdVenda, useFilaVendas } from '@/lib/fila-vendas';
 import { recado } from '@/lib/recado';
 import { PageLista } from '@/ui/casca/PageLista';
-import { Aviso, Botao, Busca, CampoMoeda, Chip, Icone, ListaSkeleton, Sheet, Texto } from '@/ui/evo';
+import { Aviso, Botao, Busca, Campo, CampoMoeda, Chip, Icone, ListaSkeleton, Sheet, Texto } from '@/ui/evo';
 
 interface ItemCatalogo {
   id: string;
@@ -32,6 +39,9 @@ interface ItemCatalogo {
 interface ClienteCache {
   id: string;
   name: string;
+  /** Para a busca do seletor (F4). Cópias antigas do aparelho podem não ter. */
+  phone?: string | null;
+  document?: string | null;
 }
 
 /**
@@ -57,6 +67,8 @@ export default function NovaVenda() {
   const [recebido, setRecebido] = useState(0);
   const [clienteId, setClienteId] = useState<string | null>(null);
   const [escolherCliente, setEscolherCliente] = useState(false);
+  // Com o teclado aberto o rodapé encolhe para o essencial (D14): sem as formas de pagamento e o cliente.
+  const tecladoAberto = useKeyboardState((k) => k.isVisible);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [saleId, setSaleId] = useState(novoIdVenda);
@@ -68,7 +80,7 @@ export default function NovaVenda() {
         ?.map((p) => ({ id: p.id, name: p.name, priceCents: p.priceCents, unit: p.unit, trackStock: p.trackStock, stock: p.stock })) ?? null,
     [produtos.data],
   );
-  const clientesOnline = useMemo(() => clientes.data?.filter((c) => c.active).map((c) => ({ id: c.id, name: c.name })) ?? null, [clientes.data]);
+  const clientesOnline = useMemo(() => clientes.data?.filter((c) => c.active).map((c) => ({ id: c.id, name: c.name, phone: c.phone, document: c.document })) ?? null, [clientes.data]);
   useEffect(() => {
     if (catalogoOnline) void cacheOffline.salvar(companyId, 'catalogo', catalogoOnline);
     else if (produtos.isError) void cacheOffline.ler<ItemCatalogo[]>(companyId, 'catalogo').then(setCacheCatalogo);
@@ -110,20 +122,27 @@ export default function NovaVenda() {
   });
   const metodos = PAYMENT_METHODS.filter((m) => m.value !== 'store_credit' || has('customers'));
   const cliente = listaClientes.find((c) => c.id === clienteId);
+  // Fiado: o vencimento é perguntado, já com 30 dias (P3). Digitado como dd/mm/aaaa.
+  const [venceFiado, setVenceFiado] = useState(() => formatDate(addDays(isoDay(), 30)));
 
   const mudar = (id: string, delta: number) => {
     setErro(null);
     setQtd((m) => ({ ...m, [id]: Math.max(0, (m[id] ?? 0) + delta) }));
   };
 
+  // Voltar com produtos na venda pergunta antes de descartar (D10). Sem nada escolhido, volta direto.
+  const liberar = useDescartar(linhas.length > 0, 'Descartar esta venda?');
+
   const confirmar = async () => {
     if (!metodo) return setErro('Escolha a forma de pagamento.');
+    const vencimento = metodo === 'store_credit' ? isoFromBR(venceFiado) : null;
+    if (metodo === 'store_credit' && (!vencimento || vencimento < isoDay())) return setErro('Use o vencimento do fiado como 25/12/2026, de hoje em diante.');
     const pagamentos = [
       {
         method: metodo,
         amountCents: total,
         receivedCents: metodo === 'cash' && recebido ? recebido : null,
-        dueDate: metodo === 'store_credit' ? addDays(isoDay(), 30) : null,
+        dueDate: vencimento,
       },
     ];
     const problemas = checkSale({ lines: linhas, discountCents: 0, surchargeCents: 0, payments: pagamentos, customerId: clienteId });
@@ -132,13 +151,14 @@ export default function NovaVenda() {
     setSalvando(true);
     setErro(null);
     try {
-      const nomes = linhas.map((l) => `${formatQuantity(l.quantity)} ${porId.get(l.productId)?.name ?? ''}`).join(', ');
+      const nomes = linhas.map((l) => `${formatQuantity(l.quantity, porId.get(l.productId)?.unit)} ${porId.get(l.productId)?.name ?? ''}`).join(', ');
       const r = await registrar({
         sale: { id: saleId, customerId: clienteId, soldAt: new Date().toISOString(), lines: linhas, payments: pagamentos },
         totalCents: total,
         resumo: `${nomes}${cliente ? ` · ${cliente.name}` : ''}`,
       });
       // Volta para a lista de Vendas que já está na pilha (ou abre uma), sem empilhar outra.
+      liberar();
       router.dismissTo({
         pathname: '/vendas',
         params: { feita: r.numero ? String(r.numero) : 'fila', troco: String(troco), avisos: r.avisos.join('|') },
@@ -187,13 +207,13 @@ export default function NovaVenda() {
               </Pressable>
               {n > 0 ? (
                 <View className="flex-row items-center gap-1">
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Tirar um ${item.name}`} onPress={() => mudar(item.id, -1)} className="h-11 w-11 items-center justify-center rounded-full bg-indigo/10">
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Diminuir a quantidade de ${item.name}`} onPress={() => mudar(item.id, -1)} className="h-11 w-11 items-center justify-center rounded-full bg-indigo/10">
                     <Icone icone={Minus} tamanho={20} cor="indigo" />
                   </Pressable>
                   <Texto v="dado" peso={500} style={{ minWidth: 28, textAlign: 'center', fontSize: 17 }}>
                     {n}
                   </Texto>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Mais um ${item.name}`} onPress={() => mudar(item.id, 1)} className="h-11 w-11 items-center justify-center rounded-full bg-indigo">
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Aumentar a quantidade de ${item.name}`} onPress={() => mudar(item.id, 1)} className="h-11 w-11 items-center justify-center rounded-full bg-indigo">
                     <Icone icone={Plus} tamanho={20} cor="lavClara" />
                   </Pressable>
                 </View>
@@ -203,13 +223,15 @@ export default function NovaVenda() {
         }}
         rodape={
           <View className="gap-3 pb-3">
-            <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel="Forma de pagamento">
-              {metodos.map((m) => (
-                <Chip key={m.value} rotulo={m.label} ativo={metodo === m.value} onPress={() => (setMetodo(m.value), setErro(null))} />
-              ))}
-            </View>
+            {!tecladoAberto ? (
+              <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel="Forma de pagamento">
+                {metodos.map((m) => (
+                  <Chip key={m.value} rotulo={m.label} ativo={metodo === m.value} onPress={() => (setMetodo(m.value), setErro(null))} />
+                ))}
+              </View>
+            ) : null}
             {metodo === 'cash' ? <CampoMoeda rotulo={troco > 0 ? `Recebi em dinheiro · troco ${formatBRL(troco)}` : 'Recebi em dinheiro (para o troco)'} valor={recebido} onChange={setRecebido} /> : null}
-            {has('customers') ? (
+            {has('customers') && !tecladoAberto ? (
               <Pressable accessibilityRole="button" onPress={() => setEscolherCliente(true)} className="min-h-touch flex-row items-center gap-2">
                 <Icone icone={UserRound} tamanho={18} cor="inkSoft" />
                 <Texto v="corpo" cor="inkSoft" style={{ flex: 1, fontSize: 15 }}>
@@ -217,6 +239,9 @@ export default function NovaVenda() {
                 </Texto>
                 <Icone icone={ChevronRight} tamanho={18} cor="lavDeco" />
               </Pressable>
+            ) : null}
+            {metodo === 'store_credit' ? (
+              <Campo rotulo="Vence em" keyboardType="number-pad" placeholder="25/12/2026" value={venceFiado} onChangeText={(t) => (setVenceFiado(mascararData(t)), setErro(null))} />
             ) : null}
             {erro ? <Aviso tom="erro" texto={erro} /> : null}
             {!erro && faltando.length > 0 && !bloqueia ? (
@@ -228,33 +253,64 @@ export default function NovaVenda() {
           </View>
         }
       />
-      <Sheet aberta={escolherCliente} aoFechar={() => setEscolherCliente(false)} titulo="Cliente da venda" cheia>
-        <FlatList
-          data={[{ id: '', name: 'Sem cliente' }, ...listaClientes]}
-          keyExtractor={(c) => c.id || 'nenhum'}
-          renderItem={({ item }) => (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => (setClienteId(item.id || null), setEscolherCliente(false))}
-              className="min-h-[56px] justify-center border-b border-line-light px-1 active:bg-white">
-              <Texto v="corpo">{item.name}</Texto>
-            </Pressable>
-          )}
-          ListFooterComponent={
-            <View className="py-4">
-              <Botao
-                titulo="Cadastrar cliente novo"
-                variante="secundario"
-                cheio
-                onPress={() => {
-                  setEscolherCliente(false);
-                  router.push({ pathname: '/clientes/form', params: { rapido: '1' } });
-                }}
-              />
-            </View>
-          }
-        />
-      </Sheet>
+      <EscolherCliente
+        aberta={escolherCliente}
+        aoFechar={() => setEscolherCliente(false)}
+        clientes={listaClientes}
+        aoEscolher={(id) => (setClienteId(id), setEscolherCliente(false))}
+        aoCadastrar={() => {
+          setEscolherCliente(false);
+          router.push({ pathname: '/clientes/form', params: { rapido: '1' } });
+        }}
+      />
     </>
+  );
+}
+
+/** Seletor de cliente da venda com busca por nome, telefone ou documento (F4), como no orçamento e no funil. */
+function EscolherCliente({ aberta, aoFechar, clientes, aoEscolher, aoCadastrar }: { aberta: boolean; aoFechar: () => void; clientes: ClienteCache[]; aoEscolher: (id: string | null) => void; aoCadastrar: () => void }) {
+  const [q, setQ] = useState('');
+  const filtrados = q.trim() ? clientes.filter((c) => customerMatches(c, q)) : [{ id: '', name: 'Sem cliente' }, ...clientes];
+  const fechar = () => {
+    setQ('');
+    aoFechar();
+  };
+  return (
+    <Sheet aberta={aberta} aoFechar={fechar} titulo="Cliente da venda" cheia>
+      <View className="pb-2">
+        <Busca valor={q} onChange={setQ} dica="Buscar por nome, telefone ou documento" />
+      </View>
+      <FlatList
+        data={filtrados}
+        keyExtractor={(c) => c.id || 'nenhum'}
+        keyboardShouldPersistTaps="handled"
+        renderItem={({ item }) => (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setQ('');
+              aoEscolher(item.id || null);
+            }}
+            className="min-h-[56px] justify-center border-b border-line-light px-1 active:bg-white">
+            <Texto v="corpo">{item.name}</Texto>
+            {item.phone ? (
+              <Texto v="legenda" cor="inkSoft">
+                {mascararTelefone(item.phone)}
+              </Texto>
+            ) : null}
+          </Pressable>
+        )}
+        ListEmptyComponent={
+          <Texto v="legenda" cor="inkSoft" className="py-4 text-center">
+            {`Nenhum cliente com "${q.trim()}". Cadastre abaixo.`}
+          </Texto>
+        }
+        ListFooterComponent={
+          <View className="py-4">
+            <Botao titulo="Cadastrar cliente novo" variante="secundario" cheio onPress={() => (setQ(''), aoCadastrar())} />
+          </View>
+        }
+      />
+    </Sheet>
   );
 }

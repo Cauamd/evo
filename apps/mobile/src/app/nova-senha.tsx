@@ -56,8 +56,8 @@ export default function NovaSenha() {
 
   return (
     <TelaEntrada titulo="Crie uma senha nova." sub="Só mais um passo para voltar.">
-      <Controller control={control} name="password" render={({ field }) => <Campo tom="escuro" rotulo="Senha nova" value={field.value} onChangeText={field.onChange} secureTextEntry autoComplete="new-password" placeholder="Pelo menos 8 caracteres" erro={errors.password?.message} />} />
-      <Controller control={control} name="confirm" render={({ field }) => <Campo tom="escuro" rotulo="Repita a senha" value={field.value} onChangeText={field.onChange} secureTextEntry autoComplete="new-password" placeholder="Digite de novo" erro={errors.confirm?.message} />} />
+      <Controller control={control} name="password" render={({ field }) => <Campo ref={field.ref} tom="escuro" rotulo="Senha nova" value={field.value} onChangeText={field.onChange} secureTextEntry autoComplete="new-password" placeholder="Pelo menos 8 caracteres" erro={errors.password?.message} />} />
+      <Controller control={control} name="confirm" render={({ field }) => <Campo ref={field.ref} tom="escuro" rotulo="Repita a senha" value={field.value} onChangeText={field.onChange} secureTextEntry autoComplete="new-password" placeholder="Digite de novo" erro={errors.confirm?.message} />} />
       {erroGeral ? <Aviso tom="erro" texto={erroGeral} /> : null}
       <Botao titulo="Salvar senha nova" cheio tamanho="lg" onPress={enviar} carregando={isSubmitting} />
     </TelaEntrada>

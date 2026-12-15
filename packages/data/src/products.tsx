@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCompany } from './company';
 import { fail, DataError } from './errors';
+import { useUnitScope } from './units';
 
 export const PRODUCT_COLUMNS =
   'id, company_id, kind, name, sku, barcode, category_id, unit, price_cents, min_stock, photo_url, description, track_stock, active, parent_id, variant, created_at, updated_at';
@@ -53,14 +54,19 @@ export function sellableProducts(products: Product[]): Product[] {
 export function useProducts() {
   const { client, active } = useCompany();
   const companyId = active?.id ?? null;
+  // Com uma unidade escolhida no seletor, o saldo mostrado é o dela (F4 T4); em "todas", o total.
+  const escopo = useUnitScope();
+  const unidade = escopo.unitId;
   return useQuery({
-    queryKey: ['products', companyId],
-    enabled: !!companyId,
+    queryKey: ['products', companyId, unidade],
+    enabled: !!companyId && !escopo.loading,
     queryFn: async (): Promise<Product[]> => {
       const [prods, cats, saldos, custos] = await Promise.all([
         client.from('products').select(PRODUCT_COLUMNS).eq('company_id', companyId!).order('name'),
         client.from('categories').select('id, name, kind, active').eq('company_id', companyId!),
-        client.from('stock_levels').select('product_id, quantity').eq('company_id', companyId!),
+        unidade
+          ? client.from('unit_stock_levels').select('product_id, quantity').eq('company_id', companyId!).eq('unit_id', unidade)
+          : client.from('stock_levels').select('product_id, quantity').eq('company_id', companyId!),
         client.rpc('product_costs', { p_company: companyId! }),
       ]);
       if (prods.error) fail(prods.error);

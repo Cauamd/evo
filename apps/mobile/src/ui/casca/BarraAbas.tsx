@@ -1,5 +1,5 @@
 import { vocabLabel } from '@evo/core';
-import { useModules, useVocab } from '@evo/data';
+import { useModules, usePermissions, useVocab } from '@evo/data';
 import { House, LayoutGrid, Plus, ShoppingBag, Users, type LucideIcon } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,10 +15,10 @@ type PropsBarra = {
   navigateToTab: (chaveDaRota: string) => void;
 };
 
-const ABAS: Record<string, { rotulo: string; icone: LucideIcon; modulo?: string }> = {
+const ABAS: Record<string, { rotulo: string; icone: LucideIcon; modulo?: string; rota?: string }> = {
   index: { rotulo: 'Início', icone: House },
-  vendas: { rotulo: 'Vendas', icone: ShoppingBag, modulo: 'sales' },
-  clientes: { rotulo: 'Clientes', icone: Users, modulo: 'customers' },
+  vendas: { rotulo: 'Vendas', icone: ShoppingBag, modulo: 'sales', rota: '/vendas' },
+  clientes: { rotulo: 'Clientes', icone: Users, modulo: 'customers', rota: '/clientes' },
 };
 
 const ALTURA_BARRA = 64;
@@ -29,6 +29,7 @@ export function BarraAbas({ state, navigateToTab }: PropsBarra) {
   const insets = useSafeAreaInsets();
   const { abrir, aberta } = useCasca();
   const { modules } = useModules();
+  const { canRoute } = usePermissions();
   const vocab = useVocab();
   const atual = state.routes[state.index]?.name ?? 'index';
 
@@ -36,7 +37,8 @@ export function BarraAbas({ state, navigateToTab }: PropsBarra) {
     const def = ABAS[nome];
     if (!def) return null;
     // Módulo desligado: a aba some, mas o espaço fica para o (+) continuar no centro.
-    if (def.modulo && !(modules as string[]).includes(def.modulo)) return <View key={nome} className="flex-1" />;
+    // Sem a tela no perfil do funcionário (ADR 0030), também some.
+    if ((def.modulo && !(modules as string[]).includes(def.modulo)) || (def.rota && !canRoute(def.rota))) return <View key={nome} className="flex-1" />;
     const ativa = atual === nome && aberta !== 'mais';
     return (
       <Pressable
@@ -52,7 +54,7 @@ export function BarraAbas({ state, navigateToTab }: PropsBarra) {
         className="h-16 flex-1 items-center justify-center gap-1">
         <View className={`absolute inset-x-2 inset-y-1.5 rounded-[16px] ${ativa ? 'bg-surface-2' : ''}`} />
         <Icone icone={def.icone} cor={ativa ? 'lavClara' : 'lavSuave'} />
-        <Texto v="legenda" cor={ativa ? 'lavClara' : 'lavSuave'} peso={ativa ? 500 : 400} style={{ fontSize: 11, lineHeight: 12 }}>
+        <Texto v="legenda" cor={ativa ? 'lavClara' : 'lavSuave'} peso={ativa ? 500 : 400} numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontSize: 11, lineHeight: 12 }}>
           {vocabLabel(def.rotulo, vocab)}
         </Texto>
       </Pressable>
@@ -81,7 +83,7 @@ export function BarraAbas({ state, navigateToTab }: PropsBarra) {
           className="h-16 flex-1 items-center justify-center gap-1">
           <View className={`absolute inset-x-2 inset-y-1.5 rounded-[16px] ${maisAtivo ? 'bg-surface-2' : ''}`} />
           <Icone icone={LayoutGrid} cor={maisAtivo ? 'lavClara' : 'lavSuave'} />
-          <Texto v="legenda" cor={maisAtivo ? 'lavClara' : 'lavSuave'} peso={maisAtivo ? 500 : 400} style={{ fontSize: 11, lineHeight: 12 }}>
+          <Texto v="legenda" cor={maisAtivo ? 'lavClara' : 'lavSuave'} peso={maisAtivo ? 500 : 400} numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontSize: 11, lineHeight: 12 }}>
             Mais
           </Texto>
         </Pressable>

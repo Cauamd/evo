@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMounted } from "@/lib/useMounted";
 import { usePathname } from "next/navigation";
@@ -10,6 +10,7 @@ import { useUI } from "@/lib/store/ui";
 import { useAuth } from "@/lib/store/auth";
 import { firstName } from "@/lib/format";
 import { Cube } from "@/components/brand/Logo";
+import { useFeature, usePermissions } from "@evo/data";
 
 interface Step {
   target?: string;
@@ -17,17 +18,36 @@ interface Step {
   body: string;
 }
 
-const STEPS: Step[] = [
+const BASE: Step[] = [
   { title: "Boas-vindas à Evo", body: "Em 1 minuto eu te mostro onde fica cada coisa. Você pode pular quando quiser." },
   { target: "kpis", title: "Seu caixa num relance", body: "Quanto entrou no mês e no ano, sua base de clientes e o que falta pagar. Atualiza sozinho a cada venda." },
   { target: "search", title: "Ache qualquer coisa", body: "Busque cliente, produto ou página. Atalho: Ctrl + K." },
   { target: "nav-vendas", title: "Registre uma venda", body: "Escolha o cliente e os produtos. O estoque baixa sozinho e o preço fica no histórico." },
-  { target: "checklist", title: "Seus primeiros passos", body: "Siga essa lista para deixar o sistema com a cara do seu negócio. Cada item marca sozinho." },
 ];
+const LAST: Step = { target: "checklist", title: "Seus primeiros passos", body: "Siga essa lista para deixar o sistema com a cara do seu negócio. Cada item marca sozinho." };
+
+/** Passos do Deluxe só aparecem para quem tem o recurso no plano (o teste grátis tem todos). */
+function useSteps(): Step[] {
+  const { isOwner } = usePermissions();
+  const cobranca = useFeature("cobranca");
+  const dre = useFeature("dre-fluxo") && isOwner;
+  const filiais = useFeature("filiais") && isOwner;
+  const marca = useFeature("marca-propria") && isOwner;
+  return useMemo(() => {
+    const steps = [...BASE];
+    if (cobranca) steps.push({ target: "nav-cobrancas", title: "Cobre sem correr atrás", body: "Gere Pix ou boleto pela sua conta Asaas. Quando o cliente paga, a venda dá baixa sozinha e a fila de lembretes avisa quem esqueceu." });
+    if (dre) steps.push({ target: "nav-financeiro", title: "O mês fechou no azul?", body: "O DRE mostra o lucro de verdade e o fluxo de caixa avisa antes do saldo ficar negativo." });
+    if (filiais) steps.push({ target: "nav-unidades", title: "Duas lojas, um painel", body: "Troque a unidade no topo da tela ou veja todas juntas." });
+    if (marca) steps.push({ target: "nav-perfil", title: "Com a sua cara", body: "Logo e cores no sistema, nos recibos e no seu site." });
+    steps.push(LAST);
+    return steps;
+  }, [cobranca, dre, filiais, marca]);
+}
 
 const PAD = 8;
 
 export function Tour() {
+  const STEPS = useSteps();
   const mounted = useMounted();
   const open = useUI((s) => s.tourOpen);
   const set = useUI((s) => s.set);
@@ -55,10 +75,11 @@ export function Tour() {
 
   useLayoutEffect(() => {
     if (!active) return;
-    measure();
+    const raf = requestAnimationFrame(measure);
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);
     return () => {
+      cancelAnimationFrame(raf);
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, true);
     };

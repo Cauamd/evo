@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, Boxes, HandCoins, Plus, Receipt, ShoppingBag, Trophy, Users, Wallet } from "lucide-react";
 import { deltaPercent, vocabLabel } from "@evo/core";
-import { useDashboardMetrics, useModules, useVocab } from "@evo/data";
+import { useDashboardMetrics, useFeature, useModules, usePermissions, useVocab } from "@evo/data";
 import { useAuth } from "@/lib/store/auth";
 import { usePeriod } from "@/lib/insights";
 import { MONTHS, MONTHS_SHORT, brl, capitalize, cn, firstName, greeting, int, moneyCompact, pct } from "@/lib/format";
@@ -47,7 +47,7 @@ function Kpi({ icon, label, value, format = money, sub, spark, dark, href }: { i
         <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-ctl", dark ? "border border-[var(--line)] bg-surface-2 text-lav-deco" : "bg-lav-clara text-indigo")}>{icon}</span>
         {spark && spark.length > 1 && (
           <div className="w-[52%] max-w-[140px]">
-            <Sparkline data={spark} dark={dark} height={44} color={dark ? "#A39FFF" : "#5F63F2"} />
+            <Sparkline data={spark} dark={dark} height={44} color={dark ? "var(--brand-chart-dark)" : "var(--brand)"} />
           </div>
         )}
       </div>
@@ -73,6 +73,9 @@ export default function DashboardPage() {
   const vocab = useVocab();
   const { month, year, setPeriod } = usePeriod();
   const { data: d, isLoading, isError, error, refetch } = useDashboardMetrics(year, month + 1);
+  // P2: dono com Contas a pagar vê compras + contas lançadas (o banco já soma) e o card leva para lá.
+  const { isOwner } = usePermissions();
+  const comContas = useFeature("contas-pagar") && isOwner;
 
   if (isLoading) return <PageSkeleton variant="dashboard" />;
   if (isError || !d) return <LoadError message={errorText(error)} onRetry={() => void refetch()} />;
@@ -119,7 +122,7 @@ export default function DashboardPage() {
           <Kpi icon={<BarChart3 className="h-5 w-5" strokeWidth={1.75} />} label={`Vendido em ${year}`} value={d.yearTotalCents} spark={d.yearByMonth} sub={showProfit && d.yearProfitCents != null ? <span className="t-caption text-ink-soft">Lucro estimado <span className="t-data text-ink">{brl(d.yearProfitCents)}</span></span> : undefined} />
           <Kpi icon={<HandCoins className="h-5 w-5" strokeWidth={1.75} />} label="A receber (fiado)" value={d.receivableCents} href="/receber" sub={<span className="t-caption text-ink-soft">Ver quem ainda vai pagar</span>} />
           {d.payableCents != null ? (
-            <Kpi icon={<Receipt className="h-5 w-5" strokeWidth={1.75} />} label="Contas a pagar" value={d.payableCents} href="/compras" sub={<span className="t-caption text-ink-soft">Compras ainda não pagas</span>} />
+            <Kpi icon={<Receipt className="h-5 w-5" strokeWidth={1.75} />} label="Contas a pagar" value={d.payableCents} href={comContas ? "/pagar" : "/compras"} sub={<span className="t-caption text-ink-soft">{comContas ? "Contas e compras ainda não pagas" : "Compras ainda não pagas"}</span>} />
           ) : d.customersCount != null ? (
             <Kpi icon={<Users className="h-5 w-5" strokeWidth={1.75} />} label={vocabLabel("Clientes", vocab).replace(/^./, (c) => c.toUpperCase())} value={d.customersCount} format={(v) => `${int(Math.round(v))} ${vocab.customers}`} href="/clientes" />
           ) : null}
@@ -162,7 +165,7 @@ export default function DashboardPage() {
                       <span className="t-data shrink-0 text-[13px] text-ink">{int(p.quantity)} un.</span>
                     </div>
                     <div className="mt-1.5 flex items-center gap-3 pl-[30px]">
-                      <ProgressBar value={p.quantity} max={d.topProducts[0]?.quantity || 1} color={i === 0 ? "#5F63F2" : "#A8A3E3"} />
+                      <ProgressBar value={p.quantity} max={d.topProducts[0]?.quantity || 1} color={i === 0 ? "var(--brand)" : "var(--brand-hover)"} />
                       <span className="t-data w-[92px] shrink-0 text-right text-[12px] text-ink-soft">{brl(p.totalCents)}</span>
                     </div>
                   </li>

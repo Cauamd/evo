@@ -151,6 +151,8 @@ export interface CreateSalePayload {
   notes: string | null;
   /** Hora da venda no aparelho (fila offline). Sem ela, vale a hora do servidor. */
   sold_at?: string;
+  /** Unidade de quando a venda foi feita (F4 T4). Sem ela, vale a unidade em uso no servidor. */
+  unit_id?: string;
   items: {
     product_id: string;
     quantity: number;
@@ -173,12 +175,14 @@ export function buildSalePayload(input: {
   surchargeCents?: Cents;
   notes?: string | null;
   soldAt?: string;
+  unitId?: string | null;
   lines: (SaleLineInput & { productId: string })[];
   payments: PaymentInput[];
 }): CreateSalePayload {
   return {
     id: input.id,
     ...(input.soldAt ? { sold_at: input.soldAt } : {}),
+    ...(input.unitId ? { unit_id: input.unitId } : {}),
     customer_id: input.customerId || null,
     discount_cents: input.discountCents ?? 0,
     surcharge_cents: input.surchargeCents ?? 0,
@@ -199,13 +203,17 @@ export function buildSalePayload(input: {
   };
 }
 
-/** Lucro e margem. Base do %: lucro ÷ custo (como o evo-frontend). Sem custo, 0. */
+/**
+ * Lucro e margem. O % é a margem sobre o preço: lucro ÷ preço de venda (ADR 0026, decisão P1).
+ * Ex.: vende por R$ 45,90 com custo de R$ 19,05 → lucro R$ 26,85 e 58% de margem.
+ * Sem custo informado, 0% (não dá para saber o lucro); sem preço, 0%.
+ */
 export function profitOf(
   revenueCents: Cents,
   costCents: Cents,
 ): { profitCents: Cents; percent: number } {
   const profitCents = revenueCents - costCents;
-  return { profitCents, percent: costCents > 0 ? (profitCents / costCents) * 100 : 0 };
+  return { profitCents, percent: costCents > 0 && revenueCents > 0 ? (profitCents / revenueCents) * 100 : 0 };
 }
 
 /** Indicadores de compras de um cliente (a partir das vendas confirmadas). */

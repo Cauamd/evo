@@ -13,7 +13,7 @@ export type BadgeTone = "neutral" | "indigo" | "sucesso" | "aviso" | "erro" | "i
 const badgeLight: Record<BadgeTone, string> = {
   neutral: "bg-indigo/[0.06] text-ink-soft",
   indigo: "bg-indigo text-lav-clara",
-  lavanda: "bg-lav-deco/25 text-indigo",
+  lavanda: "bg-brand-soft text-indigo",
   sucesso: "bg-sucesso/20 text-sucesso-ink",
   aviso: "bg-aviso/25 text-aviso-ink",
   erro: "bg-erro/15 text-erro-ink",
@@ -278,7 +278,7 @@ export function Avatar({ name, size = 36, className }: { name: string; size?: nu
 }
 
 /* ───────────── Barra de progresso animada ───────────── */
-export function ProgressBar({ value, max = 100, className, color = "#5F63F2", track }: { value: number; max?: number; className?: string; color?: string; track?: string }) {
+export function ProgressBar({ value, max = 100, className, color = "var(--brand)", track }: { value: number; max?: number; className?: string; color?: string; track?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true });
   const pctValue = Math.max(0, Math.min(100, (value / (max || 1)) * 100));
@@ -381,13 +381,13 @@ export function Tabs<T extends string>({ value, onChange, items, id, className, 
             onClick={() => onChange(it.value)}
             className={cn(
               "relative h-9 rounded-full px-4 text-[14px] font-medium transition-colors",
-              active ? (tone === "light" ? "text-lav-clara" : "text-ink") : tone === "light" ? "text-ink-soft hover:text-ink" : "text-lav-suave hover:text-lav-clara",
+              active ? (tone === "light" ? "text-brand-solid-contrast" : "text-ink") : tone === "light" ? "text-ink-soft hover:text-ink" : "text-lav-suave hover:text-lav-clara",
             )}
           >
             {active && (
               <motion.span
                 layoutId={`tab-${id}`}
-                className={cn("absolute inset-0 rounded-full", tone === "light" ? "bg-ink" : "bg-lav-clara")}
+                className={cn("absolute inset-0 rounded-full", tone === "light" ? "bg-brand-solid" : "bg-lav-clara")}
                 transition={{ type: "spring", stiffness: 500, damping: 38 }}
               />
             )}

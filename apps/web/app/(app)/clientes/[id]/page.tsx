@@ -1,12 +1,14 @@
 "use client";
 
+import { toast } from "sonner";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Cake, ChevronDown, FileText, Mail, MapPin, MessageCircle, NotebookPen, Pencil, Phone, Plus, ShoppingBag } from "lucide-react";
 import { customerIndicators, formatAddress, formatDate, formatDocument, formatQuantity, mascararTelefone, paymentLabel, profitOf, whatsappLink } from "@evo/core";
-import { useCustomer, useCustomerTopProducts, useModules, usePermissions, useSaleCosts, useSales, type Sale } from "@evo/data";
+import { useCustomer, useCustomerTopProducts, useFeature, useModules, usePermissions, useSaleCosts, useSales, useSetCustomerRemindersPaused, type Sale } from "@evo/data";
+import { Switch } from "@/components/ui/Switch";
 import { brl, cn, relativeDays } from "@/lib/format";
 import { stageLabel, stageTone } from "@/lib/stages";
 import { Button } from "@/components/ui/Button";
@@ -101,7 +103,7 @@ function SaleRow({ sale, defaultOpen, costCents }: { sale: Sale; defaultOpen: bo
                   {sale.items.map((it) => (
                     <tr key={it.id} className="border-t border-[var(--line-light)]">
                       <td className="py-2 pr-3 text-ink">{it.description}</td>
-                      <td className="t-data py-2 text-right text-[13px] text-ink">{formatQuantity(it.quantity)}</td>
+                      <td className="t-data py-2 text-right text-[13px] text-ink">{formatQuantity(it.quantity, it.unit)}</td>
                       <td className="t-data py-2 text-right text-[13px] text-ink">{brl(it.unitPriceCents)}</td>
                       <td className="t-data py-2 text-right text-[13px] text-ink">{brl(it.totalCents)}</td>
                     </tr>
@@ -114,6 +116,24 @@ function SaleRow({ sale, defaultOpen, costCents }: { sale: Sale; defaultOpen: bo
         )}
       </AnimatePresence>
     </li>
+  );
+}
+
+/** Pausar os lembretes de cobrança deste cliente (F4 T8). Só aparece com o recurso no plano. */
+function RemindersToggle({ customerId, paused }: { customerId: string; paused: boolean }) {
+  const allowed = useFeature("lembretes-whatsapp");
+  const pausar = useSetCustomerRemindersPaused();
+  if (!allowed) return null;
+  return (
+    <Switch
+      id="cli-lembretes"
+      className="mt-3"
+      checked={!paused}
+      disabled={pausar.isPending}
+      onChange={(on) => pausar.mutate({ customerId, paused: !on }, { onSuccess: () => toast(on ? "Lembretes ligados para este cliente" : "Lembretes pausados para este cliente"), onError: (e) => toast.error(e.message) })}
+      label="Lembretes de cobrança"
+      description={paused ? "Pausados: este cliente não entra na fila." : "Entra na fila de lembretes do WhatsApp."}
+    />
   );
 }
 
@@ -247,6 +267,7 @@ export default function CustomerPage() {
               <Info icon={<FileText className="h-4 w-4" strokeWidth={1.75} />} label="CPF ou CNPJ" value={formatDocument(c.document)} mono />
               <Info icon={<Cake className="h-4 w-4" strokeWidth={1.75} />} label="Aniversário" value={c.birthday ? formatDate(c.birthday).slice(0, 5) : null} />
             </div>
+            <RemindersToggle customerId={c.id} paused={c.remindersPaused} />
           </Card>
           <Card className="p-5">
             <CardHeader title="Endereço" />

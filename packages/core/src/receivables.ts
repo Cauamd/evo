@@ -86,6 +86,8 @@ export interface PublicReceipt {
   company_name: string;
   company_phone: string | null;
   company_logo_url: string | null;
+  /** Marca própria (Deluxe); null no padrão Evo. Ler com `parsePublicBrand`. */
+  brand?: unknown;
   number: number;
   sold_at: string;
   status: 'confirmed' | 'canceled';

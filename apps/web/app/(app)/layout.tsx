@@ -13,6 +13,7 @@ import { Tour } from "@/components/features/onboarding/Tour";
 import { Drawer } from "@/components/ui/Modal";
 import { ToneProvider } from "@/components/ui/tone";
 import { Cube } from "@/components/brand/Logo";
+import { BrandProvider } from "@/components/layout/BrandProvider";
 import { useCompany, useVocab } from "@evo/data";
 import { sessionIsValid, useAuth } from "@/lib/store/auth";
 import { useUI } from "@/lib/store/ui";
@@ -79,6 +80,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-ctl focus:bg-lav-clara focus:px-4 focus:py-2 focus:text-ink">
         Pular para o conteúdo
       </a>
+      <BrandProvider />
       <RouteProgress />
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col lg:pb-3 lg:pr-3">
