@@ -1,5 +1,42 @@
 @import "tailwindcss";
 
+/*
+ * Marca própria (Deluxe, T9): o BrandProvider sobrescreve estas variáveis no <html>.
+ * Os valores abaixo são o padrão Evo: sem marca própria, a tela fica idêntica à identidade.
+ */
+:root {
+  --brand: #5f63f2;
+  --brand-contrast: #ffffff;
+  --brand-soft: #e9e8f8;
+  --brand-muted: #c6c9e7;
+  --brand-hover: #a8a3e3;
+  --brand-secondary: #a8a3e3;
+  /* fundo sólido de item ativo (abas, chips, caixa marcada) e o texto em cima */
+  --brand-solid: #0a0b1e;
+  --brand-solid-contrast: #eaedfe;
+  /* item ativo da barra lateral (casca escura) */
+  --brand-nav: #1b1e4a;
+  --brand-on-dark: #eaedfe;
+  --ring: #a8a3e3;
+  /* trilho do <Switch> desligado */
+  --switch-off: #d4d4dc;
+  --brand-chart-dark: #a39fff;
+}
+
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-contrast: var(--brand-contrast);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-muted: var(--brand-muted);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-2: var(--brand-secondary);
+  --color-brand-solid: var(--brand-solid);
+  --color-brand-solid-contrast: var(--brand-solid-contrast);
+  --color-brand-nav: var(--brand-nav);
+  --color-brand-on-dark: var(--brand-on-dark);
+  --color-ring: var(--ring);
+}
+
 /* ───────────── Tokens Evo (brand book: 03 Cores, 04 Tipografia) ───────────── */
 @theme {
   --color-base: #0a0b1e;
@@ -10,7 +47,6 @@
   --color-lav-clara: #eaedfe;
   --color-lav-suave: #c6c9e7;
   --color-lav-deco: #a8a3e3;
-  --color-brand: #5f63f2;
   --color-coral: #ff8a4c;
   --color-coral-hover: #ff9d68;
   --color-coral-press: #e8733a;
@@ -87,14 +123,14 @@ body {
 }
 
 ::selection {
-  background: rgba(168, 163, 227, 0.35);
+  background: color-mix(in srgb, var(--ring) 35%, transparent);
 }
 
 /* Foco: 2px lavanda decorativa + anel de 3px a 25% */
 :focus-visible {
-  outline: 2px solid var(--color-lav-deco);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
-  box-shadow: 0 0 0 5px rgba(168, 163, 227, 0.25);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--ring) 25%, transparent);
   border-radius: 6px;
 }
 .focus-ring-inset:focus-visible {

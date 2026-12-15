@@ -157,10 +157,10 @@ export function Checkbox({
         <span
           aria-hidden
           className={cn(
-            "flex h-[18px] w-[18px] items-center justify-center rounded-[5px] border transition-colors duration-150 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-lav-deco",
+            "flex h-[18px] w-[18px] items-center justify-center rounded-[5px] border transition-colors duration-150 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
             checked
               ? tone === "light"
-                ? "border-indigo bg-indigo"
+                ? "border-brand-solid bg-brand-solid"
                 : "border-lav-deco bg-lav-deco"
               : tone === "light"
                 ? invalid ? "border-erro-ink bg-white" : "border-indigo/35 bg-white"
@@ -171,7 +171,7 @@ export function Checkbox({
             <motion.path
               d="M3.5 8.5l3 3 6-7"
               fill="none"
-              stroke={tone === "light" ? "#EAEDFE" : "#0A0B1E"}
+              stroke={tone === "light" ? "var(--brand-solid-contrast)" : "#0A0B1E"}
               strokeWidth={2.2}
               strokeLinecap="round"
               strokeLinejoin="round"

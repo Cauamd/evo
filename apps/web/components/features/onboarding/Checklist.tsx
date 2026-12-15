@@ -47,7 +47,7 @@ export function Checklist() {
               {done}/{ITEMS.length}
             </span>
           </div>
-          <ProgressBar value={done} max={ITEMS.length} className="mt-3 max-w-md" color={complete ? "#5FD3A0" : "#5F63F2"} />
+          <ProgressBar value={done} max={ITEMS.length} className="mt-3 max-w-md" color={complete ? "#5FD3A0" : "var(--brand)"} />
         </div>
         <button
           onClick={() => set({ checklistCollapsed: !collapsed })}

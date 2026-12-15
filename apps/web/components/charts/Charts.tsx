@@ -20,9 +20,11 @@ import { money, moneyCompact, pct, cn } from "@/lib/format";
 
 /* Paleta dos gráficos (brand book): índigo e lavanda. Nunca coral. */
 export const CHART = {
-  line: "#5F63F2",
-  donut: ["#363B6C", "#5F63F2", "#A8A3E3", "#C6C9E7", "#8FA8FF", "#2B3062"],
-  muted: "#C6C9E7",
+  // var(--brand*): segue a marca própria (BrandProvider); sem marca, valores Evo do globals.css
+  line: "var(--brand)",
+  donut: ["#363B6C", "var(--brand)", "var(--brand-hover)", "var(--brand-muted)", "#8FA8FF", "#2B3062"],
+  muted: "var(--brand-muted)",
+  hover: "var(--brand-hover)",
   grid: "rgba(54,59,108,0.08)",
   axis: "#4A4F7D",
 };
@@ -133,7 +135,7 @@ export function MonthBars({ data, selected, height = 280, onSelect, formatter = 
             style={{ cursor: onSelect ? "pointer" : "default" }}
           >
             {data.map((_, i) => (
-              <Cell key={i} fill={i === selected ? CHART.line : hover === i ? "#A8A3E3" : "#C6C9E7"} />
+              <Cell key={i} fill={i === selected ? CHART.line : hover === i ? CHART.hover : CHART.muted} />
             ))}
           </Bar>
         </RBarChart>

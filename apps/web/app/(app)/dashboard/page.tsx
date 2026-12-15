@@ -47,7 +47,7 @@ function Kpi({ icon, label, value, format = money, sub, spark, dark, href }: { i
         <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-ctl", dark ? "border border-[var(--line)] bg-surface-2 text-lav-deco" : "bg-lav-clara text-indigo")}>{icon}</span>
         {spark && spark.length > 1 && (
           <div className="w-[52%] max-w-[140px]">
-            <Sparkline data={spark} dark={dark} height={44} color={dark ? "#A39FFF" : "#5F63F2"} />
+            <Sparkline data={spark} dark={dark} height={44} color={dark ? "var(--brand-chart-dark)" : "var(--brand)"} />
           </div>
         )}
       </div>
@@ -165,7 +165,7 @@ export default function DashboardPage() {
                       <span className="t-data shrink-0 text-[13px] text-ink">{int(p.quantity)} un.</span>
                     </div>
                     <div className="mt-1.5 flex items-center gap-3 pl-[30px]">
-                      <ProgressBar value={p.quantity} max={d.topProducts[0]?.quantity || 1} color={i === 0 ? "#5F63F2" : "#A8A3E3"} />
+                      <ProgressBar value={p.quantity} max={d.topProducts[0]?.quantity || 1} color={i === 0 ? "var(--brand)" : "var(--brand-hover)"} />
                       <span className="t-data w-[92px] shrink-0 text-right text-[12px] text-ink-soft">{brl(p.totalCents)}</span>
                     </div>
                   </li>
