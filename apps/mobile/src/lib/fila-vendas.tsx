@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { buildSalePayload } from '@evo/core';
-import { invalidateAfterSale, isNetworkError, sendSale, useCompany, type NewSale } from '@evo/data';
+import { invalidateAfterSale, isNetworkError, sendSale, useCompany, useWorkingUnitId, type NewSale } from '@evo/data';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
@@ -62,6 +62,8 @@ export function FilaVendasProvider({ children }: { children: ReactNode }) {
   const companyId = active?.id ?? null;
   const [pendentes, setPendentes] = useState<VendaPendente[]>([]);
   const [enviando, setEnviando] = useState(false);
+  // A venda guarda a unidade de quando foi feita, mesmo se subir depois (F4 T4).
+  const { unitId: unidadeAtual } = useWorkingUnitId();
 
   // Fila única de operações: registrar, sincronizar e descartar nunca rodam ao mesmo tempo.
   // Cada passo relê o AsyncStorage antes de gravar, então nenhuma cópia antiga apaga uma venda nova.
@@ -127,8 +129,9 @@ export function FilaVendasProvider({ children }: { children: ReactNode }) {
   }, [companyId, emSerie, enviarDaFila, queryClient]);
 
   const registrar = useCallback<FilaCtx['registrar']>(
-    async (v) => {
+    async (venda) => {
       if (!companyId) throw new Error('Escolha uma empresa primeiro.');
+      const v: VendaPendente = { ...venda, sale: { ...venda.sale, unitId: venda.sale.unitId ?? unidadeAtual } };
       await emSerie(() => alterar(companyId, (fila) => [...fila.filter((x) => x.sale.id !== v.sale.id), v]));
       const r = await emSerie(() => enviarDaFila(companyId, v.sale.id, 'registrar'));
       await recarregar();
@@ -139,7 +142,7 @@ export function FilaVendasProvider({ children }: { children: ReactNode }) {
       if (r.estado === 'erro') throw r.erro;
       return { numero: null, avisos: [] };
     },
-    [companyId, emSerie, enviarDaFila, queryClient, recarregar],
+    [companyId, emSerie, enviarDaFila, queryClient, recarregar, unidadeAtual],
   );
 
   const descartar = useCallback(

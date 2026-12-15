@@ -1,6 +1,7 @@
 import {
   CalendarClock,
   Boxes,
+  Building2,
   FileBarChart,
   FilePlus2,
   FileSpreadsheet,
@@ -56,6 +57,7 @@ export const NAV: NavItem[] = [
 
   { href: "/meu-painel", label: "Meu painel", icon: Smile, staffOnly: true },
   { href: "/equipe", label: "Equipe", icon: UsersRound, module: "payroll" },
+  { href: "/unidades", label: "Unidades", icon: Building2, feature: "filiais", ownerOnly: true, tour: "nav-unidades" },
 ];
 
 /** Agrupa os itens visíveis nas seções, na ordem de MENU_SECTIONS, sem seção vazia. */

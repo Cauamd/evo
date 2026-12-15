@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Crown, LogOut, Menu, Plus, Search, Settings, CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
+import { Bell, Building2, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Crown, LogOut, Menu, Plus, Search, Settings, CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
 import { Popover } from "@/components/ui/Popover";
 import { Avatar } from "@/components/ui/primitives";
 import { useCommand } from "./CommandMenu";
 import { usePeriod } from "@/lib/insights";
 import { toast } from "sonner";
 import { notificationHref } from "@evo/core";
-import { useCompany, useDismissNotifications, useMarkNotificationsRead, useNotifications, useRestoreNotifications, useSubscription } from "@evo/data";
+import { useCompany, useDismissNotifications, useMarkNotificationsRead, useNotifications, useRestoreNotifications, useSetMyUnit, useSubscription, useUnitScope } from "@evo/data";
 import { useAuth } from "@/lib/store/auth";
 import { PLAN_LABEL } from "@evo/core";
 import { MONTHS, MONTHS_SHORT, capitalize, cn } from "@/lib/format";
@@ -241,6 +241,49 @@ function UserMenu() {
   );
 }
 
+/** Seletor de unidade (F4 T4): Todas / Unidade 1 / Unidade 2. Filtra vendas, estoque e caixa; o que for registrado vai para a escolhida. */
+function UnitSwitcher() {
+  const scope = useUnitScope();
+  const trocar = useSetMyUnit();
+  if (!scope.multi) return null;
+  const label = scope.unit?.name ?? "Todas as unidades";
+  const opts: { id: string | null; name: string }[] = [{ id: null, name: "Todas as unidades" }, ...scope.units.map((u) => ({ id: u.id, name: u.name }))];
+  return (
+    <Popover
+      label={`Unidade: ${label}`}
+      triggerClassName={cn(iconBtn, "px-4")}
+      trigger={
+        <>
+          <Building2 className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
+          <span className="hidden max-w-[140px] truncate text-[13px] text-lav-clara md:inline">{label}</span>
+          <ChevronDown className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+        </>
+      }
+    >
+      {(close) => (
+        <ul className="w-[240px] p-2" role="listbox" aria-label="Escolher unidade">
+          {opts.map((u) => (
+            <li key={u.id ?? "todas"}>
+              <button
+                role="option"
+                aria-selected={scope.unitId === u.id}
+                onClick={() => {
+                  trocar.mutate(u.id, { onError: (e) => toast.error(e.message) });
+                  close();
+                }}
+                className={cn("flex w-full items-center rounded-[10px] px-3 py-2.5 text-left text-[14px]", scope.unitId === u.id ? "bg-lav-clara font-medium text-ink" : "text-lav-suave hover:bg-surface-2 hover:text-lav-clara")}
+              >
+                {u.name}
+              </button>
+            </li>
+          ))}
+          <li className="t-caption px-3 pb-1 pt-2 text-lav-suave/80">Em “Todas”, o que você registrar vai para a unidade principal.</li>
+        </ul>
+      )}
+    </Popover>
+  );
+}
+
 export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
   const setCmd = useCommand((s) => s.setOpen);
   return (
@@ -259,6 +302,7 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
         <kbd className="t-tag ml-auto hidden rounded-[6px] border border-[var(--line)] px-1.5 py-0.5 text-lav-suave sm:inline">Ctrl K</kbd>
       </button>
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
+        <UnitSwitcher />
         <div className="hidden sm:block" data-tour="period">
           <PeriodPicker />
         </div>

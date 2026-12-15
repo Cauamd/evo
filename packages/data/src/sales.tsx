@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCompany } from './company';
 import { DataError, fail } from './errors';
+import { useUnitScope } from './units';
 
 export interface SaleItem {
   id: string;
@@ -153,6 +154,9 @@ export interface SalesFilter {
 export function useSales(filter: SalesFilter = {}) {
   const { client, active } = useCompany();
   const companyId = active?.id ?? null;
+  // Com uma unidade escolhida no seletor, a lista mostra só as vendas dela (o histórico do cliente mostra todas).
+  const escopo = useUnitScope();
+  const unidade = filter.customerId ? null : escopo.unitId;
   return useQuery({
     queryKey: [
       'sales',
@@ -161,10 +165,12 @@ export function useSales(filter: SalesFilter = {}) {
       filter.to ?? null,
       filter.customerId ?? null,
       filter.limit ?? 1000,
+      unidade,
     ],
-    enabled: !!companyId,
+    enabled: !!companyId && !escopo.loading,
     queryFn: async (): Promise<Sale[]> => {
       let q = client.from('sales').select(COLUNAS).eq('company_id', companyId!);
+      if (unidade) q = q.eq('unit_id', unidade);
       if (filter.from) q = q.gte('sold_at', filter.from);
       if (filter.to) q = q.lt('sold_at', filter.to);
       if (filter.customerId) q = q.eq('customer_id', filter.customerId);
@@ -236,6 +242,8 @@ export interface NewSale {
   notes?: string | null;
   /** Hora em que a venda foi feita (fila offline). */
   soldAt?: string;
+  /** Unidade de quando a venda foi feita (fila offline do app). */
+  unitId?: string | null;
   lines: (SaleLineInput & { productId: string })[];
   payments: PaymentInput[];
 }
