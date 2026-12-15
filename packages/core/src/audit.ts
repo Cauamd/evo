@@ -77,6 +77,10 @@ export function auditText(e: Pick<AuditEntry, 'action' | 'detail'>): string {
       return `Cobrança nº ${String(d.number ?? '')} paga pelo Asaas`;
     case 'charge.refunded':
       return `Cobrança nº ${String(d.number ?? '')} estornada no Asaas`;
+    case 'brand.update':
+      return 'Mudou a marca própria (cores e dados do recibo)';
+    case 'brand.reset':
+      return 'Voltou a marca para o padrão Evo';
     default:
       return e.action;
   }

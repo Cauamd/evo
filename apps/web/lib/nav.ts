@@ -88,6 +88,7 @@ export const PAGE_TITLES: Record<string, string> = {
   ...Object.fromEntries(NAV.map((n) => [n.href, n.label])),
   "/planos": "Planos",
   "/configuracoes": "Configurações",
+  "/perfil": "Perfil e marca",
   "/auditoria": "Registro de alterações",
   "/assinatura": "Assinatura",
   "/importar": "Importar planilha",

@@ -12,16 +12,19 @@ export function Icone({
   tamanho = 24,
   cor = 'ink',
   espessura = 1.75,
+  corHex,
 }: {
   icone: LucideIcon;
   tamanho?: number;
   cor?: ColorToken;
   espessura?: number;
+  /** Cor fora dos tokens (marca própria). Vence `cor`. */
+  corHex?: string | undefined;
 }) {
   return (
     <Componente
       size={tamanho}
-      color={colors[cor]}
+      color={corHex ?? colors[cor]}
       strokeWidth={espessura}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"

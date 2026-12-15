@@ -6,6 +6,7 @@ import {
   useCompanyProfile,
   useDeleteMyAccount,
   useExportData,
+  useFeature,
   useModules,
   useRequestCompanyDeletion,
   useSaveCompanyProfile,
@@ -52,6 +53,7 @@ export default function Configuracoes() {
   const router = useRouter();
   const { active } = useCompany();
   const dono = active?.role === 'owner';
+  const marcaPropria = useFeature('marca-propria');
   const { has } = useModules();
   const escreve = useWritable();
   const { signOut } = useAuth();
@@ -194,6 +196,15 @@ export default function Configuracoes() {
                 Agora é por pessoa: em Usuários e convites, toque em Acesso e escolha o perfil (Gerente, Vendedor, Caixa, Estoquista) ou ajuste tela por tela.
               </Texto>
               <Botao titulo="Abrir Usuários e convites" variante="secundario" cheio onPress={() => router.push(rota('/equipe'))} />
+            </Secao>
+          ) : null}
+
+          {dono && marcaPropria ? (
+            <Secao titulo="Marca própria">
+              <Texto v="legenda" cor="inkSoft">
+                O app já usa o logo e a cor da sua empresa. Para mudar, use o computador.
+              </Texto>
+              <Botao titulo="Como mudar a marca" variante="fantasma" cheio onPress={() => router.push(rota('/marca'))} />
             </Secao>
           ) : null}
 

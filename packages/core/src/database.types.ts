@@ -240,6 +240,7 @@ export type Database = {
       };
       companies: {
         Row: {
+          brand: NonNullable<Json>;
           created_at: string;
           created_by: string | null;
           customer_term: string;
@@ -262,6 +263,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          brand?: NonNullable<Json>;
           created_at?: string;
           created_by?: string | null;
           customer_term?: string;
@@ -283,6 +285,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          brand?: NonNullable<Json>;
           created_at?: string;
           created_by?: string | null;
           customer_term?: string;
@@ -2642,6 +2645,8 @@ export type Database = {
       };
       set_customer_reminders_paused: { Args: { p_customer: string; p_paused: boolean }; Returns: undefined };
       set_reminder_settings: { Args: { p: Json; p_company: string }; Returns: undefined };
+      set_company_brand: { Args: { p_brand: Json; p_company: string }; Returns: Json };
+      reset_company_brand: { Args: { p_company: string }; Returns: undefined };
       set_reminder_status: { Args: { p_reminder: string; p_status: string }; Returns: undefined };
       set_gateway_fees: { Args: { p_company: string; p_fees: Json }; Returns: undefined };
       create_entry_from_line: { Args: { p_category?: string; p_line: string }; Returns: undefined };

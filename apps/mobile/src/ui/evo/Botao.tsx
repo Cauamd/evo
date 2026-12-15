@@ -2,6 +2,8 @@ import type { ColorToken } from '@evo/ui-tokens';
 import type { LucideIcon } from 'lucide-react-native';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
+import { useCoresMarca } from '@/ui/marca/Marca';
+
 import { Icone } from './Icone';
 import { colors, sombra } from './tema';
 import { Texto } from './Texto';
@@ -47,6 +49,9 @@ export type BotaoProps = {
 export function Botao({ titulo, onPress, variante = 'primario', tamanho = 'md', carregando, desabilitado, icone, cheio }: BotaoProps) {
   const inativo = !!(carregando || desabilitado);
   const cor = COR_TEXTO[variante];
+  // Marca própria (Deluxe): o botão secundário usa a cor da empresa; o principal continua coral.
+  const marca = useCoresMarca();
+  const naMarca = variante === 'secundario' && marca;
   const soIcone = tamanho === 'icone';
   return (
     <Pressable
@@ -56,15 +61,15 @@ export function Botao({ titulo, onPress, variante = 'primario', tamanho = 'md', 
       accessibilityState={carregando ? { disabled: inativo, busy: true } : { disabled: inativo }}
       disabled={inativo}
       onPress={onPress}
-      style={variante === 'primario' && !inativo ? sombra('coral') : undefined}
+      style={naMarca ? { backgroundColor: marca.cor } : variante === 'primario' && !inativo ? sombra('coral') : undefined}
       className={`flex-row items-center justify-center ${TAMANHO[tamanho]} ${cheio ? 'self-stretch' : 'self-start'} ${inativo ? 'opacity-50' : ''} ${FUNDO[variante]}`}>
       {carregando ? (
-        <ActivityIndicator color={colors[cor]} />
+        <ActivityIndicator color={naMarca ? marca.texto : colors[cor]} />
       ) : (
         <>
-          {icone ? <Icone icone={icone} tamanho={20} cor={cor} /> : null}
+          {icone ? <Icone icone={icone} tamanho={20} cor={cor} {...(naMarca ? { corHex: marca.texto } : {})} /> : null}
           {soIcone ? null : (
-            <Texto v="corpo" peso={500} cor={cor} style={{ fontSize: tamanho === 'lg' ? 16 : 15 }}>
+            <Texto v="corpo" peso={500} cor={cor} style={{ fontSize: tamanho === 'lg' ? 16 : 15, ...(naMarca ? { color: marca.texto } : {}) }}>
               {titulo}
             </Texto>
           )}

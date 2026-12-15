@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Building2, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Crown, LogOut, Menu, Plus, Search, Settings, CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
+import { Bell, Building2, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Crown, LogOut, Menu, Plus, Search, Settings, CheckCircle2, AlertTriangle, Info, X, Palette } from "lucide-react";
 import { Popover } from "@/components/ui/Popover";
 import { Avatar } from "@/components/ui/primitives";
 import { useCommand } from "./CommandMenu";
@@ -220,6 +220,9 @@ function UserMenu() {
             <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden /> Nova empresa ou convites
           </Link>
           <div className="my-1 h-px bg-[var(--line)]" />
+          <Link href="/perfil" onClick={close} className="flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[14px] text-lav-suave hover:bg-surface-2 hover:text-lav-clara">
+            <Palette className="h-4 w-4" strokeWidth={1.75} aria-hidden /> Perfil e marca
+          </Link>
           <Link href="/configuracoes" onClick={close} className="flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[14px] text-lav-suave hover:bg-surface-2 hover:text-lav-clara">
             <Settings className="h-4 w-4" strokeWidth={1.75} aria-hidden /> Configurações
           </Link>
