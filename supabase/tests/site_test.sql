@@ -17,7 +17,7 @@ insert into public.products (company_id, kind, name, unit, price_cents, active) 
 select lives_ok(format($$ select public.save_site(%L, 'Cafe-do-Porto', 'sabor', %L) $$, :'empresa',
   jsonb_build_object('name', 'Café do Porto', 'slogan', 'O melhor café da rua', 'whatsapp', '(11) 98765-4321',
     'featured', jsonb_build_array(:'cafe', :'bolo'), 'contact_form', true, 'show_map', true,
-    'gallery', jsonb_build_array('https://evil.example/x.png'), 'segredo', 'não guarda'))), 'o dono salva o site');
+    'gallery', jsonb_build_array('https://evil.example/x.png'), 'segredo', 'não guarda')), 'o dono salva o site');
 select is((select slug from public.sites where company_id = :'empresa'), 'cafe-do-porto', 'endereço em minúsculas');
 select is((select content -> 'featured' from public.sites where company_id = :'empresa'), jsonb_build_array(:'cafe'), 'só produto ativo em destaque');
 select ok(not (select content ? 'segredo' from public.sites where company_id = :'empresa'), 'campo desconhecido não é guardado');
