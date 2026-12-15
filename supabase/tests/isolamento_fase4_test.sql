@@ -110,8 +110,8 @@ select is(public.iso_vazamentos(:'emp_b', 'ler'), '{}'::text[], 'a dona da A nã
 select is(public.iso_vazamentos(:'emp_b', 'alterar'), '{}'::text[], 'a dona da A não altera nenhuma linha da B');
 select is(public.iso_vazamentos(:'emp_b', 'apagar'), '{}'::text[], 'a dona da A não apaga nenhuma linha da B');
 select throws_ok(
-  format($$ insert into public.units (company_id, name) values (%L, 'Intrusa') $$, :'emp_b'), '42501', null,
-  'a dona da A não cria unidade na B'
+  format($$ insert into public.staff_tasks (company_id, employee_id, title) values (%L, %L, 'Tarefa intrusa') $$, :'emp_b', :'func_b'), '42501', null,
+  'a dona da A não cria tarefa para a equipe da B'
 );
 reset role;
 
