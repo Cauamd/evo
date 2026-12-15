@@ -24,7 +24,7 @@ Data: 2026-12-15. Plano em `docs/plano-fase-4.md`, referência `referencia/evo-s
 | T11 | Backup e histórico: antes e depois por campo, voltar um campo, retenção, arquivo cifrado no navegador, cópia diária (ADR 0031) | #99 |
 | T12 | Suporte e implantação: chamados com prazo em horas úteis, `/admin/suporte`, pedido de treinamento, passos que marcam sozinhos (ADR 0032) | #100 |
 | T13 | Meu perfil (dados e troca de senha conferindo a atual), Configurações em abas (Geral, Cobrança, Segurança), tour e primeiros passos com o Deluxe; Meu perfil e atalhos no app | #101 |
-| T14 | Teste de isolamento das 17 tabelas novas, E2E do Deluxe, este relatório e o roteiro do app (V20) | este PR |
+| T14 | Teste de isolamento das 17 tabelas novas, E2E do Deluxe, este relatório e o roteiro do app (V20) | #102 |
 
 ## Como testar na web
 
@@ -79,6 +79,6 @@ Fora do escopo desta fase ou sem teste ainda:
 ## Riscos
 
 - **Asaas sem teste real:** o formato do webhook e os erros da API vêm da documentação. A primeira cobrança de verdade deve ser acompanhada.
-- **Pilha de 16 PRs:** a mescla precisa seguir a ordem (#86 → #101 → T14). Uma correção num PR do meio tem que ser levada para os seguintes.
+- **Pilha de 16 PRs:** a mescla precisa seguir a ordem (#86 → #102). Uma correção num PR do meio tem que ser levada para os seguintes.
 - **Troca de e-mail:** o e-mail novo só vale depois do link de confirmação. Sem SMTP em produção, o link não chega, e a troca de e-mail fica sem efeito até configurar.
 - **Conferência da senha atual:** a troca de senha confere a senha atual entrando de novo. Muitas tentativas erradas caem no limite de login do Supabase, que é o comportamento esperado.

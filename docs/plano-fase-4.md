@@ -230,4 +230,4 @@ Cada tarefa: lint, typecheck, Vitest, pgTAP e Playwright verdes no CI. Funciona 
 | T11 Backup e histórico (gatilhos, voltar campo, retenção, arquivo cifrado no navegador, cópia diária; aba Segurança; histórico no app) | em revisão; cópia diária depende dos segredos no Vault | #99 |
 | T12 Suporte e implantação (chamados com prazo em horas úteis, `/admin/suporte`, treinamento, passos automáticos; suporte no app) | em revisão; e-mail de resposta depende do Resend | #100 |
 | T13 Perfil e configurações (`/perfil` com dados e troca de senha conferindo a atual; `/configuracoes` com Geral, Cobrança e Segurança; tour e primeiros passos com o Deluxe; Meu perfil e atalhos no app) | em revisão; no app o e-mail muda só pelo computador | #101 |
-| T14 Fechamento (isolamento das tabelas novas, E2E do Deluxe, `relatorio-fase-4.md`, roteiro V20 do app) | em revisão; E2E da cobrança espera a chave do Asaas | — |
+| T14 Fechamento (isolamento das tabelas novas, E2E do Deluxe, `relatorio-fase-4.md`, roteiro V20 do app) | em revisão; E2E da cobrança espera a chave do Asaas | #102 |
