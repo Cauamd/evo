@@ -205,7 +205,7 @@ export function brandTokens(brand: Brand): BrandTokens {
 export const BRAND_CACHE_KEY = 'evo-brand-vars';
 
 /** Telas fora do sistema (entrada, páginas públicas e /admin): ficam sempre com o padrão Evo. */
-export const BRAND_FREE_PATHS = /^\/(admin|r|o|recibo|privacidade|termos|login|cadastro|empresa|nova-senha)(\/|$)/;
+export const BRAND_FREE_PATHS = /^\/(?:site\/[^/]+|admin|r|o|recibo|privacidade|termos|login|cadastro|empresa|nova-senha)(\/|$)/;
 
 /** Script inline do <head>: sem cache, fica o padrão Evo do CSS. */
 export const BRAND_BOOT_SCRIPT = `try{if(!${BRAND_FREE_PATHS.toString()}.test(location.pathname)){var t=JSON.parse(localStorage.getItem("${BRAND_CACHE_KEY}")||"null");if(t){var r=document.documentElement;for(var k in t.vars)r.style.setProperty(k,t.vars[k]);r.dataset.theme=t.theme;r.dataset.density=t.density}}}catch(e){}`;

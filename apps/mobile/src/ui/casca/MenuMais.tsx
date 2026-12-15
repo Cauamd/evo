@@ -23,8 +23,7 @@ import {
   UsersRound,
   Wallet,
   Workflow,
-  type LucideIcon,
-} from 'lucide-react-native';
+  type LucideIcon, Globe } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { rota } from '@/lib/ir';
@@ -69,6 +68,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
   const temDre = useFeature('dre-fluxo');
   const temConciliacao = useFeature('conciliacao');
   const temCobranca = useFeature('cobranca');
+  const temSite = useFeature('landing-basica');
   const planoPagar = PLAN_LABEL[FEATURES.find((f) => f.id === 'contas-pagar')?.minPlan ?? 'completo'];
 
   const doModulo: Item[] = activeModules(modules)
@@ -83,6 +83,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
     ...(modules.includes('reports') && modules.includes('purchases') && can('see_costs') ? [{ chave: 'relatorio-compras', rotulo: 'Relatório de compras', icone: ChartColumn, rota: '/relatorio-compras' }] : []),
     ...(modules.includes('sales') ? [{ chave: 'receber', rotulo: 'A receber', icone: Wallet, rota: '/receber' }] : []),
     ...(modules.includes('sales') && temCobranca ? [{ chave: 'cobrancas', rotulo: 'Cobranças', icone: QrCode, rota: '/cobrancas' }] : []),
+    ...(temSite ? [{ chave: 'site', rotulo: 'Meu site', icone: Globe, rota: '/site', secao: 'empresa' as const }] : []),
     { chave: 'avisos', rotulo: 'Avisos', icone: Bell, rota: '/avisos' },
     { chave: 'configuracoes', rotulo: 'Configurações', icone: Settings, rota: '/configuracoes' },
     ...(dono

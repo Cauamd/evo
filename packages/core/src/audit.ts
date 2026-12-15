@@ -12,7 +12,7 @@ export interface AuditEntry {
   detail: Record<string, unknown>;
 }
 
-export type NotificationKind = 'stock_low' | 'receivable_due' | 'subscription' | 'birthday' | 'customer_idle' | 'charge_paid' | 'reminder_due';
+export type NotificationKind = 'stock_low' | 'receivable_due' | 'subscription' | 'birthday' | 'customer_idle' | 'charge_paid' | 'reminder_due' | 'site_lead';
 
 export interface AppNotification {
   id: string;
@@ -81,16 +81,21 @@ export function auditText(e: Pick<AuditEntry, 'action' | 'detail'>): string {
       return 'Mudou a marca própria (cores e dados do recibo)';
     case 'brand.reset':
       return 'Voltou a marca para o padrão Evo';
+    case 'site.publish':
+      return 'Publicou o site do negócio';
+    case 'site.unpublish':
+      return 'Tirou o site do ar';
     default:
       return e.action;
   }
 }
 
 /** Para onde o aviso leva. */
-export function notificationHref(n: Pick<AppNotification, 'kind'>): '/receber' | '/estoque' | '/clientes' | '/cobrancas' | '/cobrancas?aba=lembretes' | '/' {
+export function notificationHref(n: Pick<AppNotification, 'kind'>): '/receber' | '/estoque' | '/clientes' | '/cobrancas' | '/cobrancas?aba=lembretes' | '/site?aba=contatos' | '/' {
   if (n.kind === 'receivable_due') return '/receber';
   if (n.kind === 'charge_paid') return '/cobrancas';
   if (n.kind === 'reminder_due') return '/cobrancas?aba=lembretes';
+  if (n.kind === 'site_lead') return '/site?aba=contatos';
   if (n.kind === 'birthday' || n.kind === 'customer_idle') return '/clientes';
   if (n.kind === 'stock_low') return '/estoque';
   return '/';

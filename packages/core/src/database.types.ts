@@ -8,6 +8,81 @@ export type Database = {
   };
   public: {
     Tables: {
+      sites: {
+        Row: {
+          company_id: string;
+          content: NonNullable<Json>;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          model: string;
+          published: boolean;
+          published_at: string | null;
+          slug: string;
+          updated_at: string;
+        };
+        Insert: {
+          company_id: string;
+          content?: NonNullable<Json>;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          model?: string;
+          published?: boolean;
+          published_at?: string | null;
+          slug: string;
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          content?: NonNullable<Json>;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          model?: string;
+          published?: boolean;
+          published_at?: string | null;
+          slug?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      site_leads: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          id: string;
+          ip_hash: string | null;
+          message: string;
+          name: string;
+          phone: string;
+          read_at: string | null;
+          site_id: string;
+        };
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          ip_hash?: string | null;
+          message: string;
+          name: string;
+          phone: string;
+          read_at?: string | null;
+          site_id: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          ip_hash?: string | null;
+          message?: string;
+          name?: string;
+          phone?: string;
+          read_at?: string | null;
+          site_id?: string;
+        };
+        Relationships: [];
+      };
       admin_access_logs: {
         Row: {
           action: string;
@@ -2646,6 +2721,9 @@ export type Database = {
       set_customer_reminders_paused: { Args: { p_customer: string; p_paused: boolean }; Returns: undefined };
       set_reminder_settings: { Args: { p: Json; p_company: string }; Returns: undefined };
       set_company_brand: { Args: { p_brand: Json; p_company: string }; Returns: Json };
+      save_site: { Args: { p_company: string; p_content: Json; p_model: string; p_slug: string }; Returns: Json };
+      set_site_published: { Args: { p_company: string; p_published: boolean }; Returns: undefined };
+      mark_site_leads_read: { Args: { p_company: string }; Returns: undefined };
       reset_company_brand: { Args: { p_company: string }; Returns: undefined };
       set_reminder_status: { Args: { p_reminder: string; p_status: string }; Returns: undefined };
       set_gateway_fees: { Args: { p_company: string; p_fees: Json }; Returns: undefined };
