@@ -8,7 +8,7 @@ import { useUI } from "@/lib/store/ui";
 import { useAuth } from "@/lib/store/auth";
 import { cn } from "@/lib/format";
 import { Cube, LogoHorizontal } from "@/components/brand/Logo";
-import { useCompany, useModules } from "@evo/data";
+import { useCompany, useModules, useMyAccess } from "@evo/data";
 import { UpgradeCard } from "./UpgradeCard";
 import { useNavEntries } from "./useNav";
 
@@ -30,7 +30,14 @@ export function SidebarContent({ collapsed, onNavigate, mobile }: { collapsed: b
   const toggle = useUI((s) => s.toggleSidebar);
   const logout = useAuth((s) => s.logout);
   const { active: company } = useCompany();
-  const { loading, error, refetch } = useModules();
+  const modulesState = useModules();
+  const access = useMyAccess();
+  const loading = modulesState.loading || (company?.role === "staff" && access.isLoading);
+  const error = modulesState.error || (company?.role === "staff" && access.isError);
+  const refetch = () => {
+    modulesState.refetch();
+    if (access.isError) void access.refetch();
+  };
   const groups = useNavEntries();
   const pillId = mobile ? "nav-pill-mobile" : "nav-pill";
 

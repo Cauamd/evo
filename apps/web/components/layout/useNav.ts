@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { FEATURES, LEVELED_MODULES, PLAN_LABEL, hasFeature, hasModuleLevel, minPlanForModule, vocabLabel, type LeveledModule, type PlanId } from "@evo/core";
-import { useCompany, useModules, usePlan, useVocab } from "@evo/data";
+import { FEATURES, LEVELED_MODULES, PLAN_LABEL, canRoute, hasFeature, hasModuleLevel, minPlanForModule, vocabLabel, type LeveledModule, type PlanId } from "@evo/core";
+import { useCompany, useModules, useMyAccess, usePlan, useVocab } from "@evo/data";
 import { groupNav, visibleNav, type NavItem, type NavSection } from "@/lib/nav";
 
 export interface NavEntry extends NavItem {
@@ -43,8 +43,12 @@ export function useNavEntries(): { section: NavSection; label: string; items: Na
   const plan = usePlan();
   const vocab = useVocab();
   const owner = active?.role === "owner";
+  const access = useMyAccess();
+  const actor = owner ? null : access.data;
   return useMemo(() => {
-    const items = visibleNav({ modules, owner }).map((n) => ({ ...n, label: vocabLabel(n.label, vocab) }));
+    // Funcionário: enquanto o acesso carrega, o menu espera (sem mostrar e depois sumir).
+    if (!owner && !actor) return [];
+    const items = visibleNav({ modules, owner, canRoute: (href) => canRoute(actor ?? null, href) }).map((n) => ({ ...n, label: vocabLabel(n.label, vocab) }));
     return groupNav(navEntries(items, plan));
-  }, [modules, owner, plan, vocab]);
+  }, [modules, owner, actor, plan, vocab]);
 }

@@ -1,5 +1,5 @@
-import { inviteStaffSchema, ROLE_LABEL, type InviteStaffValues } from '@evo/core';
-import { AuthError, useCancelInvite, useCompany, useInviteStaff, useRemoveMember, useTeam } from '@evo/data';
+import { inviteStaffSchema, PROFILE_LABEL, ROLE_LABEL, type InviteStaffValues } from '@evo/core';
+import { AuthError, useCancelInvite, useCompany, useInviteStaff, useRemoveMember, useSetMemberBlocked, useTeam, type TeamMember } from '@evo/data';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as Linking from 'expo-linking';
 import { useState } from 'react';
@@ -7,7 +7,8 @@ import { Controller, useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
 import { Page } from '@/ui/casca/Page';
-import { Aviso, Avatar, Botao, Campo, Card, Confirmar, Texto } from '@/ui/evo';
+import { AcessoFuncionario } from '@/ui/equipe/AcessoFuncionario';
+import { Aviso, Avatar, Botao, Campo, Card, Confirmar, Selo, Texto } from '@/ui/evo';
 
 function Titulo({ children }: { children: string }) {
   return (
@@ -17,7 +18,7 @@ function Titulo({ children }: { children: string }) {
   );
 }
 
-/** Só o dono: convida funcionário por e-mail e remove quem saiu. */
+/** Só o dono: convida por e-mail, define o acesso de cada um (ADR 0030), bloqueia e remove. */
 export default function Equipe() {
   const { active } = useCompany();
   const dono = active?.role === 'owner';
@@ -26,6 +27,8 @@ export default function Equipe() {
   const convidar = useInviteStaff(companyId);
   const cancelar = useCancelInvite(companyId);
   const remover = useRemoveMember(companyId);
+  const bloquear = useSetMemberBlocked(companyId);
+  const [editando, setEditando] = useState<TeamMember | null>(null);
   const [erroGeral, setErroGeral] = useState('');
   const [aviso, setAviso] = useState('');
   const [saindo, setSaindo] = useState<{ userId: string; rotulo: string } | null>(null);
@@ -58,7 +61,7 @@ export default function Equipe() {
     <Page titulo="Usuários e convites" voltar>
       <View className="gap-6">
         <Texto v="corpo" cor="inkSoft">
-          {active?.name}. Funcionários vendem e cadastram; só você vê custos e cancela vendas.
+          {active?.name}. Cada funcionário vê só o que o perfil dele libera.
         </Texto>
         {!dono ? <Aviso tom="erro" texto="Só o dono da empresa vê a equipe." /> : null}
         {dono ? (
@@ -79,17 +82,39 @@ export default function Equipe() {
               <Titulo>Quem acessa</Titulo>
               {equipe.isError ? <Aviso tom="erro" texto="Não deu para carregar a equipe agora. Tente de novo em instantes." /> : null}
               {equipe.data?.members.map((m) => (
-                <Card key={m.userId} className="flex-row items-center gap-3">
-                  <Avatar nome={m.name || m.email} />
-                  <View className="min-w-0 flex-1">
-                    <Texto v="corpo" peso={500} numberOfLines={1}>
-                      {m.name || m.email}
-                    </Texto>
-                    <Texto v="legenda" cor="inkSoft" numberOfLines={1}>
-                      {m.email} · {ROLE_LABEL[m.role]}
-                    </Texto>
+                <Card key={m.userId} className="gap-3">
+                  <View className="flex-row items-center gap-3">
+                    <Avatar nome={m.name || m.email} />
+                    <View className="min-w-0 flex-1">
+                      <Texto v="corpo" peso={500} numberOfLines={1}>
+                        {m.name || m.email}
+                      </Texto>
+                      <Texto v="legenda" cor="inkSoft" numberOfLines={1}>
+                        {m.email} · {m.role === 'owner' ? ROLE_LABEL.owner : PROFILE_LABEL[m.profile]}
+                      </Texto>
+                    </View>
+                    {m.blockedAt ? <Selo texto="Bloqueado" tom="erro" /> : null}
                   </View>
-                  {m.role !== 'owner' ? <Botao titulo="Remover" variante="fantasma" onPress={() => setSaindo({ userId: m.userId, rotulo: m.name || m.email })} /> : null}
+                  {m.role !== 'owner' ? (
+                    <View className="flex-row flex-wrap gap-2">
+                      <Botao titulo="Acesso" variante="secundario" onPress={() => setEditando(m)} />
+                      <Botao
+                        titulo={m.blockedAt ? 'Liberar' : 'Bloquear'}
+                        variante="fantasma"
+                        carregando={bloquear.isPending && bloquear.variables?.userId === m.userId}
+                        onPress={() =>
+                          bloquear.mutate(
+                            { userId: m.userId, blocked: !m.blockedAt },
+                            {
+                              onSuccess: () => setAviso(m.blockedAt ? 'Acesso liberado.' : 'Acesso bloqueado. A pessoa não vê mais nada da empresa.'),
+                              onError: () => setErroGeral('Não deu para mudar o acesso agora. Tente de novo.'),
+                            },
+                          )
+                        }
+                      />
+                      <Botao titulo="Remover" variante="fantasma" onPress={() => setSaindo({ userId: m.userId, rotulo: m.name || m.email })} />
+                    </View>
+                  ) : null}
                 </Card>
               ))}
             </View>
@@ -114,6 +139,7 @@ export default function Equipe() {
           </>
         ) : null}
       </View>
+      {companyId ? <AcessoFuncionario companyId={companyId} membro={editando} aoFechar={() => setEditando(null)} /> : null}
       <Confirmar
         aberta={!!saindo}
         aoFechar={() => setSaindo(null)}

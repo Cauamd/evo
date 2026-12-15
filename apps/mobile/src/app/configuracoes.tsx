@@ -1,6 +1,5 @@
 import { EXPORT_KINDS, SEGMENTS, companyProfileSchema, exportFileName, exportHeader, exportRows, formatDate, maskDocument, mascararTelefone, planDisplayName, subscriptionBanner, type CompanyProfileValues, type ExportKind } from '@evo/core';
 import {
-  PERMISSIONS,
   useAuth,
   useCancelCompanyDeletion,
   useCompany,
@@ -13,7 +12,6 @@ import {
   useSaveSettings,
   useSubscription,
   useWritable,
-  type Permission,
 } from '@evo/data';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
@@ -24,7 +22,7 @@ import { View } from 'react-native';
 import { compartilharCsv } from '@/lib/csv';
 import { rota } from '@/lib/ir';
 import { Page } from '@/ui/casca/Page';
-import { Aviso, Botao, Campo, Card, Chip, ErroTela, Interruptor, Sheet, Skeleton, Texto } from '@/ui/evo';
+import { Aviso, Botao, Campo, Card, Chip, ErroTela, Sheet, Skeleton, Texto } from '@/ui/evo';
 
 type TextoCampo = Exclude<keyof CompanyProfileValues, 'segment'>;
 type Apagar = 'empresa' | 'conta' | null;
@@ -192,16 +190,10 @@ export default function Configuracoes() {
               <Texto v="corpo" peso={500}>
                 O que o funcionário pode fazer
               </Texto>
-              {PERMISSIONS.map((perm) => (
-                <Interruptor
-                  key={perm.key}
-                  rotulo={perm.label}
-                  dica={perm.description}
-                  valor={p.settings.permissions[perm.key]}
-                  desabilitado={salvarRegras.isPending}
-                  onChange={(v) => void mudarRegra({ permissions: { [perm.key]: v } as Partial<Record<Permission, boolean>> })}
-                />
-              ))}
+              <Texto v="legenda" cor="inkSoft">
+                Agora é por pessoa: em Usuários e convites, toque em Acesso e escolha o perfil (Gerente, Vendedor, Caixa, Estoquista) ou ajuste tela por tela.
+              </Texto>
+              <Botao titulo="Abrir Usuários e convites" variante="secundario" cheio onPress={() => router.push(rota('/equipe'))} />
             </Secao>
           ) : null}
 
