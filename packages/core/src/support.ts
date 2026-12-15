@@ -185,7 +185,7 @@ export const DEPLOY_STEPS: {
     id: 'equipe',
     title: 'Equipe',
     text: 'Convide quem trabalha com você e escolha o que cada um vê.',
-    href: '/equipe',
+    href: '/configuracoes',
     cta: 'Convidar',
   },
   {
@@ -199,7 +199,7 @@ export const DEPLOY_STEPS: {
     id: 'cobranca',
     title: 'Cobrança',
     text: 'Ligue a sua conta Asaas para Pix e boleto com baixa sozinha.',
-    href: '/configuracoes',
+    href: '/configuracoes?aba=cobranca',
     cta: 'Conectar',
   },
   {

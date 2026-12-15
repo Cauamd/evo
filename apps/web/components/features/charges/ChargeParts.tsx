@@ -117,7 +117,7 @@ export function ChargeModal({ onClose, preset }: { onClose: () => void; preset?:
     >
       <div className="grid gap-4 sm:grid-cols-2">
         {!conta.isLoading && !conta.data && (
-          <Callout tone="info" className="sm:col-span-2" title="Ligue a sua conta Asaas" action={<Button size="sm" variant="primary" href="/configuracoes">Configurações</Button>}>
+          <Callout tone="info" className="sm:col-span-2" title="Ligue a sua conta Asaas" action={<Button size="sm" variant="primary" href="/configuracoes?aba=cobranca">Ligar o Asaas</Button>}>
             A cobrança é criada na conta do seu negócio. Ligue em Configurações → Cobrança.
           </Callout>
         )}

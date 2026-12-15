@@ -59,7 +59,7 @@ function ChargesList() {
         <Button variant="primary" icon={<Plus className="h-4 w-4" strokeWidth={2} />} onClick={() => setNovo(true)}>Nova cobrança</Button>
       </div>
       {!conta.isLoading && !conta.data && (
-        <Callout tone="info" title="Ligue a sua conta Asaas para cobrar" action={<Button size="sm" variant="primary" href="/configuracoes">Configurações</Button>}>
+        <Callout tone="info" title="Ligue a sua conta Asaas para cobrar" action={<Button size="sm" variant="primary" href="/configuracoes?aba=cobranca">Ligar o Asaas</Button>}>
           O dinheiro cai direto na conta do seu negócio. O Evo só cria a cobrança e dá baixa quando o cliente paga.
         </Callout>
       )}
