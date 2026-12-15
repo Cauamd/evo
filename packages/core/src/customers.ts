@@ -51,7 +51,7 @@ export const customerSchema = z.object({
   district: z.string().trim().max(80),
   city: z.string().trim().max(80),
   state: z.string().trim().max(2),
-  birthday: z.string().refine((v) => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v), 'Data inválida'),
+  birthday: z.string().refine((v) => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v), 'Use a data como 21/05/1990'),
   notes: z.string().trim().max(2000, 'Use até 2000 letras'),
   stage: z.enum(['talking', 'in_progress', 'done']),
   tags: z
@@ -173,4 +173,14 @@ export function formatAddress(a: Address | null | undefined): string {
   const rua = [a.street, a.number].filter(Boolean).join(', ');
   const cidade = [a.city, a.state].filter(Boolean).join('/');
   return [rua, a.district, cidade].filter(Boolean).join(' · ');
+}
+
+/** Busca de cliente por nome (sem acento nem caixa), telefone ou documento (só dígitos). Termo vazio casa com todos. */
+export function customerMatches(c: { name: string; phone?: string | null; document?: string | null }, termo: string): boolean {
+  const t = termo.trim();
+  if (!t) return true;
+  const sem = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  if (sem(c.name).includes(sem(t))) return true;
+  const dig = t.replace(/\D/g, '');
+  return dig.length >= 3 && ((c.phone ?? '').replace(/\D/g, '').includes(dig) || (c.document ?? '').replace(/\D/g, '').includes(dig));
 }

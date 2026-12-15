@@ -1,32 +1,31 @@
 import { isModuleKey, moduleInfo } from '@evo/core';
 import { useModules } from '@evo/data';
-import { Link, useLocalSearchParams } from 'expo-router';
-import { Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { LayoutGrid } from 'lucide-react-native';
 
-import { Carregando, LinkTexto } from '@/ui/primitives';
+import { Page } from '@/ui/casca/Page';
+import { Botao, Skeleton, Vazio } from '@/ui/evo';
 
-/** Tela de cada módulo. Na Fase 0 só mostra "em breve"; as telas reais chegam com a Fase 1. */
+/** Módulo sem tela no app (link antigo ou direto): avisa que funciona na web e leva ao início. Não aparece no Mais (F3). */
 export default function Modulo() {
   const { key } = useLocalSearchParams<{ key: string }>();
+  const router = useRouter();
   const { has, loading } = useModules();
-  if (loading) return <Carregando />;
   const info = key && isModuleKey(key) ? moduleInfo(key) : undefined;
   const ligado = !!info && has(info.key);
 
   return (
-    <SafeAreaView className="flex-1 bg-base">
-      <View className="flex-1 justify-center gap-3 px-6">
-        <Text accessibilityRole="header" className="text-[28px] font-bold text-lav-clara">
-          {!info ? 'Módulo não encontrado' : ligado ? `${info.label}: em breve` : `${info.label} está desligado`}
-        </Text>
-        <Text className="text-[16px] text-lav-suave">
-          {ligado ? 'Este módulo está ligado para a sua empresa. A tela chega nas próximas etapas.' : 'Seus dados continuam salvos. Ao ligar o módulo, ele volta na hora.'}
-        </Text>
-        <Link href="/" asChild>
-          <LinkTexto texto="Voltar ao início" onPress={() => {}} />
-        </Link>
-      </View>
-    </SafeAreaView>
+    <Page titulo={info?.label ?? 'Módulo'} voltar>
+      {loading ? (
+        <Skeleton className="h-32 rounded-card" />
+      ) : (
+        <Vazio
+          icone={LayoutGrid}
+          titulo={!info ? 'Módulo não encontrado' : ligado ? `${info.label} fica no computador` : `${info.label} está desligado`}
+          texto={ligado ? 'Este módulo está ligado e funciona no Evo pelo navegador do computador. No app ele não tem tela.' : 'Seus dados continuam salvos. Ao ligar o módulo, ele volta na hora.'}
+          acao={<Botao titulo="Voltar ao início" variante="secundario" onPress={() => router.replace('/')} />}
+        />
+      )}
+    </Page>
   );
 }

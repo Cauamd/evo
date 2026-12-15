@@ -74,7 +74,9 @@ export function Combobox({ value, onChange, options, placeholder = "Escolha…",
       <button
         type="button"
         id={id}
+        role="combobox"
         aria-haspopup="listbox"
+        aria-controls={open ? listId : undefined}
         aria-expanded={open}
         aria-label={aria["aria-label"]}
         aria-invalid={invalid || undefined}

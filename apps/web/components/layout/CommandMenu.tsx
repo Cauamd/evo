@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { useMounted } from "@/lib/useMounted";
 import { Plus, Search, Settings, Crown, CornerDownLeft } from "lucide-react";
 import { useModules } from "@evo/data";
-import { NAV } from "@/lib/nav";
+import { useNavEntries } from "./useNav";
 
 interface CmdState {
   open: boolean;
@@ -25,6 +25,7 @@ export function CommandMenu() {
   const { open, setOpen } = useCommand();
   const router = useRouter();
   const { modules } = useModules();
+  const navItems = useNavEntries().flatMap((g) => g.items);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -98,7 +99,7 @@ export function CommandMenu() {
                 </Command.Group>
 
                 <Command.Group heading="Ir para" className="cmdk-group">
-                  {NAV.filter((n) => modules.includes(n.module)).map((n) => (
+                  {navItems.map((n) => (
                     <Command.Item key={n.href} className={itemCls} onSelect={() => go(n.href)} value={`ir ${n.label}`}>
                       <n.icon className="h-4 w-4" strokeWidth={1.75} /> {n.label}
                     </Command.Item>

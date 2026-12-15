@@ -33,7 +33,10 @@ interface AuthState {
   signup: (a: SignupInput) => Promise<Session | null>;
   resetPassword: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
-  updateProfile: (patch: Partial<Pick<Session, "name" | "business" | "phone" | "email">>) => void;
+  /** Salva nome e WhatsApp; o e-mail novo só vale depois do link de confirmação. Devolve true se pediu troca de e-mail. */
+  updateProfile: (patch: Partial<Pick<Session, "name" | "business" | "phone" | "email">>) => Promise<boolean>;
+  /** Confere a senha atual e troca pela nova. */
+  changePassword: (current: string, next: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -71,7 +74,7 @@ export const useAuth = create<AuthState>()((set, get) => ({
       // "Lembrar de mim" desmarcado: a sessão só vale enquanto o navegador estiver aberto.
       const esquecer = localStorage.getItem(REMEMBER_KEY) === "0" && !sessionStorage.getItem(TAB_KEY);
       if (data.session && esquecer) {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: "local" });
         apply(null);
         return;
       }
@@ -126,18 +129,30 @@ export const useAuth = create<AuthState>()((set, get) => ({
     if (error) fail(error);
   },
 
-  updateProfile(patch) {
+  async updateProfile(patch) {
     const atual = get().session;
-    if (!atual) return;
-    set({ session: { ...atual, ...patch } });
+    if (!atual) return false;
     const { email, ...dados } = patch;
-    void supabase.auth.updateUser({ ...(email && email !== atual.email ? { email } : {}), data: dados });
+    const trocaEmail = !!email && email !== atual.email;
+    const { error } = await supabase.auth.updateUser({ ...(trocaEmail ? { email } : {}), data: dados });
+    if (error) fail(error);
+    set({ session: { ...atual, ...dados } });
+    return trocaEmail;
+  },
+
+  async changePassword(current, next) {
+    const atual = get().session;
+    if (!atual) throw new AuthError("Entre de novo para trocar a senha.");
+    const conf = await supabase.auth.signInWithPassword({ email: atual.email, password: current });
+    if (conf.error) throw new AuthError("A senha atual não confere.");
+    const { error } = await supabase.auth.updateUser({ password: next });
+    if (error) fail(error);
   },
 
   logout() {
     sessionStorage.removeItem(TAB_KEY);
     set({ session: null });
-    void supabase.auth.signOut();
+    void supabase.auth.signOut({ scope: "local" });
   },
 }));
 

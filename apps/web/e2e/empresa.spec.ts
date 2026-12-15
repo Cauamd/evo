@@ -19,7 +19,7 @@ test("duas empresas não enxergam uma à outra", async ({ browser }) => {
 
   // O dono da Padaria também não vê convites nem equipe da Loja da Ana
   await bruno.goto("/configuracoes");
-  await expect(bruno.getByRole("heading", { name: "Equipe" })).toBeVisible();
+  await expect(bruno.getByRole("heading", { name: "Usuários e convites" })).toBeVisible();
   await expect(bruno.getByText(/ana-/)).toHaveCount(0);
 });
 
@@ -48,11 +48,17 @@ test("dono convida um funcionário novo por e-mail: ele define a senha, aceita e
 
   // funcionário não vê a equipe
   await staff.goto("/configuracoes");
-  await expect(staff.getByRole("heading", { name: "Equipe" })).toHaveCount(0);
+  await expect(staff.getByRole("heading", { name: "Usuários e convites" })).toHaveCount(0);
 
   // o dono vê o funcionário na equipe
   await dono.reload();
   await expect(dono.getByRole("list", { name: "Membros" }).getByText(staffEmail).first()).toBeVisible({ timeout: 20_000 });
+
+  // F4 T2: o dono muda o perfil de acesso do funcionário (teste grátis = Deluxe, perfis liberados)
+  await dono.getByRole("button", { name: /^Acesso de / }).first().click();
+  await dono.getByLabel("Perfil de acesso").selectOption({ label: "Caixa" });
+  await dono.getByRole("button", { name: "Salvar acesso" }).click();
+  await expect(dono.getByRole("list", { name: "Membros" }).getByText("Caixa", { exact: true })).toBeVisible({ timeout: 20_000 });
 });
 
 test("convite para quem já tem conta aparece ao entrar e a pessoa passa a ter duas empresas", async ({ browser }) => {

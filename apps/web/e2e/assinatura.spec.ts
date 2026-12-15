@@ -33,5 +33,5 @@ test("teste vencido: cai no Essencial, cadastra no limite e exporta", async ({ p
   await expect(page.getByText("Teste vencido")).toBeVisible({ timeout: 15_000 });
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Produtos e estoque" }).click();
-  expect((await download).suggestedFilename()).toBe("evo-products.csv");
+  expect((await download).suggestedFilename()).toBe("evo-produtos.csv");
 });

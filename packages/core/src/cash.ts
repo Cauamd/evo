@@ -1,6 +1,8 @@
 /** Caixa: resumo de uma sessão. Espelha `cash_expected` do banco (que é quem decide); aqui só mostra. */
 
-export type CashEntryKind = 'sale' | 'refund' | 'withdrawal' | 'deposit';
+import { formatBRL } from './money';
+
+export type CashEntryKind = 'sale' | 'refund' | 'withdrawal' | 'deposit' | 'receivable';
 export type CashMethod = 'cash' | 'pix' | 'card';
 
 export interface CashEntryLike {
@@ -14,16 +16,19 @@ export const CASH_KIND_LABEL: Record<CashEntryKind, string> = {
   refund: 'Estorno',
   withdrawal: 'Sangria',
   deposit: 'Suprimento',
+  receivable: 'Fiado recebido',
 };
 
 /** Entra (+1) ou sai (-1) do caixa. */
-export const cashSign = (k: CashEntryKind): 1 | -1 => (k === 'sale' || k === 'deposit' ? 1 : -1);
+export const cashSign = (k: CashEntryKind): 1 | -1 => (k === 'sale' || k === 'deposit' || k === 'receivable' ? 1 : -1);
 
 export interface CashSummary {
   openingCents: number;
-  /** Vendas menos estornos, por forma de pagamento. */
+  /** Vendas, fiado recebido e estornos, por forma de pagamento. */
   byMethod: Record<CashMethod, number>;
   salesCents: number;
+  /** Fiado recebido depois da venda. */
+  receivablesCents: number;
   refundsCents: number;
   withdrawalsCents: number;
   depositsCents: number;
@@ -36,6 +41,7 @@ export interface CashSummary {
 export function cashSummary(openingCents: number, entries: CashEntryLike[]): CashSummary {
   const byMethod: Record<CashMethod, number> = { cash: 0, pix: 0, card: 0 };
   let salesCents = 0;
+  let receivablesCents = 0;
   let refundsCents = 0;
   let withdrawalsCents = 0;
   let depositsCents = 0;
@@ -44,8 +50,9 @@ export function cashSummary(openingCents: number, entries: CashEntryLike[]): Cas
   for (const e of entries) {
     const signed = cashSign(e.kind) * e.amountCents;
     net += signed;
-    if (e.kind === 'sale' || e.kind === 'refund') byMethod[e.method] += signed;
+    if (e.kind === 'sale' || e.kind === 'refund' || e.kind === 'receivable') byMethod[e.method] += signed;
     if (e.kind === 'sale') salesCents += e.amountCents;
+    if (e.kind === 'receivable') receivablesCents += e.amountCents;
     if (e.kind === 'refund') refundsCents += e.amountCents;
     if (e.kind === 'withdrawal') withdrawalsCents += e.amountCents;
     if (e.kind === 'deposit') depositsCents += e.amountCents;
@@ -55,6 +62,7 @@ export function cashSummary(openingCents: number, entries: CashEntryLike[]): Cas
     openingCents,
     byMethod,
     salesCents,
+    receivablesCents,
     refundsCents,
     withdrawalsCents,
     depositsCents,
@@ -65,3 +73,9 @@ export function cashSummary(openingCents: number, entries: CashEntryLike[]): Cas
 
 /** contado − esperado. Negativo = falta dinheiro. */
 export const cashDifference = (countedCents: number, expectedCents: number): number => countedCents - expectedCents;
+
+/** Resultado do fechamento em palavras: "Faltaram R$ 5,00", "Sobraram R$ 2,00" ou "Bateu certinho". */
+export function cashDifferenceText(differenceCents: number): string {
+  if (differenceCents === 0) return 'Bateu certinho';
+  return differenceCents < 0 ? `Faltaram ${formatBRL(-differenceCents)}` : `Sobraram ${formatBRL(differenceCents)}`;
+}

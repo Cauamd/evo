@@ -1,17 +1,18 @@
 import { formatBRL, formatDate, formatDateTime, formatQuantity } from '@evo/core';
-import { useCancelPurchase, useModules, usePermissions, usePurchases, useProducts, useReceivePurchase, useSetPurchasePaid } from '@evo/data';
+import { useCancelPurchase, useModules, usePermissions, usePurchases, useProducts, useReceivePurchase, useSetPurchasePaid, useWritable } from '@evo/data';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Aviso, Botao, Campo, Carregando } from '@/ui/primitives';
-import { ErroCarregar, Interruptor, Selo, Tela } from '@/ui/kit';
+import { Page } from '@/ui/casca/Page';
+import { Aviso, Botao, Campo, Card, Confirmar, ErroTela, Interruptor, Selo, Skeleton, Texto } from '@/ui/evo';
 
 export default function DetalheCompra() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: compras, isLoading, isError, refetch } = usePurchases();
   const { data: produtos = [] } = useProducts();
   const { can, loading: permLoading } = usePermissions();
+  const escreve = useWritable();
   const { has } = useModules();
   const receber = useReceivePurchase();
   const pagar = useSetPurchasePaid();
@@ -24,12 +25,17 @@ export default function DetalheCompra() {
 
   const p = compras?.find((c) => c.id === id);
 
-  if (isLoading || permLoading) return <Carregando />;
+  if (isLoading || permLoading)
+    return (
+      <Page titulo="Compra" voltar>
+        <Skeleton className="h-40 rounded-card" />
+      </Page>
+    );
   if (!can('see_costs') || isError || !p)
     return (
-      <Tela titulo="Compra">
-        <ErroCarregar texto={isError || can('see_costs') ? 'Não deu para abrir a compra.' : 'Só quem vê custos abre compras.'} onTentar={() => void refetch()} />
-      </Tela>
+      <Page titulo="Compra" voltar>
+        <ErroTela texto={isError || can('see_costs') ? 'Não deu para abrir a compra.' : 'Só quem vê custos abre compras.'} onTentar={() => void refetch()} />
+      </Page>
     );
 
   const cancelada = p.status === 'canceled';
@@ -45,7 +51,6 @@ export default function DetalheCompra() {
       falha(e, 'Não deu para registrar o recebimento.');
     }
   };
-
   const alternarPago = async () => {
     setErro(null);
     try {
@@ -54,7 +59,6 @@ export default function DetalheCompra() {
       falha(e, 'Não deu para atualizar o pagamento.');
     }
   };
-
   const confirmarCancelamento = async () => {
     if (motivo.trim().length < 3) return setErro('Escreva o motivo do cancelamento.');
     setErro(null);
@@ -67,71 +71,93 @@ export default function DetalheCompra() {
   };
 
   return (
-    <Tela titulo={`Compra #${p.number}`}>
-      <ScrollView contentContainerClassName="gap-4 px-4 pb-12" keyboardShouldPersistTaps="handled">
-        <View className="gap-2 rounded-dd bg-surface-1 p-4">
-          <Text className="text-[13px] text-lav-suave">{p.supplierName ?? 'Sem fornecedor'} · {formatDate(p.purchasedAt)}</Text>
-          <Text className="text-[30px] font-bold text-lav-clara">{formatBRL(p.totalCents)}</Text>
+    <Page titulo={`Compra #${p.number}`} voltar>
+      <View className="gap-4">
+        <Card className="gap-2">
+          <Texto v="legenda" cor="inkSoft">
+            {p.supplierName ?? 'Sem fornecedor'} · {formatDate(p.purchasedAt)}
+          </Texto>
+          <Texto v="num" style={{ fontSize: 32, lineHeight: 36 }}>
+            {formatBRL(p.totalCents)}
+          </Texto>
           <View className="flex-row flex-wrap gap-2">
             {cancelada ? <Selo texto="Cancelada" tom="neutro" /> : null}
-            {!cancelada ? <Selo texto={p.receivedAt ? 'Recebida' : 'A receber'} tom={p.receivedAt ? 'sucesso' : 'aviso'} /> : null}
+            {!cancelada ? <Selo texto={p.receivedAt ? 'Recebida' : 'A caminho'} tom={p.receivedAt ? 'sucesso' : 'aviso'} /> : null}
             {!cancelada ? <Selo texto={p.paidAt ? 'Paga' : 'A pagar'} tom={p.paidAt ? 'sucesso' : 'aviso'} /> : null}
           </View>
-          <Text className="text-[13px] text-lav-suave">
+          <Texto v="legenda" cor="inkSoft">
             {p.paymentMethod ?? 'Sem forma de pagamento'}
             {p.installments && p.installments > 1 ? ` em ${p.installments}x` : ''}
             {p.dueDate && !p.paidAt ? ` · vence em ${formatDate(p.dueDate)}` : ''}
-          </Text>
-          {p.receivedAt ? <Text className="text-[13px] text-lav-suave">Recebida em {formatDateTime(p.receivedAt)}</Text> : null}
-          {cancelada && p.cancelReason ? <Text className="text-[13px] text-lav-suave">Motivo: {p.cancelReason}</Text> : null}
-        </View>
+          </Texto>
+          {p.receivedAt ? (
+            <Texto v="legenda" cor="inkSoft">
+              Recebida em {formatDateTime(p.receivedAt)}
+            </Texto>
+          ) : null}
+          {cancelada && p.cancelReason ? (
+            <Texto v="legenda" cor="inkSoft">
+              Motivo: {p.cancelReason}
+            </Texto>
+          ) : null}
+        </Card>
 
-        {erro ? <Aviso tom="erro" texto={erro} /> : null}
+        {erro && !cancelando ? <Aviso tom="erro" texto={erro} /> : null}
 
-        <Text accessibilityRole="header" className="text-[13px] font-semibold uppercase tracking-wide text-lav-suave/70">
+        <Texto v="tag" cor="inkSoft" accessibilityRole="header" style={{ textTransform: 'uppercase' }}>
           Itens
-        </Text>
-        {p.items.map((i) => {
-          const prod = i.productId ? produtos.find((x) => x.id === i.productId) : undefined;
-          return (
-            <View key={i.id} className="flex-row items-center gap-3 border-b border-border-strong/60 py-3">
-              <View className="flex-1">
-                <Text className="text-[16px] text-lav-clara">{prod?.name ?? i.description}</Text>
-                <Text className="text-[13px] text-lav-suave">
-                  {formatQuantity(i.quantity, prod?.unit ?? 'un')} × {formatBRL(i.unitCostCents)}
-                </Text>
+        </Texto>
+        <Card className="py-1">
+          {p.items.map((i) => {
+            const prod = i.productId ? produtos.find((x) => x.id === i.productId) : undefined;
+            return (
+              <View key={i.id} className="flex-row items-center gap-3 border-b border-line-light py-3">
+                <View className="min-w-0 flex-1">
+                  <Texto v="corpo">{prod?.name ?? i.description}</Texto>
+                  <Texto v="legenda" cor="inkSoft">
+                    {formatQuantity(i.quantity, prod?.unit ?? 'un')} × {formatBRL(i.unitCostCents)}
+                  </Texto>
+                </View>
+                <Texto v="dado" peso={500}>
+                  {formatBRL(i.totalCents)}
+                </Texto>
               </View>
-              <Text className="text-[15px] font-semibold text-lav-clara">{formatBRL(i.totalCents)}</Text>
-            </View>
-          );
-        })}
+            );
+          })}
+        </Card>
 
-        {!cancelada ? (
-          cancelando ? (
-            <View className="gap-3 rounded-dd border border-border-strong p-3">
-              <Text className="text-[15px] text-lav-clara">
-                A compra fica no histórico como cancelada{p.receivedAt && estoqueLigado ? ' e o estoque que entrou é estornado' : ''}.
-              </Text>
-              <Campo rotulo="Motivo" value={motivo} onChangeText={setMotivo} autoFocus />
-              <Botao titulo="Cancelar compra" onPress={() => void confirmarCancelamento()} carregando={cancelar.isPending} />
-              <Botao titulo="Voltar" variante="secundario" onPress={() => (setCancelando(false), setErro(null))} />
-            </View>
-          ) : recebendo ? (
-            <View className="gap-3 rounded-dd border border-border-strong p-3">
-              <Text className="text-[15px] text-lav-clara">{estoqueLigado ? 'Os itens entram no estoque agora.' : 'Registra que a mercadoria chegou.'}</Text>
-              {estoqueLigado ? <Interruptor rotulo="Atualizar o custo dos produtos" dica="Usa o custo médio entre o que já tinha e o que chegou." valor={atualizarCusto} onChange={setAtualizarCusto} /> : null}
-              <Botao titulo="Confirmar recebimento" onPress={() => void confirmarRecebimento()} carregando={receber.isPending} />
-              <Botao titulo="Voltar" variante="secundario" onPress={() => setRecebendo(false)} />
-            </View>
-          ) : (
-            <View className="gap-3">
-              {!p.receivedAt ? <Botao titulo="Recebi a mercadoria" onPress={() => (setRecebendo(true), setErro(null))} /> : null}
-              <Botao titulo={p.paidAt ? 'Voltar para “a pagar”' : 'Marcar como paga'} variante={p.receivedAt ? 'primario' : 'secundario'} onPress={() => void alternarPago()} carregando={pagar.isPending} />
-              <Botao titulo="Cancelar compra" variante="secundario" onPress={() => (setCancelando(true), setErro(null))} />
-            </View>
-          )
+        {!cancelada && escreve ? (
+          <View className="gap-3">
+            {!p.receivedAt ? <Botao titulo="Recebi a mercadoria" cheio tamanho="lg" onPress={() => (setRecebendo(true), setErro(null))} /> : null}
+            <Botao titulo={p.paidAt ? 'Voltar para "a pagar"' : 'Marcar como paga'} variante={p.receivedAt ? 'primario' : 'secundario'} cheio tamanho={p.receivedAt ? 'lg' : 'md'} onPress={() => void alternarPago()} carregando={pagar.isPending} />
+            <Botao titulo="Cancelar compra" variante="fantasma" cheio onPress={() => (setCancelando(true), setErro(null))} />
+          </View>
         ) : null}
-      </ScrollView>
-    </Tela>
+      </View>
+
+      <Confirmar
+        aberta={recebendo}
+        aoFechar={() => setRecebendo(false)}
+        titulo="Recebeu a mercadoria?"
+        texto={estoqueLigado ? 'Os itens entram no estoque agora.' : 'Registra que a mercadoria chegou.'}
+        rotuloConfirmar="Confirmar recebimento"
+        perigo={false}
+        onConfirmar={() => void confirmarRecebimento()}
+        carregando={receber.isPending}>
+        {estoqueLigado ? <Interruptor rotulo="Atualizar o custo dos produtos" dica="Usa o custo médio entre o que já tinha e o que chegou." valor={atualizarCusto} onChange={setAtualizarCusto} /> : null}
+        {erro && recebendo ? <Aviso tom="erro" texto={erro} /> : null}
+      </Confirmar>
+      <Confirmar
+        aberta={cancelando}
+        aoFechar={() => (setCancelando(false), setErro(null))}
+        titulo="Cancelar esta compra?"
+        texto={`A compra fica no histórico como cancelada${p.receivedAt && estoqueLigado ? ' e o estoque que entrou é estornado' : ''}.`}
+        rotuloConfirmar="Cancelar compra"
+        onConfirmar={() => void confirmarCancelamento()}
+        carregando={cancelar.isPending}>
+        <Campo rotulo="Motivo" value={motivo} onChangeText={setMotivo} />
+        {erro && cancelando ? <Aviso tom="erro" texto={erro} /> : null}
+      </Confirmar>
+    </Page>
   );
 }

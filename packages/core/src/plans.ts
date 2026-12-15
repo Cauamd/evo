@@ -8,7 +8,7 @@ export const PLAN_IDS = ['essencial', 'pro', 'completo', 'deluxe'] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 export type BillingCycle = 'monthly' | 'yearly';
 export type ModuleLevel = 'basico' | 'intermediario' | 'avancado';
-export type LimitKind = 'products' | 'customers' | 'sales' | 'users';
+export type LimitKind = 'products' | 'customers' | 'sales' | 'users' | 'units';
 
 export const EVO_CONTACT = {
   whatsapp: '5514991121573',
@@ -58,7 +58,7 @@ export const PLANS: readonly PlanInfo[] = [
     audience: 'Para conhecer o Evo e organizar as primeiras vendas.',
     priceCents: { monthly: 0, yearly: 0 },
     levels: at('basico', ['dashboard', 'customers', 'products', 'sales']),
-    limits: { products: 20, customers: 10, sales: 15, users: 1 },
+    limits: { products: 20, customers: 10, sales: 15, users: 1, units: 1 },
     highlight: 'Grátis para sempre',
   },
   {
@@ -67,7 +67,7 @@ export const PLANS: readonly PlanInfo[] = [
     audience: 'Para quem quer o negócio inteiro num lugar só.',
     priceCents: { monthly: 4990, yearly: 49900 },
     levels: at('basico', PRO_MODULES),
-    limits: { products: null, customers: null, sales: null, users: 1 },
+    limits: { products: null, customers: null, sales: null, users: 1, units: 1 },
   },
   {
     id: 'completo',
@@ -75,7 +75,7 @@ export const PLANS: readonly PlanInfo[] = [
     audience: 'Para quem vende todo dia e já tem gente ajudando.',
     priceCents: { monthly: 10990, yearly: 109900 },
     levels: { ...at('basico', LEVELED_MODULES), sales: 'intermediario', purchases: 'intermediario' },
-    limits: { products: null, customers: null, sales: null, users: 3 },
+    limits: { products: null, customers: null, sales: null, users: 3, units: 1 },
     highlight: 'Mais popular',
   },
   {
@@ -84,7 +84,7 @@ export const PLANS: readonly PlanInfo[] = [
     audience: 'Tudo no máximo, com implantação feita pelo Evo.',
     priceCents: { monthly: 18990, yearly: 189900 },
     levels: at('avancado', LEVELED_MODULES),
-    limits: { products: null, customers: null, sales: null, users: null },
+    limits: { products: null, customers: null, sales: null, users: null, units: 2 },
     highlight: 'Mais completo',
   },
 ];
@@ -145,6 +145,7 @@ export const LIMIT_LABEL: Record<LimitKind, { one: string; many: string; per?: s
   customers: { one: 'cliente', many: 'clientes' },
   sales: { one: 'venda', many: 'vendas', per: 'por mês' },
   users: { one: 'usuário', many: 'usuários' },
+  units: { one: 'unidade', many: 'unidades' },
 };
 
 export interface LimitCheck {
@@ -171,7 +172,7 @@ export function limitText(limit: number | null, kind: LimitKind): string {
 export function parseLimitError(error: { code?: string; hint?: string | null } | null | undefined): LimitKind | null {
   if (!error || error.code !== '53400') return null;
   const hint = error.hint ?? '';
-  return (['products', 'customers', 'sales', 'users'] as const).find((k) => k === hint) ?? null;
+  return (['products', 'customers', 'sales', 'users', 'units'] as const).find((k) => k === hint) ?? null;
 }
 
 export function planPriceLabel(plan: PlanInfo, cycle: BillingCycle = 'monthly'): string {

@@ -45,7 +45,7 @@ export default function AdminContas() {
                 <Th className="pl-5">Empresa</Th>
                 <Th>Dono</Th>
                 <Th>Segmento</Th>
-                <Th align="right">Equipe</Th>
+                <Th align="right">Usuários</Th>
                 <Th align="right">Módulos</Th>
                 <Th align="right">Vendas</Th>
                 <Th>Última venda</Th>
@@ -61,6 +61,7 @@ export default function AdminContas() {
                     </button>
                     <span className="t-caption flex items-center gap-1 text-ink-soft">
                       {c.document ? formatDocument(c.document) : "Sem documento"}
+                      {c.deletionScheduledFor && <span className="font-medium text-erro-ink">Exclusão em {formatDate(c.deletionScheduledFor)}</span>}
                       {c.onboarded && <CheckCircle2 className="h-3.5 w-3.5 text-sucesso-ink" aria-label="Início guiado concluído" />}
                     </span>
                   </td>

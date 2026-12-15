@@ -107,6 +107,10 @@ select throws_ok(format($$ select public.set_company_settings(%L, '{"stock_polic
   'funcionária não muda configurações');
 reset role;
 
+-- A funcionária pode dar desconto e mudar preço (permissão da T8; desligada por padrão).
+-- F4 T2: as permissões agora são por funcionário (ADR 0030).
+update public.company_members set permissions = jsonb_set(permissions, '{special,discount_prices}', 'true') where company_id = :'empresa_a' and role = 'staff';
+
 -- ---------------------------------------------------------------------------
 -- create_sale
 -- ---------------------------------------------------------------------------

@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Plus, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
-import { PAYMENT_METHODS, addDays, changeFor, checkSale, formatQuantity, isoDay, lineTotal, mascararTelefone, remainingToPay, saleProblemMessage, saleTotals, unitAllowsFraction, type PaymentMethod } from "@evo/core";
-import { useCompanyProfile, useCreateSale, useCustomers, useModules, useProducts, sellableProducts, type Product } from "@evo/data";
+import { PAYMENT_METHODS, addDays, changeFor, checkSale, formatQuantity, isoDay, lineTotal, mascararTelefone, remainingToPay, quantityUnitError, saleProblemMessage, saleTotals, unitAllowsFraction, type PaymentMethod } from "@evo/core";
+import { useCompanyProfile, useCreateSale, useCustomers, useModules, usePermissions, useProducts, sellableProducts, type Product } from "@evo/data";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
@@ -42,6 +42,8 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
   const { data: customers = [] } = useCustomers();
   const { data: products = [] } = useProducts();
   const { data: profile } = useCompanyProfile();
+  // Sem a permissão "Dar desconto e mudar preço", preço e desconto ficam só para leitura (o banco também confere).
+  const livre = usePermissions().can("discount_prices");
   const create = useCreateSale();
   const [saleId, setSaleId] = useState(uid);
   const [customerId, setCustomerId] = useState("");
@@ -137,6 +139,11 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
       customerId: customerId || null,
     });
     if (problems.length) return setError(saleProblemMessage(problems[0]));
+    for (const l of lines) {
+      const prod = byId.get(l.productId);
+      const erroUnidade = prod ? quantityUnitError(l.quantity, prod.unit) : null;
+      if (erroUnidade) return setError(`${prod?.name}: ${erroUnidade}`);
+    }
     if (blockNoStock && shortages.length) return setError(`Sem saldo de ${shortages[0].p.name}. Sua empresa bloqueia venda sem estoque.`);
     setError(null);
     try {
@@ -253,10 +260,10 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
                           />
                         </Field>
                         <Field label="Preço unit." htmlFor={`p-${l.key}`}>
-                          <CentsInput id={`p-${l.key}`} value={l.unitPriceCents} onChange={(v) => update(l.key, { unitPriceCents: v })} aria-label={`Preço da linha ${idx + 1}`} />
+                          <CentsInput id={`p-${l.key}`} disabled={!livre} value={l.unitPriceCents} onChange={(v) => update(l.key, { unitPriceCents: v })} aria-label={`Preço da linha ${idx + 1}`} />
                         </Field>
                         <Field label="Desconto" htmlFor={`d-${l.key}`} optional>
-                          <CentsInput id={`d-${l.key}`} value={l.discountCents} onChange={(v) => update(l.key, { discountCents: v })} />
+                          <CentsInput id={`d-${l.key}`} disabled={!livre} value={l.discountCents} onChange={(v) => update(l.key, { discountCents: v })} />
                         </Field>
                         <p className="t-data self-center text-right text-[15px] text-ink sm:self-end sm:pb-2.5">{brl(lineTotal(l))}</p>
                       </div>
@@ -303,7 +310,7 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
             {showAdjust && (
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <Field label="Desconto no total" htmlFor="sale-disc">
-                  <CentsInput id="sale-disc" value={discountCents} onChange={setDiscount} />
+                  <CentsInput id="sale-disc" disabled={!livre} value={discountCents} onChange={setDiscount} />
                 </Field>
                 <Field label="Acréscimo (ex.: entrega)" htmlFor="sale-sur">
                   <CentsInput id="sale-sur" value={surchargeCents} onChange={setSurcharge} />

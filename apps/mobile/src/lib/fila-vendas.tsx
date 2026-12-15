@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { buildSalePayload } from '@evo/core';
-import { invalidateAfterSale, isNetworkError, sendSale, useCompany, type NewSale } from '@evo/data';
+import { invalidateAfterSale, isNetworkError, sendSale, useCompany, useWorkingUnitId, type NewSale } from '@evo/data';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
@@ -34,6 +34,17 @@ async function gravar(companyId: string, fila: VendaPendente[]) {
   else await AsyncStorage.removeItem(chave(companyId));
 }
 
+/** Lê a fila do disco, aplica a mudança e grava de volta. Só deve rodar dentro da fila de operações. */
+async function alterar(companyId: string, mudar: (fila: VendaPendente[]) => VendaPendente[]) {
+  await gravar(companyId, mudar(await ler(companyId)));
+}
+
+type ResultadoEnvio =
+  | { estado: 'enviada'; numero: number; avisos: string[] }
+  | { estado: 'rede' }
+  | { estado: 'ausente' }
+  | { estado: 'erro'; erro: unknown };
+
 interface FilaCtx {
   pendentes: VendaPendente[];
   enviando: boolean;
@@ -51,95 +62,103 @@ export function FilaVendasProvider({ children }: { children: ReactNode }) {
   const companyId = active?.id ?? null;
   const [pendentes, setPendentes] = useState<VendaPendente[]>([]);
   const [enviando, setEnviando] = useState(false);
-  const ocupado = useRef(false);
+  // A venda guarda a unidade de quando foi feita, mesmo se subir depois (F4 T4).
+  const { unitId: unidadeAtual } = useWorkingUnitId();
+
+  // Fila única de operações: registrar, sincronizar e descartar nunca rodam ao mesmo tempo.
+  // Cada passo relê o AsyncStorage antes de gravar, então nenhuma cópia antiga apaga uma venda nova.
+  const cadeia = useRef<Promise<unknown>>(Promise.resolve());
+  const emSerie = useCallback(<T,>(op: () => Promise<T>): Promise<T> => {
+    const r = cadeia.current.then(op);
+    cadeia.current = r.catch(() => undefined);
+    return r;
+  }, []);
+  const sincronizacao = useRef<Promise<void> | null>(null);
 
   const recarregar = useCallback(async () => {
-    setPendentes(companyId ? await ler(companyId) : []);
-  }, [companyId]);
+    setPendentes(companyId ? await emSerie(() => ler(companyId)) : []);
+  }, [companyId, emSerie]);
 
-  const enviarUma = useCallback(
-    async (v: VendaPendente) => {
-      const r = await sendSale(client, companyId!, buildSalePayload(v.sale));
-      return r;
+  /** Envia uma venda da fila (se ainda estiver nela). Roda dentro da fila de operações. */
+  const enviarDaFila = useCallback(
+    async (cid: string, id: string, modo: 'registrar' | 'sincronizar'): Promise<ResultadoEnvio> => {
+      const v = (await ler(cid)).find((x) => x.sale.id === id);
+      if (!v || (modo === 'sincronizar' && v.erro)) return { estado: 'ausente' };
+      try {
+        // A venda duplicada que volta do servidor (reenvio) também é confirmação.
+        const r = await sendSale(client, cid, buildSalePayload(v.sale));
+        await alterar(cid, (fila) => fila.filter((x) => x.sale.id !== id));
+        return { estado: 'enviada', numero: r.number, avisos: r.warnings.map((w) => w.name) };
+      } catch (e) {
+        if (isNetworkError(e)) return { estado: 'rede' }; // sem internet: fica na fila e tenta mais tarde
+        if (modo === 'registrar') {
+          // Erro de regra: tira da fila e mostra na tela da venda, que ainda está aberta.
+          await alterar(cid, (fila) => fila.filter((x) => x.sale.id !== id));
+        } else {
+          const msg = e instanceof Error ? e.message : 'Não deu para registrar';
+          await alterar(cid, (fila) => fila.map((x) => (x.sale.id === id ? { ...x, erro: msg } : x)));
+        }
+        return { estado: 'erro', erro: e };
+      }
     },
-    [client, companyId],
+    [client],
   );
 
   const sincronizar = useCallback(async () => {
-    if (!companyId || ocupado.current) return;
-    ocupado.current = true;
-    setEnviando(true);
-    try {
-      let fila = await ler(companyId);
+    if (!companyId) return;
+    if (sincronizacao.current) return sincronizacao.current;
+    const p = (async () => {
+      setEnviando(true);
       let mudou = false;
-      for (const v of [...fila]) {
-        if (v.erro) continue;
-        try {
-          await enviarUma(v);
-          fila = fila.filter((x) => x.sale.id !== v.sale.id);
-          mudou = true;
-        } catch (e) {
-          if (isNetworkError(e)) break; // sem internet: para e tenta mais tarde
-          fila = fila.map((x) => (x.sale.id === v.sale.id ? { ...x, erro: e instanceof Error ? e.message : 'Não deu para registrar' } : x));
+      try {
+        const ids = (await emSerie(() => ler(companyId))).filter((v) => !v.erro).map((v) => v.sale.id);
+        for (const id of ids) {
+          const r = await emSerie(() => enviarDaFila(companyId, id, 'sincronizar'));
+          if (r.estado === 'enviada') mudou = true;
+          if (r.estado === 'rede') break;
         }
-        await gravar(companyId, fila);
+        setPendentes(await emSerie(() => ler(companyId)));
+        if (mudou) await invalidateAfterSale(queryClient, companyId);
+      } finally {
+        sincronizacao.current = null;
+        setEnviando(false);
       }
-      setPendentes(fila);
-      if (mudou) await invalidateAfterSale(queryClient, companyId);
-    } finally {
-      ocupado.current = false;
-      setEnviando(false);
-    }
-  }, [companyId, enviarUma, queryClient]);
+    })();
+    sincronizacao.current = p;
+    return p;
+  }, [companyId, emSerie, enviarDaFila, queryClient]);
 
   const registrar = useCallback<FilaCtx['registrar']>(
-    async (v) => {
+    async (venda) => {
       if (!companyId) throw new Error('Escolha uma empresa primeiro.');
-      const fila = await ler(companyId);
-      await gravar(companyId, [...fila.filter((x) => x.sale.id !== v.sale.id), v]);
-      try {
-        const r = await enviarUma(v);
-        await gravar(
-          companyId,
-          (await ler(companyId)).filter((x) => x.sale.id !== v.sale.id),
-        );
-        await recarregar();
+      const v: VendaPendente = { ...venda, sale: { ...venda.sale, unitId: venda.sale.unitId ?? unidadeAtual } };
+      await emSerie(() => alterar(companyId, (fila) => [...fila.filter((x) => x.sale.id !== v.sale.id), v]));
+      const r = await emSerie(() => enviarDaFila(companyId, v.sale.id, 'registrar'));
+      await recarregar();
+      if (r.estado === 'enviada') {
         await invalidateAfterSale(queryClient, companyId);
-        return { numero: r.number, avisos: r.warnings.map((w) => w.name) };
-      } catch (e) {
-        if (isNetworkError(e)) {
-          await recarregar();
-          return { numero: null, avisos: [] };
-        }
-        // Erro de regra: tira da fila e mostra na tela da venda, que ainda está aberta.
-        await gravar(
-          companyId,
-          (await ler(companyId)).filter((x) => x.sale.id !== v.sale.id),
-        );
-        await recarregar();
-        throw e;
+        return { numero: r.numero, avisos: r.avisos };
       }
+      if (r.estado === 'erro') throw r.erro;
+      return { numero: null, avisos: [] };
     },
-    [companyId, enviarUma, queryClient, recarregar],
+    [companyId, emSerie, enviarDaFila, queryClient, recarregar, unidadeAtual],
   );
 
   const descartar = useCallback(
     async (id: string) => {
       if (!companyId) return;
-      await gravar(
-        companyId,
-        (await ler(companyId)).filter((x) => x.sale.id !== id),
-      );
+      await emSerie(() => alterar(companyId, (fila) => fila.filter((x) => x.sale.id !== id)));
       await recarregar();
     },
-    [companyId, recarregar],
+    [companyId, emSerie, recarregar],
   );
 
   // Ao abrir, ao voltar para o app e a cada 30 s enquanto houver pendência.
   useEffect(() => {
     let vivo = true;
     void (async () => {
-      const fila = companyId ? await ler(companyId) : [];
+      const fila = companyId ? await emSerie(() => ler(companyId)) : [];
       if (vivo) setPendentes(fila);
       await sincronizar();
     })();
@@ -148,7 +167,7 @@ export function FilaVendasProvider({ children }: { children: ReactNode }) {
       vivo = false;
       sub.remove();
     };
-  }, [companyId, sincronizar]);
+  }, [companyId, emSerie, sincronizar]);
   const temPendencia = pendentes.some((p) => !p.erro);
   useEffect(() => {
     if (!temPendencia) return;

@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge, Callout, Card, PageHeader, PageSkeleton, SectionTag, Tabs } from "@/components/ui/primitives";
 import { LoadError, errorText } from "@/components/ui/LoadError";
 
-const LIMIT_KINDS: LimitKind[] = ["products", "customers", "sales", "users"];
+const LIMIT_KINDS: LimitKind[] = ["products", "customers", "sales", "users", "units"];
 
 function PlanCard({ plan, current, cycle, pending }: { plan: PlanInfo; current: boolean; cycle: BillingCycle; pending: boolean }) {
   const { isOwner } = usePermissions();
@@ -71,7 +71,7 @@ export default function PlansPage() {
   return (
     <div className="space-y-6">
       <PageHeader tag={<SectionTag>Planos</SectionTag>} first="Escolha o plano." second="Cada um libera mais módulos e tira os limites." />
-      {s.state === "trial" && <Callout>Você está no teste grátis com tudo do Deluxe liberado{s.daysLeft != null ? ` (faltam ${s.daysLeft} dias)` : ""}. Depois, a conta segue no Essencial.</Callout>}
+      {s.state === "trial" && <Callout>Você está no teste grátis, com tudo liberado{s.daysLeft != null ? ` (faltam ${s.daysLeft} dias)` : ""}. Depois, a conta segue no Essencial.</Callout>}
       {s.requestedPlan && (
         <Callout>
           Pedido do plano {PLAN_LABEL[s.requestedPlan]} aguardando confirmação do Evo. O plano muda assim que o pagamento for combinado.

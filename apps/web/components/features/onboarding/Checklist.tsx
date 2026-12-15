@@ -8,6 +8,7 @@ import { useUI, type OnboardingStep } from "@/lib/store/ui";
 import { ProgressBar } from "@/components/ui/primitives";
 import { confetti } from "@/components/ui/Confetti";
 import { cn } from "@/lib/format";
+import { useFeature, usePermissions } from "@evo/data";
 
 const ITEMS: { id: OnboardingStep; label: string; href: string; time: string }[] = [
   { id: "produto", label: "Cadastrar um produto", href: "/produtos?novo=1", time: "20 s" },
@@ -22,6 +23,8 @@ export function Checklist() {
   const collapsed = useUI((s) => s.checklistCollapsed);
   const hidden = useUI((s) => s.checklistHidden);
   const set = useUI((s) => s.set);
+  const { isOwner } = usePermissions();
+  const deluxe = useFeature("implantacao") && isOwner;
   const done = ITEMS.filter((i) => onboarding[i.id]).length;
   const complete = done === ITEMS.length;
   const ref = useRef<HTMLDivElement>(null);
@@ -47,7 +50,7 @@ export function Checklist() {
               {done}/{ITEMS.length}
             </span>
           </div>
-          <ProgressBar value={done} max={ITEMS.length} className="mt-3 max-w-md" color={complete ? "#5FD3A0" : "#5F63F2"} />
+          <ProgressBar value={done} max={ITEMS.length} className="mt-3 max-w-md" color={complete ? "#5FD3A0" : "var(--brand)"} />
         </div>
         <button
           onClick={() => set({ checklistCollapsed: !collapsed })}
@@ -109,6 +112,17 @@ export function Checklist() {
                 </li>
               );
             })}
+            {deluxe && (
+              <li className="sm:col-span-2 xl:col-span-4">
+                <Link href="/implantacao" className="group flex items-center gap-3 rounded-[14px] border border-indigo/30 bg-lav-clara/60 px-3.5 py-3 text-[14px] text-ink hover:border-indigo/60">
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">Deluxe: roteiro de implantação</span>
+                    <span className="t-caption text-ink-soft">Marca, equipe, cobrança, site e um treinamento de 1h com o Evo.</span>
+                  </span>
+                  <ArrowRight className="h-4 w-4 text-ink-soft transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} aria-hidden />
+                </Link>
+              </li>
+            )}
           </motion.ul>
         )}
       </AnimatePresence>

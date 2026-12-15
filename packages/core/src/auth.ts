@@ -90,3 +90,22 @@ export function mensagemErroAuth(
   }
   return 'Não deu certo agora. Tente de novo em instantes.';
 }
+
+/** Meu perfil (F4 T13): nome e WhatsApp de quem usa; o e-mail muda com confirmação por link. */
+export const profileSchema = z.object({
+  name: z.string().trim().min(3, 'Digite seu nome completo').max(80, 'Use até 80 caracteres'),
+  email: emailRule,
+  phone: z.string().refine((v) => !v || apenasDigitos(v).length >= 10, 'Digite o telefone com DDD, ex.: (14) 99112-1573'),
+});
+export type ProfileValues = z.input<typeof profileSchema>;
+
+/** Troca de senha com a senha atual (confere antes de trocar). */
+export const changePasswordSchema = z
+  .object({
+    current: z.string().min(1, 'Digite a senha atual'),
+    password: z.string().min(8, 'Use pelo menos 8 caracteres'),
+    confirm: z.string().min(1, 'Repita a senha nova'),
+  })
+  .refine((v) => v.password === v.confirm, { path: ['confirm'], message: 'As senhas não são iguais' })
+  .refine((v) => v.password !== v.current, { path: ['password'], message: 'A senha nova precisa ser diferente da atual.' });
+export type ChangePasswordValues = z.input<typeof changePasswordSchema>;

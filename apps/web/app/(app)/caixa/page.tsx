@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowDownToLine, ArrowUpFromLine, Lock, Wallet } from "lucide-react";
 import { toast } from "sonner";
-import { CASH_KIND_LABEL, cashSign, cashSummary, formatDateTime, hasModuleLevel } from "@evo/core";
+import { CASH_KIND_LABEL, cashDifferenceText, cashSign, cashSummary, formatDateTime, hasModuleLevel } from "@evo/core";
 import { useCashMove, useCashSessions, useCloseCash, useOpenCash, usePlan, type CashSession } from "@evo/data";
 import { brl } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
@@ -59,7 +59,7 @@ function Aberto({ s }: { s: CashSession }) {
   const fecharCaixa = async () => {
     try {
       const r = await close.mutateAsync(avancado ? contado : null);
-      setResultado(r.differenceCents == null ? "Caixa fechado." : r.differenceCents === 0 ? "Caixa fechado. Conferiu certinho!" : `Caixa fechado. ${r.differenceCents < 0 ? "Faltou" : "Sobrou"} ${brl(Math.abs(r.differenceCents))}.`);
+      setResultado(r.differenceCents == null ? "Caixa fechado." : `Caixa fechado. ${cashDifferenceText(r.differenceCents)}.`);
       setFechar(false);
     } catch (e) {
       toast.error(errorText(e));
@@ -71,9 +71,10 @@ function Aberto({ s }: { s: CashSession }) {
       <Card className="p-5 sm:p-6">
         <CardHeader icon={<Wallet className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Caixa aberto" subtitle={`Desde ${formatDateTime(s.openedAt)} · troco inicial ${brl(s.openingCents)}`}
           actions={<Badge tone="sucesso">Aberto</Badge>} />
-        <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-5">
           <div><dt className="text-[13px] text-ink-soft">Dinheiro na gaveta</dt><dd className="text-[22px]">{brl(sum.expectedCashCents)}</dd></div>
           <div><dt className="text-[13px] text-ink-soft">Vendas</dt><dd className="text-[22px]">{brl(sum.salesCents - sum.refundsCents)}</dd></div>
+          <div><dt className="text-[13px] text-ink-soft">Fiado recebido</dt><dd className="text-[22px]">{brl(sum.receivablesCents)}</dd></div>
           <div><dt className="text-[13px] text-ink-soft">Pix</dt><dd className="text-[22px]">{brl(sum.byMethod.pix)}</dd></div>
           <div><dt className="text-[13px] text-ink-soft">Cartão</dt><dd className="text-[22px]">{brl(sum.byMethod.card)}</dd></div>
         </dl>
@@ -105,7 +106,10 @@ function Aberto({ s }: { s: CashSession }) {
       <Modal open={fechar} onClose={() => setFechar(false)} size="sm" title="Fechar caixa" description={`Pelas contas, devem estar ${brl(sum.expectedCashCents)} em dinheiro na gaveta.`}
         footer={<><Button variant="secondary" onClick={() => setFechar(false)}>Voltar</Button><Button variant="primary" loading={close.isPending} onClick={() => void fecharCaixa()}>Fechar caixa</Button></>}>
         {avancado ? (
-          <Field label="Dinheiro contado na gaveta" htmlFor="cx-contado"><CentsInput id="cx-contado" value={contado} onChange={setContado} /></Field>
+          <>
+            <Field label="Dinheiro contado na gaveta" htmlFor="cx-contado"><CentsInput id="cx-contado" value={contado} onChange={setContado} /></Field>
+            {contado > 0 && <p className="mt-2 text-[14px] text-ink-soft" aria-live="polite">{cashDifferenceText(contado - sum.expectedCashCents)}.</p>}
+          </>
         ) : (
           <p className="text-[14px] text-ink-soft">A conferência do dinheiro contado faz parte do nível Avançado (plano Deluxe).</p>
         )}

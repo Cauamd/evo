@@ -77,3 +77,45 @@ export function vocabulary(segment: string | null | undefined, term: CustomerTer
     products: servico ? 'serviços' : 'produtos',
   };
 }
+
+const capitaliza = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** Troca "Clientes" e "Produtos" de um rótulo de menu ou título pelo vocabulário do negócio. Outros rótulos passam direto. */
+export function vocabLabel(label: string, v: Vocabulary): string {
+  if (label === 'Clientes') return capitaliza(v.customers);
+  if (label === 'Cliente') return capitaliza(v.customer);
+  if (label === 'Produtos') return capitaliza(v.products);
+  return label;
+}
+
+export type ShortcutId = 'stock' | 'profit' | 'collect' | 'contacts' | 'team';
+
+export interface ProfileShortcut {
+  id: ShortcutId;
+  title: string;
+  text: string;
+  /** Rota da web (o app usa a mesma, sem /dashboard). */
+  href: string;
+}
+
+/**
+ * Atalhos "para o seu momento": um por dor marcada no perfil, só se o módulo que resolve a dor estiver ligado.
+ * Máximo de três, na ordem em que a pessoa marcou.
+ */
+export function profileShortcuts(pains: readonly string[], modules: readonly string[], v: Vocabulary): ProfileShortcut[] {
+  const tem = (m: string) => modules.includes(m);
+  const todos: Record<ShortcutId, ProfileShortcut | null> = {
+    stock: tem('stock') ? { id: 'stock', title: 'O que repor', text: 'Veja o que está acabando.', href: '/estoque?aba=repor' } : null,
+    profit: tem('reports') && tem('purchases') ? { id: 'profit', title: 'Saber o lucro', text: 'Vendas, custos e lucro do mês.', href: '/relatorio-vendas' } : null,
+    collect: tem('sales') ? { id: 'collect', title: 'Quem ainda vai pagar', text: `Cobre os ${v.customers} com valor em aberto.`, href: '/receber' } : null,
+    contacts: tem('customers') ? { id: 'contacts', title: `Organizar os ${v.customers}`, text: `Veja e complete o cadastro dos ${v.customers}.`, href: '/clientes' } : null,
+    team: tem('payroll') ? { id: 'team', title: 'Pagar a equipe', text: 'Folha e comissões do mês.', href: '/equipe' } : null,
+  };
+  const out: ProfileShortcut[] = [];
+  for (const p of pains) {
+    const s = todos[p as ShortcutId];
+    if (s && !out.some((o) => o.id === s.id)) out.push(s);
+    if (out.length === 3) break;
+  }
+  return out;
+}

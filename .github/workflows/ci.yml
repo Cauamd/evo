@@ -30,6 +30,13 @@ jobs:
           # Valores de mentira só para compilar; o app real recebe as variáveis na Vercel.
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+      # Gera o bundle Android do app: pega import quebrado, rota errada e classe de estilo que não existe.
+      - run: pnpm --filter @evo/mobile exec expo export --platform android --output-dir "$RUNNER_TEMP/export-android"
+        env:
+          CI: "1"
+          EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+          EXPO_PUBLIC_WEB_URL: http://localhost:3000
 
   banco:
     name: Banco (migrations e pgTAP)

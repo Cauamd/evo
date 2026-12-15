@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { saudacao } from "@evo/core";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -70,12 +71,9 @@ export function firstName(name: string) {
   return name.trim().split(/\s+/)[0] ?? "";
 }
 
+/** Saudação pela hora de São Paulo (regra única em `@evo/core`, a mesma do app). */
 export function greeting(d = new Date()) {
-  const h = d.getHours();
-  if (h < 5) return "Boa noite";
-  if (h < 12) return "Bom dia";
-  if (h < 18) return "Boa tarde";
-  return "Boa noite";
+  return saudacao(d);
 }
 
 /* ───────────── Máscaras ───────────── */
@@ -148,3 +146,13 @@ export function maskDocument(v: string) {
 export const brl = (cents: number) => money(cents / 100);
 /** Reais (campo de valor) -> centavos inteiros. */
 export const toCents = (reais: number) => Math.round((Number.isFinite(reais) ? reais : 0) * 100);
+
+/** Compara ignorando maiúsculas, acentos e espaços extras */
+const normalizar = (s: string) =>
+  s
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+export const sameText = (a: string, b: string) => normalizar(a) === normalizar(b);

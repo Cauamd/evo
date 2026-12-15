@@ -7,7 +7,11 @@
     "icon": "./assets/images/icon.png",
     "scheme": "evo",
     "userInterfaceStyle": "dark",
-    "ios": { "icon": "./assets/images/icon.png", "supportsTablet": true, "bundleIdentifier": "br.com.evo.app" },
+    "ios": {
+      "icon": "./assets/images/icon.png",
+      "supportsTablet": true,
+      "bundleIdentifier": "br.com.evo.app"
+    },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#0a0b1e",
@@ -16,14 +20,49 @@
       "predictiveBackGestureEnabled": false,
       "package": "br.com.evo.app"
     },
-    "web": { "output": "single", "favicon": "./assets/images/favicon.png", "bundler": "metro" },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "bundler": "metro"
+    },
     "plugins": [
       "expo-router",
-      ["expo-splash-screen", { "backgroundColor": "#0a0b1e", "image": "./assets/images/splash-icon.png", "imageWidth": 120 }],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0a0b1e",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 120
+        }
+      ],
       "expo-build-properties",
-      ["expo-local-authentication", { "faceIDPermission": "O Evo usa o Face ID para proteger seus dados." }],
-      ["expo-camera", { "cameraPermission": "O Evo usa a câmera para ler o código de barras dos produtos." }]
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "O Evo usa o Face ID para proteger seus dados."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "O Evo usa a câmera para ler o código de barras dos produtos."
+        }
+      ]
     ],
-    "experiments": { "typedRoutes": true, "reactCompiler": true }
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "67cef07b-43db-454b-944b-c9a31f08cc89"
+      }
+    },
+    "owner": "tropa-da-evo"
   }
 }

@@ -1,11 +1,13 @@
 import { MODULES, activeDependents, missingDependencies, type ModuleKey } from '@evo/core';
 import { AuthError, useCompany, useModules, useSetModule } from '@evo/data';
-import { Link } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Switch, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 
-import { Aviso, LinkTexto } from '@/ui/primitives';
+import { Page } from '@/ui/casca/Page';
+import { Aviso, Botao, Card, ErroTela, Interruptor, Skeleton, Texto } from '@/ui/evo';
+
+/** Módulos que ainda não têm tela no app: ligam e desligam aqui, mas são usados na web (F3). */
+const SO_NA_WEB = new Set<ModuleKey>(['payroll']);
 
 /** Liga e desliga módulos. Só o dono muda; desligar não apaga dados. */
 export default function Modulos() {
@@ -21,56 +23,32 @@ export default function Modulos() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-base">
-      <ScrollView contentContainerClassName="gap-4 px-6 py-8">
-        <View className="gap-1">
-          <Text accessibilityRole="header" className="text-[28px] font-bold text-lav-clara">
-            Módulos
-          </Text>
-          <Text className="text-[16px] text-lav-suave">{dono ? 'Escolha o que aparece no menu. Desligar não apaga nada.' : 'Só o dono da empresa liga e desliga módulos.'}</Text>
-        </View>
-
+    <Page titulo="Módulos" voltar>
+      <View className="gap-4">
+        <Texto v="corpo" cor="inkSoft">
+          {dono ? 'Escolha o que aparece no menu. Desligar não apaga nada.' : 'Só o dono da empresa liga e desliga módulos.'}
+        </Texto>
         {mensagem ? <Aviso tom="erro" texto={mensagem} /> : null}
-        {loading ? <Text className="text-[15px] text-lav-suave">Carregando…</Text> : null}
-        {error ? (
-          <>
-            <Aviso tom="erro" texto="Não deu para carregar os módulos agora." />
-            <LinkTexto texto="Tentar de novo" onPress={refetch} />
-          </>
-        ) : null}
-
-        {!loading && !error
-          ? MODULES.map((m) => {
+        {loading ? <Skeleton className="h-40 rounded-card" /> : null}
+        {error ? <ErroTela texto="Não deu para carregar os módulos agora." onTentar={refetch} /> : null}
+        {!loading && !error ? (
+          <Card className="py-1">
+            {MODULES.map((m, i) => {
               const ligado = modules.includes(m.key);
               const falta = ligado ? [] : missingDependencies(m.key, modules);
               const dependentes = ligado ? activeDependents(m.key, modules) : [];
               const bloqueado = falta.length > 0 || dependentes.length > 0;
-              const dica = falta.length
-                ? `Ligue antes: ${falta.map((f) => f.label).join(', ')}`
-                : dependentes.length
-                  ? `Em uso por: ${dependentes.map((d) => d.label).join(', ')}`
-                  : m.description;
+              const dica = falta.length ? `Ligue antes: ${falta.map((f) => f.label).join(', ')}` : dependentes.length ? `Em uso por: ${dependentes.map((d) => d.label).join(', ')}` : SO_NA_WEB.has(m.key) ? `${m.description} Por enquanto, só no Evo pelo computador.` : m.description;
               return (
-                <View key={m.key} className="min-h-touch flex-row items-center gap-3 border-b border-border-strong/50 py-2">
-                  <View className="flex-1">
-                    <Text className="text-[16px] text-lav-clara">{m.label}</Text>
-                    <Text className="text-[13px] text-lav-suave">{dica}</Text>
-                  </View>
-                  <Switch
-                    accessibilityLabel={`${m.label}: ${ligado ? 'ligado' : 'desligado'}`}
-                    value={ligado}
-                    disabled={!dono || bloqueado || mudar.isPending}
-                    onValueChange={(v) => alternar(m.key, v)}
-                  />
+                <View key={m.key} className={i > 0 ? 'border-t border-line-light' : ''}>
+                  <Interruptor rotulo={m.label} dica={dica} valor={ligado} desabilitado={!dono || bloqueado || mudar.isPending} onChange={(v) => alternar(m.key, v)} />
                 </View>
               );
-            })
-          : null}
-
-        <Link href="/" asChild>
-          <LinkTexto texto="Voltar ao início" onPress={() => {}} />
-        </Link>
-      </ScrollView>
-    </SafeAreaView>
+            })}
+          </Card>
+        ) : null}
+        {!dono ? <Botao titulo="Entendi" variante="fantasma" onPress={() => undefined} /> : null}
+      </View>
+    </Page>
   );
 }

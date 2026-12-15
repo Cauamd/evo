@@ -6,7 +6,8 @@ import { Toaster } from "sonner";
 import { ConfettiLayer } from "@/components/ui/Confetti";
 import { AuthProvider, CompanyProvider, type ActiveCompanyStorage } from "@evo/data";
 import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { limitKindOf } from "@evo/data";
+import { limitKindOf, moduleLockedOf } from "@evo/data";
+import { isSessionError } from "@evo/core";
 import { LIMIT_EVENT, LimitModal } from "@/components/layout/LimitModal";
 import { useAuth } from "@/lib/store/auth";
 import { supabase } from "@/lib/supabase";
@@ -20,21 +21,30 @@ const activeCompanyStorage: ActiveCompanyStorage = {
   },
 };
 
+/** A aba voltou para a frente: o AuthProvider confere se a sessão ainda vale. */
+function aoVoltar(cb: () => void) {
+  const ver = () => document.visibilityState === "visible" && cb();
+  document.addEventListener("visibilitychange", ver);
+  return () => document.removeEventListener("visibilitychange", ver);
+}
+
 export function Providers({ children }: { children: React.ReactNode }) {
   // Liga o Supabase Auth: recupera a sessão guardada e acompanha entrar/sair.
   useEffect(() => useAuth.getState().init(), []);
   const [queryClient] = useState(() => new QueryClient({
     mutationCache: new MutationCache({
       onError: (e) => {
-        const kind = limitKindOf(e);
-        if (kind) window.dispatchEvent(new CustomEvent(LIMIT_EVENT, { detail: kind }));
+        // Limite do plano (products, customers...) ou módulo fora do plano (stock, purchases...).
+        const aviso = limitKindOf(e) ?? moduleLockedOf(e);
+        if (aviso) window.dispatchEvent(new CustomEvent(LIMIT_EVENT, { detail: aviso }));
       },
     }),
-    defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } }));
+    // Sessão recusada não tenta de novo: o AuthProvider confere e leva ao login.
+    defaultOptions: { queries: { retry: (n, e) => n < 1 && !isSessionError(e), staleTime: 30_000 } } }));
   return (
     <MotionConfig reducedMotion="user">
       <QueryClientProvider client={queryClient}>
-        <AuthProvider client={supabase}>
+        <AuthProvider client={supabase} subscribeForeground={aoVoltar}>
           <CompanyProvider client={supabase} storage={activeCompanyStorage}>
             {children}
             <LimitModal />

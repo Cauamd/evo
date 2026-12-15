@@ -8,6 +8,204 @@ export type Database = {
   };
   public: {
     Tables: {
+      sites: {
+        Row: {
+          company_id: string;
+          content: NonNullable<Json>;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          model: string;
+          published: boolean;
+          published_at: string | null;
+          slug: string;
+          updated_at: string;
+        };
+        Insert: {
+          company_id: string;
+          content?: NonNullable<Json>;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          model?: string;
+          published?: boolean;
+          published_at?: string | null;
+          slug: string;
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          content?: NonNullable<Json>;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          model?: string;
+          published?: boolean;
+          published_at?: string | null;
+          slug?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      support_tickets: {
+        Row: {
+          attachment_path: string | null;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          due_at: string | null;
+          id: string;
+          last_reply_at: string | null;
+          number: number;
+          resolved_at: string | null;
+          response_hours: number | null;
+          status: string;
+          subject: string;
+          updated_at: string;
+        };
+        Insert: {
+          attachment_path?: string | null;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          description: string;
+          due_at?: string | null;
+          id?: string;
+          last_reply_at?: string | null;
+          number: number;
+          resolved_at?: string | null;
+          response_hours?: number | null;
+          status?: string;
+          subject: string;
+          updated_at?: string;
+        };
+        Update: {
+          attachment_path?: string | null;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          due_at?: string | null;
+          id?: string;
+          last_reply_at?: string | null;
+          number?: number;
+          resolved_at?: string | null;
+          response_hours?: number | null;
+          status?: string;
+          subject?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      support_replies: {
+        Row: {
+          author: string;
+          author_id: string | null;
+          body: string;
+          company_id: string;
+          created_at: string;
+          id: string;
+          ticket_id: string;
+        };
+        Insert: {
+          author: string;
+          author_id?: string | null;
+          body: string;
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          ticket_id: string;
+        };
+        Update: {
+          author?: string;
+          author_id?: string | null;
+          body?: string;
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          ticket_id?: string;
+        };
+        Relationships: [];
+      };
+      training_requests: {
+        Row: {
+          admin_note: string | null;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          notes: string | null;
+          preferred_date: string;
+          preferred_time: string;
+          scheduled_at: string | null;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          admin_note?: string | null;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          notes?: string | null;
+          preferred_date: string;
+          preferred_time: string;
+          scheduled_at?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          admin_note?: string | null;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          notes?: string | null;
+          preferred_date?: string;
+          preferred_time?: string;
+          scheduled_at?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      site_leads: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          id: string;
+          ip_hash: string | null;
+          message: string;
+          name: string;
+          phone: string;
+          read_at: string | null;
+          site_id: string;
+        };
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          ip_hash?: string | null;
+          message: string;
+          name: string;
+          phone: string;
+          read_at?: string | null;
+          site_id: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          ip_hash?: string | null;
+          message?: string;
+          name?: string;
+          phone?: string;
+          read_at?: string | null;
+          site_id?: string;
+        };
+        Relationships: [];
+      };
       admin_access_logs: {
         Row: {
           action: string;
@@ -155,6 +353,7 @@ export type Database = {
           opened_by: string | null;
           opening_cents: number;
           updated_at: string;
+          unit_id: string;
         };
         ComputedFields: never;
         Insert: {
@@ -169,6 +368,7 @@ export type Database = {
           opened_by?: string | null;
           opening_cents?: number;
           updated_at?: string;
+          unit_id?: string;
         };
         Update: {
           closed_at?: string | null;
@@ -182,6 +382,7 @@ export type Database = {
           opened_by?: string | null;
           opening_cents?: number;
           updated_at?: string;
+          unit_id?: string;
         };
         Relationships: [
           {
@@ -237,9 +438,12 @@ export type Database = {
       };
       companies: {
         Row: {
+          brand: NonNullable<Json>;
           created_at: string;
           created_by: string | null;
           customer_term: string;
+          deletion_requested_at: string | null;
+          deletion_scheduled_for: string | null;
           document: string | null;
           email: string | null;
           id: string;
@@ -257,9 +461,12 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          brand?: NonNullable<Json>;
           created_at?: string;
           created_by?: string | null;
           customer_term?: string;
+          deletion_requested_at?: string | null;
+          deletion_scheduled_for?: string | null;
           document?: string | null;
           email?: string | null;
           id?: string;
@@ -276,9 +483,12 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          brand?: NonNullable<Json>;
           created_at?: string;
           created_by?: string | null;
           customer_term?: string;
+          deletion_requested_at?: string | null;
+          deletion_scheduled_for?: string | null;
           document?: string | null;
           email?: string | null;
           id?: string;
@@ -383,34 +593,46 @@ export type Database = {
       company_members: {
         Row: {
           active: boolean;
+          blocked_at: string | null;
           company_id: string;
           created_at: string;
           created_by: string | null;
           id: string;
+          permissions: Json;
+          profile: string;
           role: string;
           updated_at: string;
           user_id: string;
+          unit_id: string | null;
         };
         ComputedFields: never;
         Insert: {
           active?: boolean;
+          blocked_at?: string | null;
           company_id: string;
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          permissions?: Json;
+          profile?: string;
           role: string;
           updated_at?: string;
           user_id: string;
+          unit_id?: string | null;
         };
         Update: {
           active?: boolean;
+          blocked_at?: string | null;
           company_id?: string;
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          permissions?: Json;
+          profile?: string;
           role?: string;
           updated_at?: string;
           user_id?: string;
+          unit_id?: string | null;
         };
         Relationships: [
           {
@@ -518,6 +740,7 @@ export type Database = {
           name: string;
           notes: string | null;
           phone: string | null;
+          reminders_paused: boolean;
           stage: string;
           stage_since: string;
           tags: string[];
@@ -537,6 +760,7 @@ export type Database = {
           name: string;
           notes?: string | null;
           phone?: string | null;
+          reminders_paused?: boolean;
           stage?: string;
           stage_since?: string;
           tags?: string[];
@@ -555,6 +779,7 @@ export type Database = {
           name?: string;
           notes?: string | null;
           phone?: string | null;
+          reminders_paused?: boolean;
           stage?: string;
           stage_since?: string;
           tags?: string[];
@@ -579,6 +804,7 @@ export type Database = {
           cpf: string | null;
           created_at: string;
           created_by: string | null;
+          goal_cents: number;
           id: string;
           name: string;
           pay_day: number;
@@ -588,6 +814,7 @@ export type Database = {
           role: string | null;
           updated_at: string;
           user_id: string | null;
+          unit_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -598,6 +825,7 @@ export type Database = {
           cpf?: string | null;
           created_at?: string;
           created_by?: string | null;
+          goal_cents?: number;
           id?: string;
           name: string;
           pay_day?: number;
@@ -607,6 +835,7 @@ export type Database = {
           role?: string | null;
           updated_at?: string;
           user_id?: string | null;
+          unit_id?: string | null;
         };
         Update: {
           active?: boolean;
@@ -616,6 +845,7 @@ export type Database = {
           cpf?: string | null;
           created_at?: string;
           created_by?: string | null;
+          goal_cents?: number;
           id?: string;
           name?: string;
           pay_day?: number;
@@ -625,10 +855,41 @@ export type Database = {
           role?: string | null;
           updated_at?: string;
           user_id?: string | null;
+          unit_id?: string | null;
         };
         Relationships: [
           {
             foreignKeyName: 'employees_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      invite_sends: {
+        Row: {
+          company_id: string;
+          email: string;
+          id: string;
+          sent_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          email: string;
+          id?: string;
+          sent_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          email?: string;
+          id?: string;
+          sent_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'invite_sends_company_id_fkey';
             columns: ['company_id'];
             isOneToOne: false;
             referencedRelation: 'companies';
@@ -896,6 +1157,7 @@ export type Database = {
           products: number | null;
           sales_month: number | null;
           users: number | null;
+          units: number | null;
         };
         ComputedFields: never;
         Insert: {
@@ -904,6 +1166,7 @@ export type Database = {
           products?: number | null;
           sales_month?: number | null;
           users?: number | null;
+          units?: number | null;
         };
         Update: {
           customers?: number | null;
@@ -911,6 +1174,7 @@ export type Database = {
           products?: number | null;
           sales_month?: number | null;
           users?: number | null;
+          units?: number | null;
         };
         Relationships: [];
       };
@@ -1115,6 +1379,7 @@ export type Database = {
           total_cents: number;
           update_cost: boolean;
           updated_at: string;
+          unit_id: string;
         };
         ComputedFields: never;
         Insert: {
@@ -1138,6 +1403,7 @@ export type Database = {
           total_cents: number;
           update_cost?: boolean;
           updated_at?: string;
+          unit_id?: string;
         };
         Update: {
           cancel_reason?: string | null;
@@ -1160,6 +1426,7 @@ export type Database = {
           total_cents?: number;
           update_cost?: boolean;
           updated_at?: string;
+          unit_id?: string;
         };
         Relationships: [
           {
@@ -1329,6 +1596,7 @@ export type Database = {
       receivable_payments: {
         Row: {
           amount_cents: number;
+          charge_id: string | null;
           company_id: string;
           created_at: string;
           created_by: string | null;
@@ -1340,6 +1608,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           amount_cents: number;
+          charge_id?: string | null;
           company_id: string;
           created_at?: string;
           created_by?: string | null;
@@ -1350,6 +1619,7 @@ export type Database = {
         };
         Update: {
           amount_cents?: number;
+          charge_id?: string | null;
           company_id?: string;
           created_at?: string;
           created_by?: string | null;
@@ -1587,6 +1857,7 @@ export type Database = {
           surcharge_cents: number;
           total_cents: number;
           updated_at: string;
+          unit_id: string;
         };
         ComputedFields: never;
         Insert: {
@@ -1609,6 +1880,7 @@ export type Database = {
           surcharge_cents?: number;
           total_cents: number;
           updated_at?: string;
+          unit_id?: string;
         };
         Update: {
           cancel_reason?: string | null;
@@ -1630,6 +1902,7 @@ export type Database = {
           surcharge_cents?: number;
           total_cents?: number;
           updated_at?: string;
+          unit_id?: string;
         };
         Relationships: [
           {
@@ -1654,6 +1927,46 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      staff_tasks: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          done: boolean;
+          done_at: string | null;
+          due_on: string;
+          employee_id: string;
+          id: string;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          done?: boolean;
+          done_at?: string | null;
+          due_on?: string;
+          employee_id: string;
+          id?: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          done?: boolean;
+          done_at?: string | null;
+          due_on?: string;
+          employee_id?: string;
+          id?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
       stock_levels: {
         Row: {
@@ -1712,6 +2025,7 @@ export type Database = {
           ref_id: string | null;
           ref_type: string | null;
           updated_at: string;
+          unit_id: string;
         };
         ComputedFields: never;
         Insert: {
@@ -1727,6 +2041,7 @@ export type Database = {
           ref_id?: string | null;
           ref_type?: string | null;
           updated_at?: string;
+          unit_id?: string;
         };
         Update: {
           company_id?: string;
@@ -1741,6 +2056,7 @@ export type Database = {
           ref_id?: string | null;
           ref_type?: string | null;
           updated_at?: string;
+          unit_id?: string;
         };
         Relationships: [
           {
@@ -1867,6 +2183,392 @@ export type Database = {
           },
         ];
       };
+      units: {
+        Row: {
+          active: boolean;
+          address: string | null;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_main: boolean;
+          manager_name: string | null;
+          name: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          address?: string | null;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_main?: boolean;
+          manager_name?: string | null;
+          name: string;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          address?: string | null;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_main?: boolean;
+          manager_name?: string | null;
+          name?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      unit_stock_levels: {
+        Row: {
+          company_id: string;
+          product_id: string;
+          quantity: number;
+          unit_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          product_id: string;
+          quantity?: number;
+          unit_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          product_id?: string;
+          quantity?: number;
+          unit_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      expenses: {
+        Row: {
+          active: boolean;
+          amount_cents: number;
+          category: string;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          ends_on: string | null;
+          id: string;
+          kind: string;
+          paid: boolean;
+          recurrence: string;
+          starts_on: string;
+          unit_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          amount_cents: number;
+          category: string;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          description: string;
+          ends_on?: string | null;
+          id?: string;
+          kind?: string;
+          paid?: boolean;
+          recurrence?: string;
+          starts_on: string;
+          unit_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          amount_cents?: number;
+          category?: string;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          ends_on?: string | null;
+          id?: string;
+          kind?: string;
+          paid?: boolean;
+          recurrence?: string;
+          starts_on?: string;
+          unit_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      statement_imports: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          file_name: string;
+          id: string;
+          lines_new: number;
+          lines_total: number;
+          source: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          file_name: string;
+          id?: string;
+          lines_new?: number;
+          lines_total?: number;
+          source: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          file_name?: string;
+          id?: string;
+          lines_new?: number;
+          lines_total?: number;
+          source?: string;
+        };
+        Relationships: [];
+      };
+      statement_lines: {
+        Row: {
+          amount_cents: number;
+          bank_id: string | null;
+          company_id: string;
+          created_at: string;
+          description: string;
+          id: string;
+          import_id: string;
+          line_hash: string;
+          match_id: string | null;
+          match_kind: string | null;
+          matched_at: string | null;
+          matched_by: string | null;
+          note: string | null;
+          posted_on: string;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          bank_id?: string | null;
+          company_id: string;
+          created_at?: string;
+          description: string;
+          id?: string;
+          import_id: string;
+          line_hash: string;
+          match_id?: string | null;
+          match_kind?: string | null;
+          matched_at?: string | null;
+          matched_by?: string | null;
+          note?: string | null;
+          posted_on: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          bank_id?: string | null;
+          company_id?: string;
+          created_at?: string;
+          description?: string;
+          id?: string;
+          import_id?: string;
+          line_hash?: string;
+          match_id?: string | null;
+          match_kind?: string | null;
+          matched_at?: string | null;
+          matched_by?: string | null;
+          note?: string | null;
+          posted_on?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      charges: {
+        Row: {
+          amount_cents: number;
+          boleto_line: string | null;
+          canceled_at: string | null;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          customer_id: string;
+          description: string;
+          due_on: string;
+          environment: string;
+          id: string;
+          link: string | null;
+          method: string;
+          number: number;
+          paid_at: string | null;
+          paid_cents: number | null;
+          pix_code: string | null;
+          provider: string;
+          provider_ref: string;
+          sale_payment_id: string | null;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          boleto_line?: string | null;
+          canceled_at?: string | null;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id: string;
+          description: string;
+          due_on: string;
+          environment: string;
+          id?: string;
+          link?: string | null;
+          method: string;
+          number: number;
+          paid_at?: string | null;
+          paid_cents?: number | null;
+          pix_code?: string | null;
+          provider?: string;
+          provider_ref: string;
+          sale_payment_id?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          boleto_line?: string | null;
+          canceled_at?: string | null;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id?: string;
+          description?: string;
+          due_on?: string;
+          environment?: string;
+          id?: string;
+          link?: string | null;
+          method?: string;
+          number?: number;
+          paid_at?: string | null;
+          paid_cents?: number | null;
+          pix_code?: string | null;
+          provider?: string;
+          provider_ref?: string;
+          sale_payment_id?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      gateway_accounts: {
+        Row: {
+          company_id: string;
+          connected_at: string;
+          connected_by: string | null;
+          environment: string;
+          fees: Json;
+          key_hint: string;
+          provider: string;
+          secret_id: string;
+          updated_at: string;
+          webhook_ref: string | null;
+          webhook_token_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          connected_at?: string;
+          connected_by?: string | null;
+          environment: string;
+          fees?: Json;
+          key_hint: string;
+          provider?: string;
+          secret_id: string;
+          updated_at?: string;
+          webhook_ref?: string | null;
+          webhook_token_hash: string;
+        };
+        Update: {
+          company_id?: string;
+          connected_at?: string;
+          connected_by?: string | null;
+          environment?: string;
+          fees?: Json;
+          key_hint?: string;
+          provider?: string;
+          secret_id?: string;
+          updated_at?: string;
+          webhook_ref?: string | null;
+          webhook_token_hash?: string;
+        };
+        Relationships: [];
+      };
+      reminder_queue: {
+        Row: {
+          charge_id: string | null;
+          company_id: string;
+          created_at: string;
+          customer_id: string;
+          due_on: string;
+          id: string;
+          kind: string;
+          notified_at: string | null;
+          sale_payment_id: string | null;
+          scheduled_at: string;
+          sent_at: string | null;
+          sent_by: string | null;
+          source_key: string;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          charge_id?: string | null;
+          company_id: string;
+          created_at?: string;
+          customer_id: string;
+          due_on: string;
+          id?: string;
+          kind: string;
+          notified_at?: string | null;
+          sale_payment_id?: string | null;
+          scheduled_at: string;
+          sent_at?: string | null;
+          sent_by?: string | null;
+          source_key: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          charge_id?: string | null;
+          company_id?: string;
+          created_at?: string;
+          customer_id?: string;
+          due_on?: string;
+          id?: string;
+          kind?: string;
+          notified_at?: string | null;
+          sale_payment_id?: string | null;
+          scheduled_at?: string;
+          sent_at?: string | null;
+          sent_by?: string | null;
+          source_key?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -1935,6 +2637,14 @@ export type Database = {
           segment: string;
         }[];
       };
+      admin_pending_deletions: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          company_id: string;
+          requested_at: string;
+          scheduled_for: string;
+        }[];
+      };
       admin_set_module: {
         Args: { p_company: string; p_enabled: boolean; p_key: string };
         Returns: undefined;
@@ -1957,6 +2667,7 @@ export type Database = {
         Args: { p_company: string; p_enabled: boolean; p_key: string };
         Returns: undefined;
       };
+      apply_legacy_permission: { Args: { p_company: string; p_on: boolean; p_perm: string }; Returns: undefined };
       apply_purchase_receipt: {
         Args: { p_purchase: string; p_update_cost: boolean };
         Returns: undefined;
@@ -1977,12 +2688,7 @@ export type Database = {
         Returns: undefined;
       };
       best_customers: {
-        Args: {
-          p_company: string;
-          p_from: string;
-          p_limit?: number;
-          p_to: string;
-        };
+        Args: { p_company: string; p_from: string; p_limit?: number; p_to: string };
         Returns: {
           customer_id: string;
           last_sale_at: string;
@@ -1991,63 +2697,42 @@ export type Database = {
           total_cents: number;
         }[];
       };
+      birthday_in_year: { Args: { p_birthday: string; p_year: number }; Returns: string };
       can: { Args: { p_company: string; p_perm: string }; Returns: boolean };
       can_purchase: { Args: { p_company: string }; Returns: boolean };
+      can_screen_any: { Args: { p_action?: string; p_company: string; p_screens: string[] }; Returns: boolean };
+      can_screen: { Args: { p_action?: string; p_company: string; p_screen: string }; Returns: boolean };
       can_write: { Args: { p_company: string }; Returns: boolean };
-      cancel_payroll_payment: {
-        Args: { p_payment: string };
-        Returns: undefined;
-      };
-      cancel_purchase: {
-        Args: { p_purchase: string; p_reason: string };
-        Returns: undefined;
-      };
-      cancel_sale: {
-        Args: { p_reason: string; p_sale: string };
-        Returns: undefined;
-      };
+      cancel_company_deletion: { Args: { p_company: string }; Returns: undefined };
+      cancel_payroll_payment: { Args: { p_payment: string }; Returns: undefined };
+      cancel_purchase: { Args: { p_purchase: string; p_reason: string }; Returns: undefined };
+      cancel_sale: { Args: { p_reason: string; p_sale: string }; Returns: undefined };
       cash_expected: { Args: { p_session: string }; Returns: number };
       cash_guard: { Args: { p_company: string }; Returns: undefined };
       cash_move: {
-        Args: {
-          p_amount_cents: number;
-          p_company: string;
-          p_kind: string;
-          p_note: string;
-        };
+        Args: { p_amount_cents: number; p_company: string; p_kind: string; p_note: string };
         Returns: undefined;
       };
-      close_cash_session: {
-        Args: { p_company: string; p_counted_cents?: number };
-        Returns: Json;
-      };
+      close_cash_session: { Args: { p_company: string; p_counted_cents?: number }; Returns: Json };
       company_team: {
         Args: { p_company: string };
         Returns: {
           active: boolean;
+          blocked_at: string;
           email: string;
           name: string;
+          permissions: Json;
+          profile: string;
           role: string;
           user_id: string;
         }[];
       };
-      convert_quote_to_sale: {
-        Args: { p_payments: Json; p_quote: string };
-        Returns: Json;
-      };
+      convert_quote_to_sale: { Args: { p_payments: Json; p_quote: string }; Returns: Json };
       create_company: {
-        Args: {
-          p_document?: string;
-          p_modules?: string[];
-          p_name: string;
-          p_segment?: string;
-        };
+        Args: { p_document?: string; p_modules?: string[]; p_name: string; p_segment?: string };
         Returns: string;
       };
-      create_purchase: {
-        Args: { p_company: string; p_purchase: Json };
-        Returns: string;
-      };
+      create_purchase: { Args: { p_company: string; p_purchase: Json }; Returns: string };
       create_sale: { Args: { p_company: string; p_sale: Json }; Returns: Json };
       current_plan: { Args: { p_company: string }; Returns: string };
       customer_stats: {
@@ -2075,15 +2760,14 @@ export type Database = {
         Returns: Json;
       };
       decide_quote: {
-        Args: { p_approve: boolean; p_code: string; p_ip?: string };
+        Args: { p_approve: boolean; p_code: string; p_ip?: string; p_server_key?: string };
         Returns: Json;
       };
       decline_quote_internal: { Args: { p_quote: string }; Returns: undefined };
+      delete_my_account: { Args: { p_confirm: string }; Returns: undefined };
       delete_payable: { Args: { p_id: string }; Returns: undefined };
-      dismiss_notifications: {
-        Args: { p_company: string; p_ids?: string[] };
-        Returns: undefined;
-      };
+      deletion_scheduled: { Args: { p_company: string }; Returns: boolean };
+      dismiss_notifications: { Args: { p_company: string; p_ids?: string[] }; Returns: undefined };
       employee_list: {
         Args: { p_company: string };
         Returns: {
@@ -2097,17 +2781,9 @@ export type Database = {
           role: string;
         }[];
       };
-      export_company_data: {
-        Args: { p_company: string; p_what: string };
-        Returns: Json;
-      };
+      export_company_data: { Args: { p_company: string; p_what: string }; Returns: Json };
       find_duplicate_customers: {
-        Args: {
-          p_company: string;
-          p_document: string;
-          p_exclude?: string;
-          p_phone: string;
-        };
+        Args: { p_company: string; p_document: string; p_exclude?: string; p_phone: string };
         Returns: {
           customer_id: string;
           document: string;
@@ -2117,14 +2793,8 @@ export type Database = {
         }[];
       };
       finish_onboarding: { Args: { p_company: string }; Returns: string };
-      has_role: {
-        Args: { p_company: string; p_role: string };
-        Returns: boolean;
-      };
-      import_rows: {
-        Args: { p_company: string; p_kind: string; p_rows: Json };
-        Returns: Json;
-      };
+      has_role: { Args: { p_company: string; p_role: string }; Returns: boolean };
+      import_rows: { Args: { p_company: string; p_kind: string; p_rows: Json }; Returns: Json };
       is_evo_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_member: { Args: { p_company: string }; Returns: boolean };
       log_admin_access: {
@@ -2135,20 +2805,127 @@ export type Database = {
         Args: { p_company: string; p_ids?: string[] };
         Returns: undefined;
       };
-      mark_payable_paid: {
-        Args: { p_id: string; p_paid?: boolean };
-        Returns: undefined;
-      };
+      mark_payable_paid: { Args: { p_id: string; p_paid?: boolean }; Returns: undefined };
       mark_payroll_paid: { Args: { p_payment: string }; Returns: undefined };
       module_dependencies: { Args: { p_key: string }; Returns: string[] };
-      module_enabled: {
-        Args: { p_company: string; p_key: string };
-        Returns: boolean;
+      module_enabled: { Args: { p_company: string; p_key: string }; Returns: boolean };
+      module_level: { Args: { p_company: string; p_module: string }; Returns: string };
+      module_writable: { Args: { p_company: string; p_key: string }; Returns: boolean };
+      linkable_members: { Args: { p_company: string }; Returns: { label: string; user_id: string }[] };
+      current_unit: { Args: { p_company: string }; Returns: string };
+      main_unit: { Args: { p_company: string }; Returns: string };
+      cash_flow: { Args: { p_company: string; p_from: string; p_to: string }; Returns: Json };
+      finance_dre: { Args: { p_company: string; p_from: string; p_to: string; p_unit?: string }; Returns: Json };
+      set_opening_balance: { Args: { p_cents: number; p_company: string }; Returns: undefined };
+      charge_cancel_check: { Args: { p_charge: string }; Returns: Json };
+      charge_prepare: {
+        Args: { p_amount_cents: number; p_company: string; p_customer: string; p_due_on: string; p_method: string; p_sale_payment: string; p_user?: string };
+        Returns: Json;
       };
-      module_level: {
-        Args: { p_company: string; p_module: string };
-        Returns: string;
+      gateway_connect_check: { Args: { p_company: string }; Returns: Json };
+      reminders_today: {
+        Args: { p_company: string };
+        Returns: {
+          amount_cents: number;
+          charge_number: number | null;
+          customer_id: string;
+          customer_name: string;
+          customer_phone: string | null;
+          due_on: string;
+          id: string;
+          kind: string;
+          link: string | null;
+          sale_number: number | null;
+          scheduled_at: string;
+          sent_at: string | null;
+          status: string;
+        }[];
       };
+      set_customer_reminders_paused: { Args: { p_customer: string; p_paused: boolean }; Returns: undefined };
+      set_reminder_settings: { Args: { p: Json; p_company: string }; Returns: undefined };
+      set_company_brand: { Args: { p_brand: Json; p_company: string }; Returns: Json };
+      save_site: { Args: { p_company: string; p_content: Json; p_model: string; p_slug: string }; Returns: Json };
+      set_site_published: { Args: { p_company: string; p_published: boolean }; Returns: undefined };
+      history_entries: {
+        Args: { p_before?: number; p_company: string; p_entity?: string; p_limit?: number };
+        Returns: {
+          changes: Json;
+          created_at: string;
+          entity: string;
+          id: number;
+          record_id: string;
+          reverted_at: string | null;
+          reverted_fields: string[];
+          table_name: string;
+          title: string;
+          user_name: string;
+        }[];
+      };
+      revert_change: { Args: { p_field?: string; p_id: number }; Returns: undefined };
+      open_support_ticket: { Args: { p_attachment?: string; p_company: string; p_description: string; p_subject: string }; Returns: Json };
+      reply_support_ticket: { Args: { p_body: string; p_ticket: string }; Returns: undefined };
+      resolve_support_ticket: { Args: { p_ticket: string }; Returns: undefined };
+      request_training: { Args: { p_company: string; p_date: string; p_notes?: string; p_time: string }; Returns: string };
+      implantation_status: { Args: { p_company: string }; Returns: Json };
+      admin_support_queue: {
+        Args: { p_status?: string };
+        Returns: {
+          company_id: string;
+          company_name: string;
+          created_at: string;
+          due_at: string | null;
+          id: string;
+          last_reply_at: string | null;
+          number: number;
+          plan: string;
+          replies: number;
+          status: string;
+          subject: string;
+        }[];
+      };
+      admin_support_ticket: { Args: { p_ticket: string }; Returns: Json };
+      admin_reply_ticket: { Args: { p_body: string; p_resolve?: boolean; p_ticket: string }; Returns: undefined };
+      admin_resolve_ticket: { Args: { p_ticket: string }; Returns: undefined };
+      admin_training_requests: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          admin_note: string | null;
+          company_id: string;
+          company_name: string;
+          created_at: string;
+          id: string;
+          notes: string | null;
+          owner_email: string | null;
+          preferred_date: string;
+          preferred_time: string;
+          scheduled_at: string | null;
+          status: string;
+        }[];
+      };
+      admin_set_training: { Args: { p_id: string; p_note?: string; p_scheduled_at?: string; p_status: string }; Returns: undefined };
+      set_history_retention: { Args: { p_company: string; p_days: number }; Returns: undefined };
+      backup_company_data: { Args: { p_company: string }; Returns: Json };
+      mark_site_leads_read: { Args: { p_company: string }; Returns: undefined };
+      reset_company_brand: { Args: { p_company: string }; Returns: undefined };
+      set_reminder_status: { Args: { p_reminder: string; p_status: string }; Returns: undefined };
+      set_gateway_fees: { Args: { p_company: string; p_fees: Json }; Returns: undefined };
+      create_entry_from_line: { Args: { p_category?: string; p_line: string }; Returns: undefined };
+      import_statement: { Args: { p_company: string; p_file_name: string; p_lines: Json; p_source: string }; Returns: Json };
+      match_statement_line: { Args: { p_kind: string; p_line: string; p_match: string }; Returns: undefined };
+      reconcile_candidates: {
+        Args: { p_company: string; p_from: string; p_to: string };
+        Returns: { amount_cents: number; id: string; kind: string; label: string; on_date: string }[];
+      };
+      set_statement_line_status: { Args: { p_line: string; p_note?: string; p_status: string }; Returns: undefined };
+      my_access: { Args: { p_company: string }; Returns: Json };
+      set_my_unit: { Args: { p_company: string; p_unit: string | null }; Returns: undefined };
+      transfer_stock: { Args: { p_from: string; p_note?: string; p_product: string; p_quantity: number; p_to: string }; Returns: string };
+      units_overview: {
+        Args: { p_company: string; p_month?: string };
+        Returns: { is_main: boolean; name: string; open_cash: boolean; profit_cents: number | null; sales_count: number; total_cents: number; unit_id: string }[];
+      };
+      my_employee_id: { Args: { p_company: string }; Returns: string };
+      my_panel: { Args: { p_company: string; p_employee?: string }; Returns: Json };
       my_pending_invites: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2160,33 +2937,19 @@ export type Database = {
         }[];
       };
       my_subscription: { Args: { p_company: string }; Returns: Json };
-      next_number: {
-        Args: { p_company: string; p_key: string };
-        Returns: number;
-      };
-      open_cash_session: {
-        Args: { p_company: string; p_opening_cents?: number };
-        Returns: string;
-      };
+      next_birthday: { Args: { p_birthday: string; p_hoje: string }; Returns: string };
+      next_number: { Args: { p_company: string; p_key: string }; Returns: number };
+      open_cash_session: { Args: { p_company: string; p_opening_cents?: number }; Returns: string };
       payables_guard: { Args: { p_company: string }; Returns: undefined };
       payroll_guard: { Args: { p_company: string }; Returns: undefined };
-      plan_allows: {
-        Args: { p_company: string; p_feature: string };
-        Returns: boolean;
-      };
-      plan_limit: {
-        Args: { p_company: string; p_kind: string };
-        Returns: number;
-      };
+      plan_allows: { Args: { p_company: string; p_feature: string }; Returns: boolean };
+      plan_limit: { Args: { p_company: string; p_kind: string }; Returns: number };
       plan_rank: { Args: { p_plan: string }; Returns: number };
       prepare_payroll_payment: {
         Args: { p_days?: number; p_employee: string; p_period: string };
         Returns: string;
       };
-      product_by_barcode: {
-        Args: { p_barcode: string; p_company: string };
-        Returns: string;
-      };
+      product_by_barcode: { Args: { p_barcode: string; p_company: string }; Returns: string };
       product_costs: {
         Args: { p_company: string };
         Returns: {
@@ -2195,18 +2958,25 @@ export type Database = {
         }[];
       };
       product_has_history: { Args: { p_product: string }; Returns: boolean };
+      product_supplier_prices: {
+        Args: { p_product: string };
+        Returns: {
+          last_at: string;
+          last_cost_cents: number;
+          lowest_cost_cents: number;
+          purchases: number;
+          supplier_id: string | null;
+          supplier_name: string;
+        }[];
+      };
       public_payroll_receipt: { Args: { p_code: string }; Returns: Json };
       public_quote: { Args: { p_code: string }; Returns: Json };
       public_receipt: { Args: { p_token: string }; Returns: Json };
       purchases_summary: {
-        Args: {
-          p_company: string;
-          p_from: string;
-          p_group?: string;
-          p_to: string;
-        };
+        Args: { p_company: string; p_from: string; p_group?: string; p_to: string };
         Returns: Json;
       };
+      purge_scheduled_companies: { Args: Record<PropertyKey, never>; Returns: number };
       quote_effective_status: {
         Args: { p_status: string; p_valid_until: string };
         Returns: string;
@@ -2241,18 +3011,15 @@ export type Database = {
       };
       recipe_cost: { Args: { p_product: string }; Returns: number };
       refresh_notifications: { Args: { p_company: string }; Returns: undefined };
-      refresh_notifications_base: {
-        Args: { p_company: string };
-        Returns: undefined;
-      };
+      refresh_notifications_base: { Args: { p_company: string }; Returns: undefined };
+      register_invite_send: { Args: { p_company: string; p_email: string }; Returns: undefined };
+      request_company_deletion: { Args: { p_company: string; p_confirm: string }; Returns: string };
       request_plan: {
         Args: { p_company: string; p_cycle: string; p_plan: string };
         Returns: undefined;
       };
-      require_evo_admin: {
-        Args: Record<PropertyKey, never>;
-        Returns: undefined;
-      };
+      require_evo_admin: { Args: Record<PropertyKey, never>; Returns: undefined };
+      require_module_writable: { Args: { p_company: string; p_key: string }; Returns: boolean };
       restock_list: {
         Args: { p_company: string };
         Returns: {
@@ -2267,10 +3034,7 @@ export type Database = {
           unit: string;
         }[];
       };
-      restore_notifications: {
-        Args: { p_company: string; p_ids: string[] };
-        Returns: undefined;
-      };
+      restore_notifications: { Args: { p_company: string; p_ids: string[] }; Returns: undefined };
       sale_costs: {
         Args: { p_company: string; p_sales: string[] };
         Returns: {
@@ -2288,12 +3052,7 @@ export type Database = {
         }[];
       };
       sales_summary: {
-        Args: {
-          p_company: string;
-          p_from: string;
-          p_group?: string;
-          p_to: string;
-        };
+        Args: { p_company: string; p_from: string; p_group?: string; p_to: string };
         Returns: Json;
       };
       save_quote: { Args: { p_company: string; p_quote: Json }; Returns: Json };
@@ -2301,30 +3060,18 @@ export type Database = {
         Args: { p_company: string; p_enabled: boolean; p_key: string };
         Returns: undefined;
       };
-      set_company_settings: {
-        Args: { p_company: string; p_settings: Json };
-        Returns: Json;
-      };
-      set_initial_stock: {
-        Args: { p_product: string; p_quantity: number };
-        Returns: number;
-      };
-      set_purchase_paid: {
-        Args: { p_paid: boolean; p_purchase: string };
-        Returns: undefined;
-      };
-      set_recipe: {
-        Args: { p_items: Json; p_product: string };
-        Returns: undefined;
-      };
-      set_sale_seller: {
-        Args: { p_employee: string; p_sale: string };
-        Returns: undefined;
-      };
+      set_company_settings: { Args: { p_company: string; p_settings: Json }; Returns: Json };
+      set_initial_stock: { Args: { p_product: string; p_quantity: number }; Returns: number };
+      set_member_access: { Args: { p_company: string; p_permissions: Json; p_profile: string; p_user: string }; Returns: undefined };
+      set_member_blocked: { Args: { p_blocked: boolean; p_company: string; p_user: string }; Returns: undefined };
+      set_purchase_paid: { Args: { p_paid: boolean; p_purchase: string }; Returns: undefined };
+      set_recipe: { Args: { p_items: Json; p_product: string }; Returns: undefined };
+      set_sale_seller: { Args: { p_employee: string; p_sale: string }; Returns: undefined };
       stock_count: { Args: { p_company: string; p_items: Json }; Returns: Json };
       stock_policy: { Args: { p_company: string }; Returns: string };
       storage_company: { Args: { p_name: string }; Returns: string };
       subscription_state: { Args: { p_company: string }; Returns: string };
+      validate_member_permissions: { Args: { p_perms: Json }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;
@@ -2349,9 +3096,7 @@ export type Tables<
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
       Row: infer R;
@@ -2374,9 +3119,7 @@ export type TablesInsert<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Insert: infer I;
     }
@@ -2398,9 +3141,7 @@ export type TablesUpdate<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Update: infer U;
     }
@@ -2422,9 +3163,7 @@ export type Enums<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
     : never) = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
     ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
@@ -2438,9 +3177,7 @@ export type CompositeTypes<
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
     : never) = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
     ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]

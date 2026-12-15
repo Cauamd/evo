@@ -103,11 +103,11 @@ export function FilterChips<T extends string>({ value, onChange, items, label }:
             onClick={() => onChange(it.value)}
             className={cn(
               "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[14px] transition-colors",
-              active ? "border-ink bg-ink text-lav-clara" : "border-[var(--line-light)] bg-white text-ink-soft hover:border-[var(--line-light-hover)] hover:text-ink",
+              active ? "border-brand-solid bg-brand-solid text-brand-solid-contrast" : "border-[var(--line-light)] bg-white text-ink-soft hover:border-[var(--line-light-hover)] hover:text-ink",
             )}
           >
             {it.label}
-            {it.count !== undefined && <span className={cn("t-data text-[12px]", active ? "text-lav-suave" : "text-ink-soft/70")}>{it.count}</span>}
+            {it.count !== undefined && <span className={cn("t-data text-[12px]", active ? "text-brand-solid-contrast/70" : "text-ink-soft/70")}>{it.count}</span>}
           </button>
         );
       })}

@@ -1,10 +1,22 @@
-import { vocabulary } from '@evo/core';
+import {
+  canLegacy,
+  canRoute,
+  canScreen,
+  parseMemberPermissions,
+  vocabulary,
+  type AccessActor,
+  type AccessScreen,
+  type LegacyPermission,
+  type MemberPermissions,
+  type ScreenAction,
+} from '@evo/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
 import { useCompany } from './company';
 import { fail } from './errors';
 
-export type Permission = 'cancel_sales' | 'adjust_stock' | 'edit_products' | 'see_costs';
+export type Permission = 'cancel_sales' | 'adjust_stock' | 'edit_products' | 'see_costs' | 'discount_prices';
 
 export const PERMISSIONS: { key: Permission; label: string; description: string }[] = [
   {
@@ -18,6 +30,11 @@ export const PERMISSIONS: { key: Permission; label: string; description: string 
     description: 'Custo dos produtos e lucro das vendas.',
   },
   { key: 'adjust_stock', label: 'Mexer no estoque', description: 'Entradas e ajustes com motivo.' },
+  {
+    key: 'discount_prices',
+    label: 'Dar desconto e mudar preço',
+    description: 'Na venda e no orçamento. Sem isso, vale o preço cadastrado.',
+  },
   {
     key: 'cancel_sales',
     label: 'Cancelar vendas',
@@ -40,6 +57,8 @@ export interface CompanyProfile {
   email: string | null;
   logoUrl: string | null;
   settings: CompanySettings;
+  /** Quando a empresa será apagada de vez (pedido de exclusão com prazo de 30 dias); null se não há pedido. */
+  deletionScheduledFor: string | null;
 }
 
 function lerSettings(raw: unknown): CompanySettings {
@@ -55,6 +74,7 @@ function lerSettings(raw: unknown): CompanySettings {
       adjust_stock: p.adjust_stock === true,
       edit_products: p.edit_products === true,
       see_costs: p.see_costs === true,
+      discount_prices: p.discount_prices === true,
     },
     onboardedAt: typeof s.onboarded_at === 'string' ? s.onboarded_at : null,
   };
@@ -70,7 +90,7 @@ export function useCompanyProfile() {
     queryFn: async (): Promise<CompanyProfile> => {
       const { data, error } = await client
         .from('companies')
-        .select('id, name, document, segment, phone, email, logo_url, settings')
+        .select('id, name, document, segment, phone, email, logo_url, settings, deletion_scheduled_for')
         .eq('id', companyId!)
         .single();
       if (error) fail(error);
@@ -83,21 +103,48 @@ export function useCompanyProfile() {
         email: data.email,
         logoUrl: data.logo_url,
         settings: lerSettings(data.settings),
+        deletionScheduledFor: data.deletion_scheduled_for,
       };
     },
   });
 }
 
-/** O que a pessoa pode fazer na empresa em uso (dono pode tudo). */
+/** Acesso de quem está usando, por pessoa (ADR 0030). `null` = dono, ou ainda carregando. */
+export function useMyAccess() {
+  const { client, active } = useCompany();
+  const companyId = active?.id ?? null;
+  const isOwner = active?.role === 'owner';
+  return useQuery({
+    queryKey: ['my-access', companyId],
+    enabled: !!companyId && !isOwner,
+    staleTime: 60_000,
+    queryFn: async (): Promise<MemberPermissions> => {
+      const { data, error } = await client.rpc('my_access', { p_company: companyId! });
+      if (error) fail(error);
+      const d = (data ?? {}) as { permissions?: unknown };
+      return parseMemberPermissions(d.permissions);
+    },
+  });
+}
+
+/**
+ * O que a pessoa pode fazer na empresa em uso (dono pode tudo).
+ * Enquanto carrega, o funcionário não pode nada (o banco confere de novo de qualquer jeito).
+ */
 export function usePermissions() {
   const { active } = useCompany();
-  const profile = useCompanyProfile();
   const isOwner = active?.role === 'owner';
-  const perms = profile.data?.settings.permissions;
+  const access = useMyAccess();
+  const actor: AccessActor = isOwner ? null : (access.data ?? parseMemberPermissions(null));
   return {
     isOwner,
-    loading: profile.isLoading,
-    can: (p: Permission) => isOwner || !!perms?.[p],
+    loading: !isOwner && access.isLoading,
+    /** Permissões antigas e especiais (ver custo, dar desconto, cancelar venda, mexer no estoque...). */
+    can: (p: LegacyPermission) => canLegacy(actor, p),
+    /** Permissão por tela e ação. */
+    canScreen: (screen: AccessScreen, action: ScreenAction = 'view') => canScreen(actor, screen, action),
+    /** Pode abrir a rota (menu e atalhos). */
+    canRoute: (route: string) => canRoute(actor, route),
   };
 }
 
@@ -227,5 +274,53 @@ export function useSaveBusinessProfile() {
 /** Como chamar cliente/produto nas telas, conforme o perfil. */
 export function useVocab() {
   const { data } = useBusinessProfile();
-  return vocabulary(data?.segment, data?.customerTerm ?? 'auto');
+  const segment = data?.segment;
+  const term = data?.customerTerm ?? 'auto';
+  return useMemo(() => vocabulary(segment, term), [segment, term]);
+}
+
+/** Dono pede a exclusão da empresa (30 dias para desfazer). Devolve a data em que será apagada. */
+export function useRequestCompanyDeletion() {
+  const { client, active } = useCompany();
+  const queryClient = useQueryClient();
+  const companyId = active?.id ?? null;
+  return useMutation({
+    mutationFn: async (confirm: string): Promise<string> => {
+      const { data, error } = await client.rpc('request_company_deletion', { p_company: companyId!, p_confirm: confirm });
+      if (error) fail(error);
+      return data as string;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['company-profile', companyId] });
+      void queryClient.invalidateQueries({ queryKey: ['subscription', companyId] });
+    },
+  });
+}
+
+/** Dono desfaz o pedido de exclusão dentro do prazo. */
+export function useCancelCompanyDeletion() {
+  const { client, active } = useCompany();
+  const queryClient = useQueryClient();
+  const companyId = active?.id ?? null;
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await client.rpc('cancel_company_deletion', { p_company: companyId! });
+      if (error) fail(error);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['company-profile', companyId] });
+      void queryClient.invalidateQueries({ queryKey: ['subscription', companyId] });
+    },
+  });
+}
+
+/** Exclui a conta (login) de quem está logado. Quem é dono de empresa ativa precisa excluí-la antes. */
+export function useDeleteMyAccount() {
+  const { client } = useCompany();
+  return useMutation({
+    mutationFn: async (confirm: string) => {
+      const { error } = await client.rpc('delete_my_account', { p_confirm: confirm });
+      if (error) fail(error);
+    },
+  });
 }

@@ -2,9 +2,8 @@
 
 import { ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { PERMISSIONS, useCompanyProfile, useModules, useSaveSettings, type Permission } from "@evo/data";
+import { useCompanyProfile, useModules, useSaveSettings } from "@evo/data";
 import { Card, CardHeader, Skeleton } from "@/components/ui/primitives";
-import { Checkbox } from "@/components/ui/Field";
 import { errorText } from "@/components/ui/LoadError";
 import { cn } from "@/lib/format";
 
@@ -24,12 +23,11 @@ export function CompanyRulesCard() {
   };
 
   const policy = profile?.settings.stockPolicy ?? "warn";
-  const perms = profile?.settings.permissions;
 
   return (
     <Card className="p-5 sm:p-6">
       <CardHeader icon={<ShieldCheck className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Regras da empresa" subtitle="Só você, como dono, vê e muda isto." />
-      {isLoading || !perms ? (
+      {isLoading || !profile ? (
         <Skeleton className="mt-5 h-32 w-full" />
       ) : (
         <div className="mt-5 grid gap-6 md:grid-cols-2">
@@ -70,18 +68,12 @@ export function CompanyRulesCard() {
               </div>
             </fieldset>
           )}
-          <fieldset>
-            <legend className="text-[14px] font-medium text-ink">O que o funcionário pode fazer</legend>
-            <p className="t-caption mt-1 text-ink-soft">Vender e cadastrar clientes ele sempre pode.</p>
-            <div className="mt-3 space-y-3">
-              {PERMISSIONS.map((p) => (
-                <div key={p.key}>
-                  <Checkbox checked={perms[p.key]} onChange={(v: boolean) => void run({ permissions: { [p.key]: v } as Partial<Record<Permission, boolean>> }, "Permissão salva")} label={p.label} />
-                  <p className="t-caption ml-7 text-ink-soft">{p.description}</p>
-                </div>
-              ))}
-            </div>
-          </fieldset>
+          <div>
+            <p className="text-[14px] font-medium text-ink">O que o funcionário pode fazer</p>
+            <p className="t-caption mt-1 text-ink-soft">
+              Agora é por pessoa: em <strong className="font-medium">Usuários e convites</strong>, toque em <strong className="font-medium">Acesso</strong> e escolha o perfil (Gerente, Vendedor, Caixa, Estoquista) ou ajuste tela por tela.
+            </p>
+          </div>
         </div>
       )}
     </Card>

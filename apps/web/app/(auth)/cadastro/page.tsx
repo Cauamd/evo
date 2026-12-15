@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, Controller } from "react-hook-form";
+import Link from "next/link";
+import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, Check } from "lucide-react";
@@ -11,7 +12,6 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox, Field, Input } from "@/components/ui/Field";
 import { AuthError, useAuth } from "@/lib/store/auth";
 import { useUI } from "@/lib/store/ui";
-import { db } from "@/lib/store/db";
 import { passwordStrength, signupSchema, type SignupValues } from "@/lib/validators";
 import { maskPhone, cn } from "@/lib/format";
 
@@ -29,13 +29,12 @@ export default function SignupPage() {
     register,
     handleSubmit,
     control,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm<SignupValues>({
     resolver: zodResolver(signupSchema),
     defaultValues: { name: "", business: "", email: "", phone: "", password: "", terms: false },
   });
-  const pw = watch("password");
+  const pw = useWatch({ control, name: "password" });
   const strength = passwordStrength(pw ?? "");
 
   const onSubmit = async (v: SignupValues) => {
@@ -47,11 +46,8 @@ export default function SignupPage() {
         setConfirmEmail(v.email.trim().toLowerCase());
         return;
       }
-      // conta nova: começa com dados de exemplo, teste grátis, tour e checklist zerados
-      db.resetToSample();
+      // conta nova: tour e checklist zerados (o teste grátis vem do banco, não daqui)
       setUI({
-        plan: "teste",
-        trialStartedAt: new Date().toISOString(),
         onboarding: { produto: false, cliente: false, venda: false, fornecedor: false },
         checklistCollapsed: false,
         checklistHidden: false,
@@ -143,7 +139,7 @@ export default function SignupPage() {
                 invalid={!!errors.terms}
                 label={
                   <>
-                    Li e aceito os <span className="text-lav-deco underline underline-offset-4">termos de uso</span> e a <span className="text-lav-deco underline underline-offset-4">política de privacidade</span>.
+                    Li e aceito os <Link href="/termos" target="_blank" onClick={(e) => e.stopPropagation()} className="text-lav-deco underline underline-offset-4">termos de uso</Link> e a <Link href="/privacidade" target="_blank" onClick={(e) => e.stopPropagation()} className="text-lav-deco underline underline-offset-4">política de privacidade</Link>.
                   </>
                 }
               />

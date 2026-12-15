@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  decodeCsvBytes,
   importTemplate,
   mapHeader,
   parseDateBR,
@@ -100,5 +101,22 @@ describe('importação por planilha', () => {
       'nome;tipo;categoria;unidade;preco;custo;estoque;estoque minimo;codigo',
     );
     expect(toCsv([['a;b', 'c"d']])).toBe('"a;b";"c""d"');
+  });
+});
+
+describe('leitura de bytes do CSV', () => {
+  const utf8 = (t: string) => new TextEncoder().encode(t);
+  it('UTF-8 com acentos e com BOM do Excel', () => {
+    expect(decodeCsvBytes(utf8('nome;preço\nCafé;5,90'))).toBe('nome;preço\nCafé;5,90');
+    expect(decodeCsvBytes(new Uint8Array([0xef, 0xbb, 0xbf, ...utf8('nome;cidade\nAna;Marília')]))).toBe('nome;cidade\nAna;Marília');
+  });
+  it('Windows-1252 (CSV salvo no Excel em português) também sai certo', () => {
+    // "Marília" e "ação" em Windows-1252: í = 0xED, ç = 0xE7, ã = 0xE3
+    const bytes = new Uint8Array([0x4d, 0x61, 0x72, 0xed, 0x6c, 0x69, 0x61, 0x3b, 0x61, 0xe7, 0xe3, 0x6f, 0x3b, 0x93, 0x78, 0x94]);
+    expect(decodeCsvBytes(bytes)).toBe('Marília;ação;“x”');
+  });
+  it('arquivo vazio e sequência UTF-8 cortada no fim', () => {
+    expect(decodeCsvBytes(new Uint8Array([]))).toBe('');
+    expect(decodeCsvBytes(new Uint8Array([0x61, 0xc3]))).toBe('a\u00c3');
   });
 });

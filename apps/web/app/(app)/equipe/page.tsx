@@ -8,7 +8,7 @@ import {
   type PayType,
 } from "@evo/core";
 import {
-  useAddAdvance, useCancelPayroll, useEmployees, useMarkPayrollPaid, usePayrollAdvances, usePayrollPayments, usePreparePayroll, useSaveEmployee,
+  useAddAdvance, useCancelPayroll, useEmployees, useLinkableMembers, useMarkPayrollPaid, usePayrollAdvances, usePayrollPayments, usePreparePayroll, useSaveEmployee,
   type Employee,
 } from "@evo/data";
 import { brl } from "@/lib/format";
@@ -24,7 +24,9 @@ type Aba = "folha" | "pessoas" | "vales";
 
 function EmployeeModal({ emp, open, onClose }: { emp: Employee | null; open: boolean; onClose: () => void }) {
   const save = useSaveEmployee();
+  const membros = useLinkableMembers();
   const [v, setV] = useState({
+    goalCents: emp?.goalCents ?? 0, userId: emp?.userId ?? "",
     name: emp?.name ?? "", role: emp?.role ?? "", cpf: emp?.cpf ?? "", phone: emp?.phone ?? "", pixKey: emp?.pixKey ?? "",
     payType: (emp?.payType ?? "monthly") as PayType, amountCents: emp?.amountCents ?? 0, commissionPct: String(emp?.commissionPct ?? 0), payDay: String(emp?.payDay ?? 5), active: emp?.active ?? true,
   });
@@ -33,7 +35,7 @@ function EmployeeModal({ emp, open, onClose }: { emp: Employee | null; open: boo
   const gravar = async () => {
     if (!v.name.trim()) return setErr("Informe o nome.");
     try {
-      await save.mutateAsync({ id: emp?.id, values: { ...v, commissionPct: Number(v.commissionPct.replace(",", ".")) || 0, payDay: Math.min(31, Math.max(1, Number(v.payDay) || 5)) } });
+      await save.mutateAsync({ id: emp?.id, values: { ...v, userId: v.userId || null, commissionPct: Number(v.commissionPct.replace(",", ".")) || 0, payDay: Math.min(31, Math.max(1, Number(v.payDay) || 5)) } });
       toast.success("Pessoa salva");
       onClose();
     } catch (e) {
@@ -57,6 +59,13 @@ function EmployeeModal({ emp, open, onClose }: { emp: Employee | null; open: boo
         {v.payType !== "commission" && <Field label={v.payType === "daily" ? "Valor da diária" : "Salário"} htmlFor="eq-valor"><CentsInput id="eq-valor" value={v.amountCents} onChange={(c) => set("amountCents", c)} /></Field>}
         <Field label="Comissão (%)" htmlFor="eq-com" optional><Input id="eq-com" inputMode="decimal" value={v.commissionPct} onChange={(e) => set("commissionPct", e.target.value)} /></Field>
         <Field label="Dia do pagamento" htmlFor="eq-dia"><Input id="eq-dia" inputMode="numeric" value={v.payDay} onChange={(e) => set("payDay", e.target.value)} /></Field>
+        <Field label="Meta de vendas do mês" htmlFor="eq-meta" optional hint="Aparece no painel da pessoa"><CentsInput id="eq-meta" value={v.goalCents} onChange={(c) => set("goalCents", c)} /></Field>
+        <Field label="Entra no sistema como" htmlFor="eq-user" optional hint="Liga a ficha ao login: as vendas dela entram na comissão e no painel">
+          <Select id="eq-user" value={v.userId} onChange={(e) => set("userId", e.target.value)}>
+            <option value="">Não entra no sistema</option>
+            {(membros.data ?? []).map((m) => <option key={m.userId} value={m.userId}>{m.label}</option>)}
+          </Select>
+        </Field>
       </div>
       {err && <p role="alert" className="mt-3 text-[14px] text-erro-ink">{err}</p>}
     </Modal>
@@ -130,7 +139,12 @@ export default function TeamPage() {
               <td className={tdClass}>{e.role ?? "—"}</td>
               <td className={tdClass}>{PAY_TYPE_LABEL[e.payType]}{e.commissionPct > 0 ? ` + ${e.commissionPct}%` : ""}</td>
               <td className={`${tdClass} text-right`}>{e.payType === "commission" ? "—" : brl(e.amountCents)}</td>
-              <td className={`${tdClass} text-right`}><Button size="sm" variant="secondary" onClick={() => setEditando(e)}>Editar</Button></td>
+              <td className={`${tdClass} text-right`}>
+                <div className="flex justify-end gap-1">
+                  <Button size="sm" variant="ghost" href={`/meu-painel?pessoa=${e.id}`}>Painel</Button>
+                  <Button size="sm" variant="secondary" onClick={() => setEditando(e)}>Editar</Button>
+                </div>
+              </td>
             </tr>))}
           </tbody></TableShell></Card>))}
 

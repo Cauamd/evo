@@ -1,36 +1,47 @@
-import { PAYABLE_STATUS_LABEL, formatBRL, formatDate, isoDay, payableDueText, payableStatus, payableTotals, type PayableStatus } from '@evo/core';
-import { useAddPayable, useFeature, useMarkPayablePaid, usePayables, usePermissions } from '@evo/data';
+import { PAYABLE_STATUS_LABEL, formatBRL, formatDate, isoDay, isoFromBR, mascararData, payableDueText, payableStatus, payableTotals, type PayableStatus } from '@evo/core';
+import { useAccountsPayable, useAddPayable, useFeature, useMarkAccountPaid, useModules, usePermissions, type Payable } from '@evo/data';
 import { useRouter } from 'expo-router';
+import { CheckCheck, Plus, WalletCards } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, FlatList, Modal, ScrollView, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { rota } from '@/lib/ir';
-import { Botao, Aviso } from '@/ui/primitives';
-import { BotaoIcone, CampoValor, Entrada, ErroCarregar, Item, Selo, Tela, Vazio } from '@/ui/kit';
+import { Page } from '@/ui/casca/Page';
+import { PageLista } from '@/ui/casca/PageLista';
+import { Aviso, Botao, Campo, CampoMoeda, Confirmar, Deslizavel, ErroTela, Linha, ListaSkeleton, Selo, Sheet, Texto, Vazio, type TomSelo } from '@/ui/evo';
 
-const TOM: Record<PayableStatus, 'sucesso' | 'erro' | 'aviso' | 'neutro'> = { paid: 'sucesso', overdue: 'erro', due_soon: 'aviso', open: 'neutro' };
+const TOM: Record<PayableStatus, TomSelo> = { paid: 'sucesso', overdue: 'erro', due_soon: 'aviso', open: 'neutro' };
 
 /** Contas a pagar: plano Completo, só o dono. */
 export default function Pagar() {
   const router = useRouter();
   const permitido = useFeature('contas-pagar');
   const { isOwner } = usePermissions();
-  const { data = [], isLoading, isError, refetch } = usePayables();
-  const pagar = useMarkPayablePaid();
+  // Contas lançadas e compras ainda não pagas, na mesma lista e nos mesmos totais (P2).
+  const { data, isLoading, isError, refetch, isRefetching } = useAccountsPayable();
+  const pagar = useMarkAccountPaid();
+  const { has } = useModules();
   const adicionar = useAddPayable();
   const [aberto, setAberto] = useState(false);
   const [descricao, setDescricao] = useState('');
   const [valor, setValor] = useState(0);
-  const [vence, setVence] = useState(isoDay());
+  // Digitado como dd/mm/aaaa (regra do projeto); vira aaaa-mm-dd só ao lançar.
+  const [vence, setVence] = useState(() => formatDate(isoDay()));
   const [erro, setErro] = useState('');
+  const [alvo, setAlvo] = useState<Payable | null>(null);
   const hoje = isoDay();
 
-  if (!isOwner) return <Tela titulo="Contas a pagar"><Vazio titulo="Só o dono vê as contas" texto="Peça ao dono da empresa para lançar e acompanhar." /></Tela>;
+  if (!isOwner)
+    return (
+      <Page titulo="Contas a pagar" voltar>
+        <Vazio icone={WalletCards} titulo="Só o dono vê as contas" texto="Peça ao dono da empresa para lançar e acompanhar." />
+      </Page>
+    );
   if (!permitido)
     return (
-      <Tela titulo="Contas a pagar">
-        <Vazio titulo="Faz parte do plano Completo" texto="Lance aluguel, fornecedores e boletos e veja o que vence primeiro." acao={<Botao titulo="Ver planos" onPress={() => router.push(rota('/planos'))} />} />
-      </Tela>
+      <Page titulo="Contas a pagar" voltar>
+        <Vazio icone={WalletCards} titulo="Faz parte do plano Completo" texto="Lance aluguel, fornecedores e boletos e veja o que vence primeiro." acao={<Botao titulo="Ver planos" onPress={() => router.push(rota('/planos'))} />} />
+      </Page>
     );
 
   const t = payableTotals(data, hoje);
@@ -40,64 +51,97 @@ export default function Pagar() {
     setErro('');
     if (descricao.trim().length < 2) return setErro('Digite o que é a conta.');
     if (valor <= 0) return setErro('Informe o valor.');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(vence)) return setErro('Use o vencimento no formato AAAA-MM-DD.');
+    const dueOn = isoFromBR(vence);
+    if (!dueOn) return setErro('Use o vencimento como 25/12/2026.');
     try {
-      await adicionar.mutateAsync({ description: descricao, supplier: '', amountCents: valor, dueOn: vence, note: '' });
+      await adicionar.mutateAsync({ description: descricao, supplier: '', amountCents: valor, dueOn, note: '' });
       setAberto(false);
       setDescricao('');
       setValor(0);
+      setVence(formatDate(isoDay()));
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não deu para lançar agora.');
     }
   };
 
   return (
-    <Tela titulo="Contas a pagar" acao={<BotaoIcone icone="add" rotulo="Nova conta" onPress={() => setAberto(true)} />}>
-      <View className="flex-row gap-3 px-4 pb-3">
-        <View className="flex-1 rounded-dd bg-surface-1 p-3">
-          <Text className="text-[13px] text-lav-suave">A pagar</Text>
-          <Text className="text-[22px] font-bold text-lav-clara">{formatBRL(t.openCents)}</Text>
-        </View>
-        <View className="flex-1 rounded-dd bg-surface-1 p-3">
-          <Text className="text-[13px] text-lav-suave">Atrasadas</Text>
-          <Text className={`text-[22px] font-bold ${t.overdueCents ? 'text-erro' : 'text-lav-clara'}`}>{formatBRL(t.overdueCents)}</Text>
-        </View>
-      </View>
-      <FlatList
+    <>
+      <PageLista
+        titulo="Contas a pagar"
+        voltar
+        hero={
+          <View className="gap-4">
+            <View className="flex-row gap-6">
+              <View>
+                <Texto v="legenda" cor="lavSuave">
+                  A pagar
+                </Texto>
+                <Texto v="num" cor="lavClara" style={{ fontSize: 28, lineHeight: 32 }}>
+                  {formatBRL(t.openCents)}
+                </Texto>
+              </View>
+              <View>
+                <Texto v="legenda" cor="lavSuave">
+                  Atrasadas
+                </Texto>
+                <Texto v="num" cor={t.overdueCents ? 'erro' : 'lavClara'} style={{ fontSize: 28, lineHeight: 32 }}>
+                  {formatBRL(t.overdueCents)}
+                </Texto>
+              </View>
+            </View>
+            {has('purchases') ? (
+              <Texto v="legenda" cor="lavSuave">
+                Inclui as compras ainda não pagas.
+              </Texto>
+            ) : null}
+            <Botao titulo="Nova conta" icone={Plus} onPress={() => setAberto(true)} />
+          </View>
+        }
         data={ordem}
         keyExtractor={(p) => p.id}
-        ListEmptyComponent={
-          isLoading ? <Text className="py-10 text-center text-lav-suave">Carregando…</Text> : isError ? <ErroCarregar texto="Não deu para carregar as contas." onTentar={() => void refetch()} /> : <Vazio titulo="Nenhuma conta lançada" texto="Toque no + para lançar a primeira." />
+        onRefresh={() => void refetch()}
+        refreshing={isRefetching}
+        vazio={
+          isLoading ? <ListaSkeleton /> : isError ? <ErroTela texto="Não deu para carregar as contas." onTentar={() => void refetch()} /> : <Vazio icone={WalletCards} titulo="Nada a pagar" texto={has('purchases') ? 'Sem contas lançadas nem compras em aberto. Toque em "Nova conta" para lançar.' : 'Toque em "Nova conta" para lançar a primeira.'} />
         }
         renderItem={({ item: p }) => {
           const s = payableStatus(p, hoje);
           return (
-            <Item
-              titulo={p.description}
-              detalhe={`${formatBRL(p.amountCents)} · ${p.paidAt ? `paga` : formatDate(p.dueOn)}${p.paidAt ? '' : ` (${payableDueText(p.dueOn, hoje)})`}`}
-              direita={<Selo texto={PAYABLE_STATUS_LABEL[s]} tom={TOM[s]} />}
-              apagado={!!p.paidAt}
-              onPress={() =>
-                Alert.alert(p.description, p.paidAt ? 'Desfazer o pagamento?' : 'Marcar como paga?', [
-                  { text: 'Cancelar', style: 'cancel' },
-                  { text: p.paidAt ? 'Desfazer' : 'Marcar paga', onPress: () => pagar.mutate({ id: p.id, paid: !p.paidAt }) },
-                ])
-              }
-            />
+            <Deslizavel aEsquerda={!p.paidAt ? { rotulo: 'Paga', icone: CheckCheck, tom: 'sucesso', onAcao: () => pagar.mutate({ item: p, paid: true }) } : undefined}>
+              <Linha
+                titulo={p.supplier ? `${p.description} · ${p.supplier}` : p.description}
+                detalhe={`${formatBRL(p.amountCents)} · ${p.paidAt ? 'paga' : formatDate(p.dueOn)}${p.paidAt ? '' : ` (${payableDueText(p.dueOn, hoje)})`}`}
+                direita={<Selo texto={PAYABLE_STATUS_LABEL[s]} tom={TOM[s]} />}
+                apagado={!!p.paidAt}
+                onPress={() => setAlvo(p)}
+              />
+            </Deslizavel>
           );
         }}
       />
-      <Modal visible={aberto} animationType="slide" onRequestClose={() => setAberto(false)}>
-        <Tela titulo="Nova conta" voltar={false} acao={<BotaoIcone icone="close" rotulo="Fechar" onPress={() => setAberto(false)} />}>
-          <ScrollView contentContainerClassName="gap-4 px-4 py-4" keyboardShouldPersistTaps="handled">
-            <Entrada accessibilityLabel="O que é" placeholder="O que é (ex.: Aluguel)" value={descricao} onChangeText={setDescricao} />
-            <CampoValor rotulo="Valor" valor={valor} onChange={setValor} />
-            <Entrada accessibilityLabel="Vencimento" placeholder="Vencimento AAAA-MM-DD" value={vence} onChangeText={setVence} />
-            {erro ? <Aviso tom="erro" texto={erro} /> : null}
-            <Botao titulo="Lançar" onPress={() => void lancar()} carregando={adicionar.isPending} />
-          </ScrollView>
-        </Tela>
-      </Modal>
-    </Tela>
+      <Sheet aberta={aberto} aoFechar={() => setAberto(false)} titulo="Nova conta">
+        <View className="gap-3 pb-2">
+          <Campo rotulo="O que é" placeholder="Ex.: Aluguel" value={descricao} onChangeText={setDescricao} />
+          <CampoMoeda rotulo="Valor" valor={valor} onChange={setValor} />
+          <Campo rotulo="Vencimento" placeholder="25/12/2026" keyboardType="number-pad" value={vence} onChangeText={(t) => setVence(mascararData(t))} />
+          {erro ? <Aviso tom="erro" texto={erro} /> : null}
+          <Botao titulo="Lançar" cheio tamanho="lg" onPress={() => void lancar()} carregando={adicionar.isPending} />
+        </View>
+      </Sheet>
+      <Confirmar
+        aberta={!!alvo}
+        aoFechar={() => setAlvo(null)}
+        titulo={alvo?.paidAt ? 'Desfazer o pagamento?' : 'Marcar como paga?'}
+        texto={alvo ? `${alvo.description}${alvo.supplier ? ` · ${alvo.supplier}` : ''} · ${formatBRL(alvo.amountCents)}` : ''}
+        rotuloConfirmar={alvo?.paidAt ? 'Desfazer pagamento' : 'Marcar como paga'}
+        perigo={false}
+        carregando={pagar.isPending}
+        onConfirmar={() => {
+          const item = alvo ? data.find((x) => x.id === alvo.id) : undefined;
+          if (item) pagar.mutate({ item, paid: !item.paidAt });
+          setAlvo(null);
+        }}
+      />
+    </>
   );
 }

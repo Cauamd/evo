@@ -26,15 +26,22 @@ export interface AdminCompanyRow {
   sales: number;
   lastSaleAt: string | null;
   onboarded: boolean;
+  /** Exclusão pedida pelo dono (LGPD): data em que a empresa será apagada. */
+  deletionScheduledFor: string | null;
 }
 
 export function useAdminCompanies(search: string) {
   return useQuery({
     queryKey: ["admin", "companies", search],
     queryFn: async (): Promise<AdminCompanyRow[]> => {
-      const { data, error } = await supabase.rpc("admin_list_companies", { p_search: search || undefined });
-      erro(error);
-      return (data ?? []).map((r) => ({
+      const [lista, apagar] = await Promise.all([
+        supabase.rpc("admin_list_companies", { p_search: search || undefined }),
+        supabase.rpc("admin_pending_deletions"),
+      ]);
+      erro(lista.error);
+      erro(apagar.error);
+      const quando = new Map((apagar.data ?? []).map((d) => [d.company_id, d.scheduled_for]));
+      return (lista.data ?? []).map((r) => ({
         id: r.id,
         name: r.name,
         document: r.document,
@@ -48,6 +55,7 @@ export function useAdminCompanies(search: string) {
         sales: r.sales,
         lastSaleAt: r.last_sale_at,
         onboarded: r.onboarded,
+        deletionScheduledFor: quando.get(r.id) ?? null,
       }));
     },
   });
@@ -98,7 +106,7 @@ export interface AdminLogRow {
   adminEmail: string | null;
   companyId: string | null;
   companyName: string | null;
-  action: "list_companies" | "view_company" | "set_module" | "set_subscription";
+  action: "list_companies" | "view_company" | "set_module" | "set_subscription" | "support_list" | "support_view" | "support_reply" | "support_resolve" | "training_update";
   detail: Record<string, unknown>;
 }
 
@@ -126,6 +134,11 @@ export const ACTION_LABEL: Record<AdminLogRow["action"], string> = {
   view_company: "Abriu a ficha",
   set_module: "Mudou módulo",
   set_subscription: "Mudou assinatura",
+  support_list: "Abriu a fila do suporte",
+  support_view: "Abriu um chamado",
+  support_reply: "Respondeu um chamado",
+  support_resolve: "Resolveu um chamado",
+  training_update: "Mudou um treinamento",
 };
 
 /** Situação do acesso: quem é admin e em que nível de autenticação está. */
@@ -184,6 +197,160 @@ export function useAdminSetSubscription(companyId: string) {
         p_notes: v.notes,
         p_plan: v.plan,
         p_cycle: v.cycle,
+      });
+      erro(error);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Suporte e implantação (F4 T12, ADR 0032)
+// ---------------------------------------------------------------------------
+
+export interface AdminTicketRow {
+  id: string;
+  companyId: string;
+  companyName: string;
+  plan: string;
+  number: number;
+  subject: string;
+  status: "open" | "answered" | "resolved";
+  dueAt: string | null;
+  createdAt: string;
+  lastReplyAt: string | null;
+  replies: number;
+}
+
+export function useAdminSupportQueue(status: "pending" | "all" | "answered" | "resolved") {
+  return useQuery({
+    queryKey: ["admin", "support", status],
+    queryFn: async (): Promise<AdminTicketRow[]> => {
+      const { data, error } = await supabase.rpc("admin_support_queue", { p_status: status });
+      erro(error);
+      return (data ?? []).map((r) => ({
+        id: r.id,
+        companyId: r.company_id,
+        companyName: r.company_name,
+        plan: r.plan,
+        number: r.number,
+        subject: r.subject,
+        status: r.status as AdminTicketRow["status"],
+        dueAt: r.due_at,
+        createdAt: r.created_at,
+        lastReplyAt: r.last_reply_at,
+        replies: r.replies,
+      }));
+    },
+  });
+}
+
+export interface AdminTicketDetail {
+  id: string;
+  company_id: string;
+  company_name: string;
+  plan: string;
+  author_email: string | null;
+  number: number;
+  subject: string;
+  description: string;
+  attachment_path: string | null;
+  status: "open" | "answered" | "resolved";
+  due_at: string | null;
+  created_at: string;
+  replies: { id: string; author: "customer" | "evo"; body: string; created_at: string }[];
+}
+
+export function useAdminTicket(id: string | null) {
+  return useQuery({
+    queryKey: ["admin", "ticket", id],
+    enabled: !!id,
+    queryFn: async (): Promise<AdminTicketDetail> => {
+      const { data, error } = await supabase.rpc("admin_support_ticket", { p_ticket: id! });
+      erro(error);
+      return data as unknown as AdminTicketDetail;
+    },
+  });
+}
+
+export function useAdminReplyTicket() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { id: string; body: string; resolve: boolean }) => {
+      const { error } = await supabase.rpc("admin_reply_ticket", {
+        p_ticket: v.id,
+        p_body: v.body.trim(),
+        p_resolve: v.resolve,
+      });
+      erro(error);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}
+
+export function useAdminResolveTicket() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("admin_resolve_ticket", { p_ticket: id });
+      erro(error);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}
+
+export async function adminAttachmentUrl(path: string): Promise<string> {
+  const { data, error } = await supabase.storage.from("support-files").createSignedUrl(path, 300);
+  erro(error);
+  return data!.signedUrl;
+}
+
+export interface AdminTrainingRow {
+  id: string;
+  companyId: string;
+  companyName: string;
+  ownerEmail: string | null;
+  preferredDate: string;
+  preferredTime: string;
+  notes: string | null;
+  status: "requested" | "confirmed" | "done" | "canceled";
+  scheduledAt: string | null;
+  adminNote: string | null;
+  createdAt: string;
+}
+
+export function useAdminTrainings() {
+  return useQuery({
+    queryKey: ["admin", "trainings"],
+    queryFn: async (): Promise<AdminTrainingRow[]> => {
+      const { data, error } = await supabase.rpc("admin_training_requests");
+      erro(error);
+      return (data ?? []).map((r) => ({
+        id: r.id,
+        companyId: r.company_id,
+        companyName: r.company_name,
+        ownerEmail: r.owner_email,
+        preferredDate: r.preferred_date,
+        preferredTime: r.preferred_time.slice(0, 5),
+        notes: r.notes,
+        status: r.status as AdminTrainingRow["status"],
+        scheduledAt: r.scheduled_at,
+        adminNote: r.admin_note,
+        createdAt: r.created_at,
+      }));
+    },
+  });
+}
+
+export function useAdminSetTraining() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { id: string; status: "confirmed" | "done" | "canceled"; scheduledAt?: string; note?: string }) => {
+      const { error } = await supabase.rpc("admin_set_training", {
+        p_id: v.id,
+        p_status: v.status,
+        p_scheduled_at: v.scheduledAt,
+        p_note: v.note,
       });
       erro(error);
     },
