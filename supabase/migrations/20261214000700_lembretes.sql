@@ -171,9 +171,9 @@ begin
   perform public.refresh_reminders(p_company);
   return query
   select q.id, q.kind, q.scheduled_at, q.status, q.sent_at, q.due_on, c.id, c.name, c.phone,
-         case when q.charge_id is not null then ch.amount_cents
-              else sp.amount_cents - coalesce((select sum(r.amount_cents) from public.receivable_payments r where r.sale_payment_id = sp.id), 0) end,
-         ch.link, ch.number, s.number
+         (case when q.charge_id is not null then ch.amount_cents
+              else sp.amount_cents - coalesce((select sum(r.amount_cents) from public.receivable_payments r where r.sale_payment_id = sp.id), 0) end)::bigint,
+         ch.link, ch.number::int, s.number::int
   from public.reminder_queue q
   join public.customers c on c.id = q.customer_id
   left join public.charges ch on ch.id = q.charge_id
