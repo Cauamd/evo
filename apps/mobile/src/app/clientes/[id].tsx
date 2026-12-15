@@ -1,5 +1,5 @@
 import { customerIndicators, formatAddress, formatBRL, formatDate, formatDocument, mascararTelefone, whatsappLink } from '@evo/core';
-import { useAddCustomerNote, useCustomer, useCustomerNotes, useCustomerTopProducts, useDeleteCustomerNote, useModules, useSales, useSetCustomerActive, useWritable } from '@evo/data';
+import { useAddCustomerNote, useCustomer, useCustomerNotes, useCustomerTopProducts, useDeleteCustomerNote, useFeature, useModules, useSales, useSetCustomerActive, useSetCustomerRemindersPaused, useWritable } from '@evo/data';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { MessageCircle, Pencil, ShoppingCart, Trash2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
@@ -9,7 +9,7 @@ import { recado } from '@/lib/recado';
 import { rota } from '@/lib/ir';
 import { Page } from '@/ui/casca/Page';
 import { Pendencias } from '@/ui/clientes/Pendencias';
-import { Aviso, Avatar, Botao, Campo, Card, ErroTela, Icone, Linha, LinhaBotoes, Selo, Skeleton, Texto } from '@/ui/evo';
+import { Aviso, Avatar, Botao, Campo, Card, ErroTela, Icone, Interruptor, Linha, LinhaBotoes, Selo, Skeleton, Texto } from '@/ui/evo';
 
 function Dado({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
@@ -78,6 +78,24 @@ function Anotacoes({ id }: { id: string }) {
         </Card>
       ))}
     </View>
+  );
+}
+
+/** Pausar os lembretes de cobrança deste cliente (F4 T8). */
+function LembretesCliente({ clienteId, pausado }: { clienteId: string; pausado: boolean }) {
+  const permitido = useFeature('lembretes-whatsapp');
+  const pausar = useSetCustomerRemindersPaused();
+  if (!permitido) return null;
+  return (
+    <Card>
+      <Interruptor
+        rotulo="Lembretes de cobrança"
+        dica={pausado ? 'Pausados: este cliente não entra na fila.' : 'Entra na fila de lembretes do WhatsApp.'}
+        valor={!pausado}
+        desabilitado={pausar.isPending}
+        onChange={(on) => pausar.mutate({ customerId: clienteId, paused: !on })}
+      />
+    </Card>
   );
 }
 
@@ -181,6 +199,7 @@ export default function FichaCliente() {
           ) : null}
         </Card>
         <Pendencias clienteId={c.id} />
+        <LembretesCliente clienteId={c.id} pausado={c.remindersPaused} />
         {historico && maisComprados.data?.length ? (
           <Card className="gap-1.5">
             <Texto v="corpo" peso={600}>

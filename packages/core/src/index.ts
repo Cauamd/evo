@@ -31,3 +31,4 @@ export * from './panel';
 export * from './finance';
 export * from './statement';
 export * from './charges';
+export * from './reminders';

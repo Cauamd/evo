@@ -539,6 +539,7 @@ export type Database = {
           name: string;
           notes: string | null;
           phone: string | null;
+          reminders_paused: boolean;
           stage: string;
           stage_since: string;
           tags: string[];
@@ -558,6 +559,7 @@ export type Database = {
           name: string;
           notes?: string | null;
           phone?: string | null;
+          reminders_paused?: boolean;
           stage?: string;
           stage_since?: string;
           tags?: string[];
@@ -576,6 +578,7 @@ export type Database = {
           name?: string;
           notes?: string | null;
           phone?: string | null;
+          reminders_paused?: boolean;
           stage?: string;
           stage_since?: string;
           tags?: string[];
@@ -2310,6 +2313,61 @@ export type Database = {
         };
         Relationships: [];
       };
+      reminder_queue: {
+        Row: {
+          charge_id: string | null;
+          company_id: string;
+          created_at: string;
+          customer_id: string;
+          due_on: string;
+          id: string;
+          kind: string;
+          notified_at: string | null;
+          sale_payment_id: string | null;
+          scheduled_at: string;
+          sent_at: string | null;
+          sent_by: string | null;
+          source_key: string;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          charge_id?: string | null;
+          company_id: string;
+          created_at?: string;
+          customer_id: string;
+          due_on: string;
+          id?: string;
+          kind: string;
+          notified_at?: string | null;
+          sale_payment_id?: string | null;
+          scheduled_at: string;
+          sent_at?: string | null;
+          sent_by?: string | null;
+          source_key: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          charge_id?: string | null;
+          company_id?: string;
+          created_at?: string;
+          customer_id?: string;
+          due_on?: string;
+          id?: string;
+          kind?: string;
+          notified_at?: string | null;
+          sale_payment_id?: string | null;
+          scheduled_at?: string;
+          sent_at?: string | null;
+          sent_by?: string | null;
+          source_key?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -2564,6 +2622,27 @@ export type Database = {
         Returns: Json;
       };
       gateway_connect_check: { Args: { p_company: string }; Returns: Json };
+      reminders_today: {
+        Args: { p_company: string };
+        Returns: {
+          amount_cents: number;
+          charge_number: number | null;
+          customer_id: string;
+          customer_name: string;
+          customer_phone: string | null;
+          due_on: string;
+          id: string;
+          kind: string;
+          link: string | null;
+          sale_number: number | null;
+          scheduled_at: string;
+          sent_at: string | null;
+          status: string;
+        }[];
+      };
+      set_customer_reminders_paused: { Args: { p_customer: string; p_paused: boolean }; Returns: undefined };
+      set_reminder_settings: { Args: { p: Json; p_company: string }; Returns: undefined };
+      set_reminder_status: { Args: { p_reminder: string; p_status: string }; Returns: undefined };
       set_gateway_fees: { Args: { p_company: string; p_fees: Json }; Returns: undefined };
       create_entry_from_line: { Args: { p_category?: string; p_line: string }; Returns: undefined };
       import_statement: { Args: { p_company: string; p_file_name: string; p_lines: Json; p_source: string }; Returns: Json };
