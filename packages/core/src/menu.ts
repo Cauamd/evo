@@ -27,6 +27,7 @@ export const ROUTE_SECTION: Readonly<Record<string, MenuSection>> = {
   '/receber': 'financeiro',
   '/pagar': 'financeiro',
   '/financeiro': 'financeiro',
+  '/conciliacao': 'financeiro',
   '/resumo': 'financeiro',
   '/relatorio-vendas': 'financeiro',
   '/relatorio-compras': 'financeiro',

@@ -2,6 +2,7 @@ import { FEATURES, PLAN_LABEL, ROUTE_ACCESS, activeModules, groupBySection, sect
 import { useAuth, useModules, useCompany, usePermissions, useFeature, useVocab } from '@evo/data';
 import { useRouter } from 'expo-router';
 import {
+  ScanLine,
   LineChart,
   Bell,
   Boxes,
@@ -65,6 +66,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
   const { can, canRoute, loading: carregandoAcesso } = usePermissions();
   const temPagar = useFeature('contas-pagar');
   const temDre = useFeature('dre-fluxo');
+  const temConciliacao = useFeature('conciliacao');
   const planoPagar = PLAN_LABEL[FEATURES.find((f) => f.id === 'contas-pagar')?.minPlan ?? 'completo'];
 
   const doModulo: Item[] = activeModules(modules)
@@ -83,6 +85,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
     ...(dono
       ? [
           { chave: 'pagar', rotulo: 'Contas a pagar', icone: CalendarClock, rota: temPagar ? '/pagar' : '/planos', plano: temPagar ? undefined : planoPagar, secao: 'financeiro' as const },
+          ...(temConciliacao ? [{ chave: 'conciliacao', rotulo: 'Conciliação', icone: ScanLine, rota: '/conciliacao', secao: 'financeiro' as const }] : []),
           { chave: 'financeiro', rotulo: 'DRE e fluxo de caixa', icone: LineChart, rota: temDre ? '/financeiro' : '/planos', plano: temDre ? undefined : PLAN_LABEL.deluxe, secao: 'financeiro' as const },
           { chave: 'equipe', rotulo: 'Usuários e convites', icone: UsersRound, rota: '/equipe' },
           { chave: 'modulos', rotulo: 'Módulos', icone: LayoutGrid, rota: '/modulos' },
