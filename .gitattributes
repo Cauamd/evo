@@ -1,0 +1,3 @@
+# Migrations e seed sempre com LF, mesmo no Windows (core.autocrlf=true).
+# Com CRLF, migrations que corrigem o corpo de funções por regexp (ex.: cobrancas) falham no `supabase db reset`.
+*.sql text eol=lf
