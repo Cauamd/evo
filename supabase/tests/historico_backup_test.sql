@@ -18,7 +18,9 @@ insert into public.customers (company_id, name, phone, tags) values (:'empresa',
 update public.products set price_cents = 2900 where id = :'caneca';
 update public.products set name = 'Caneca grande', min_stock = 2 where id = :'caneca';
 update public.customers set phone = '11911112222', tags = array['vip', 'atacado'] where id = :'ana';
+reset role;
 update public.customers set updated_at = now() where id = :'ana';
+set local role authenticated;
 
 select is((select count(*)::int from public.history_entries(:'empresa')), 3, 'três alterações (mexer só no updated_at não conta)');
 select is((select entity from public.history_entries(:'empresa', 'preco')), 'preco', 'preço tem linha própria');
