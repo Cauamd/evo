@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Compass, Download, FileSpreadsheet, History, ListChecks, LogOut, Rocket, User } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/store/auth";
@@ -14,10 +14,11 @@ import { CompanyRulesCard } from "@/components/features/settings/CompanyRulesCar
 import { GatewayCard } from "@/components/features/settings/GatewayCard";
 import { DataPrivacyCard } from "@/components/features/settings/DataPrivacyCard";
 import { CompanyProfileCard } from "@/components/features/settings/CompanyProfileCard";
+import { SecurityTab } from "@/components/features/settings/SecurityTab";
 import { useModules, usePermissions } from "@evo/data";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
-import { Card, CardHeader, PageHeader, SectionTag, Stagger, StaggerItem } from "@/components/ui/primitives";
+import { Card, CardHeader, PageHeader, PageSkeleton, SectionTag, Stagger, StaggerItem, Tabs } from "@/components/ui/primitives";
 
 function Profile() {
   const session = useAuth((s) => s.session)!;
@@ -66,18 +67,48 @@ function Profile() {
   );
 }
 
+type Aba = "geral" | "seguranca";
+
 export default function SettingsPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <SettingsPageInner />
+    </Suspense>
+  );
+}
+
+function SettingsPageInner() {
   const router = useRouter();
+  const params = useSearchParams();
   const set = useUI((s) => s.set);
   const logout = useAuth((s) => s.logout);
   const { isOwner } = usePermissions();
   const { has } = useModules();
+  const aba: Aba = isOwner && params.get("aba") === "seguranca" ? "seguranca" : "geral";
 
   return (
     <Stagger className="space-y-5">
       <StaggerItem>
         <PageHeader tag={<SectionTag>Configurações</SectionTag>} first="Configurações." second="Sua conta, seu plano e seus dados." />
       </StaggerItem>
+      {isOwner && (
+        <StaggerItem>
+          <Tabs
+            id="config-abas"
+            value={aba}
+            onChange={(v: Aba) => router.replace(v === "seguranca" ? "/configuracoes?aba=seguranca" : "/configuracoes")}
+            items={[
+              { value: "geral", label: "Geral" },
+              { value: "seguranca", label: "Segurança" },
+            ]}
+          />
+        </StaggerItem>
+      )}
+      {aba === "seguranca" ? (
+        <StaggerItem>
+          <SecurityTab />
+        </StaggerItem>
+      ) : (
       <div className="grid gap-5 xl:grid-cols-2">
         <StaggerItem>
           <Profile />
@@ -200,6 +231,7 @@ export default function SettingsPage() {
           </Card>
         </StaggerItem>
       </div>
+      )}
     </Stagger>
   );
 }

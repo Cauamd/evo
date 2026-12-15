@@ -34,3 +34,5 @@ export * from './charges';
 export * from './reminders';
 export * from './brand';
 export * from './site';
+export * from './history';
+export * from './backup';

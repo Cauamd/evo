@@ -85,6 +85,10 @@ export function auditText(e: Pick<AuditEntry, 'action' | 'detail'>): string {
       return 'Publicou o site do negócio';
     case 'site.unpublish':
       return 'Tirou o site do ar';
+    case 'history.revert':
+      return `Voltou uma alteração de ${String(d.title ?? '')}`;
+    case 'backup.download':
+      return 'Baixou o backup da empresa';
     default:
       return e.action;
   }
