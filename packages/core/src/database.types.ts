@@ -47,6 +47,129 @@ export type Database = {
         };
         Relationships: [];
       };
+      support_tickets: {
+        Row: {
+          attachment_path: string | null;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          due_at: string | null;
+          id: string;
+          last_reply_at: string | null;
+          number: number;
+          resolved_at: string | null;
+          response_hours: number | null;
+          status: string;
+          subject: string;
+          updated_at: string;
+        };
+        Insert: {
+          attachment_path?: string | null;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          description: string;
+          due_at?: string | null;
+          id?: string;
+          last_reply_at?: string | null;
+          number: number;
+          resolved_at?: string | null;
+          response_hours?: number | null;
+          status?: string;
+          subject: string;
+          updated_at?: string;
+        };
+        Update: {
+          attachment_path?: string | null;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          due_at?: string | null;
+          id?: string;
+          last_reply_at?: string | null;
+          number?: number;
+          resolved_at?: string | null;
+          response_hours?: number | null;
+          status?: string;
+          subject?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      support_replies: {
+        Row: {
+          author: string;
+          author_id: string | null;
+          body: string;
+          company_id: string;
+          created_at: string;
+          id: string;
+          ticket_id: string;
+        };
+        Insert: {
+          author: string;
+          author_id?: string | null;
+          body: string;
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          ticket_id: string;
+        };
+        Update: {
+          author?: string;
+          author_id?: string | null;
+          body?: string;
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          ticket_id?: string;
+        };
+        Relationships: [];
+      };
+      training_requests: {
+        Row: {
+          admin_note: string | null;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          notes: string | null;
+          preferred_date: string;
+          preferred_time: string;
+          scheduled_at: string | null;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          admin_note?: string | null;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          notes?: string | null;
+          preferred_date: string;
+          preferred_time: string;
+          scheduled_at?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          admin_note?: string | null;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          notes?: string | null;
+          preferred_date?: string;
+          preferred_time?: string;
+          scheduled_at?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       site_leads: {
         Row: {
           company_id: string;
@@ -2739,6 +2862,47 @@ export type Database = {
         }[];
       };
       revert_change: { Args: { p_field?: string; p_id: number }; Returns: undefined };
+      open_support_ticket: { Args: { p_attachment?: string; p_company: string; p_description: string; p_subject: string }; Returns: Json };
+      reply_support_ticket: { Args: { p_body: string; p_ticket: string }; Returns: undefined };
+      resolve_support_ticket: { Args: { p_ticket: string }; Returns: undefined };
+      request_training: { Args: { p_company: string; p_date: string; p_notes?: string; p_time: string }; Returns: string };
+      implantation_status: { Args: { p_company: string }; Returns: Json };
+      admin_support_queue: {
+        Args: { p_status?: string };
+        Returns: {
+          company_id: string;
+          company_name: string;
+          created_at: string;
+          due_at: string | null;
+          id: string;
+          last_reply_at: string | null;
+          number: number;
+          plan: string;
+          replies: number;
+          status: string;
+          subject: string;
+        }[];
+      };
+      admin_support_ticket: { Args: { p_ticket: string }; Returns: Json };
+      admin_reply_ticket: { Args: { p_body: string; p_resolve?: boolean; p_ticket: string }; Returns: undefined };
+      admin_resolve_ticket: { Args: { p_ticket: string }; Returns: undefined };
+      admin_training_requests: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          admin_note: string | null;
+          company_id: string;
+          company_name: string;
+          created_at: string;
+          id: string;
+          notes: string | null;
+          owner_email: string | null;
+          preferred_date: string;
+          preferred_time: string;
+          scheduled_at: string | null;
+          status: string;
+        }[];
+      };
+      admin_set_training: { Args: { p_id: string; p_note?: string; p_scheduled_at?: string; p_status: string }; Returns: undefined };
       set_history_retention: { Args: { p_company: string; p_days: number }; Returns: undefined };
       backup_company_data: { Args: { p_company: string }; Returns: Json };
       mark_site_leads_read: { Args: { p_company: string }; Returns: undefined };
