@@ -56,13 +56,18 @@ function Corpo({ aberta, aoFechar, aoSair, titulo, descricao, children, rodape, 
   useEffect(() => {
     if (aberta) {
       y.set(reduzir ? withTiming(0, { duration: 0 }) : withSpring(0, { damping: 28, stiffness: 320, mass: 0.9 }));
-    } else {
-      y.set(
-        withTiming(alturaTela, { duration: reduzir ? 0 : 200 }, (terminou) => {
-          if (terminou) scheduleOnRN(aoSair);
-        }),
-      );
+      return;
     }
+    const duracao = reduzir ? 0 : 200;
+    y.set(
+      withTiming(alturaTela, { duration: duracao }, (terminou) => {
+        if (terminou) scheduleOnRN(aoSair);
+      }),
+    );
+    // Rede de segurança: se a animação for interrompida (o callback chega com `terminou = false`), a folha
+    // fechada ficaria montada na camada de cima. Reabrir cancela este tempo (a limpeza do efeito).
+    const tempo = setTimeout(aoSair, duracao + 250);
+    return () => clearTimeout(tempo);
     // `aoSair` muda a cada render, mas só importa o estado aberta/fechada.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aberta, alturaTela, reduzir, y]);
@@ -81,7 +86,8 @@ function Corpo({ aberta, aoFechar, aoSair, titulo, descricao, children, rodape, 
 
   const corTexto = escura ? 'lavClara' : 'ink';
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
+    // Fechando (ou presa), a folha não recebe toque: o fundo de tela cheia ficaria por cima da navegação inteira.
+    <View pointerEvents={aberta ? 'box-none' : 'none'} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
       <Animated.View style={[{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(10, 11, 30, 0.6)' }, estiloFundo]}>
         <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={aoFechar} style={{ flex: 1 }} />
       </Animated.View>
