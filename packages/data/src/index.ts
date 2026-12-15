@@ -21,3 +21,4 @@ export * from './payroll';
 export * from './payables';
 export * from './panel';
 export * from './units';
+export * from './finance';

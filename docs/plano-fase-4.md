@@ -220,4 +220,5 @@ Cada tarefa: lint, typecheck, Vitest, pgTAP e Playwright verdes no CI. Funciona 
 | T2b Banco confere tela e ação em tabelas e funções | em revisão | #89 |
 | T3 Meu painel do funcionário e metas | em revisão | #90 |
 | T4a Unidades: banco, saldo por unidade, transferência e caixa por unidade (ADR 0033) | em revisão | #91 |
-| T4b Unidades: tela /unidades, seletor na Topbar e no Início do app, filtros e venda com unidade | em revisão | — |
+| T4b Unidades: tela /unidades, seletor na Topbar e no Início do app, filtros e venda com unidade | em revisão | #92 |
+| T5 DRE e fluxo de caixa (despesas, saldo inicial, aviso de saldo negativo; app só consulta) | em revisão | — |

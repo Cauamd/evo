@@ -2041,6 +2041,61 @@ export type Database = {
         };
         Relationships: [];
       };
+      expenses: {
+        Row: {
+          active: boolean;
+          amount_cents: number;
+          category: string;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          ends_on: string | null;
+          id: string;
+          kind: string;
+          paid: boolean;
+          recurrence: string;
+          starts_on: string;
+          unit_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          amount_cents: number;
+          category: string;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          description: string;
+          ends_on?: string | null;
+          id?: string;
+          kind?: string;
+          paid?: boolean;
+          recurrence?: string;
+          starts_on: string;
+          unit_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          amount_cents?: number;
+          category?: string;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          ends_on?: string | null;
+          id?: string;
+          kind?: string;
+          paid?: boolean;
+          recurrence?: string;
+          starts_on?: string;
+          unit_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -2286,6 +2341,9 @@ export type Database = {
       linkable_members: { Args: { p_company: string }; Returns: { label: string; user_id: string }[] };
       current_unit: { Args: { p_company: string }; Returns: string };
       main_unit: { Args: { p_company: string }; Returns: string };
+      cash_flow: { Args: { p_company: string; p_from: string; p_to: string }; Returns: Json };
+      finance_dre: { Args: { p_company: string; p_from: string; p_to: string; p_unit?: string }; Returns: Json };
+      set_opening_balance: { Args: { p_cents: number; p_company: string }; Returns: undefined };
       my_access: { Args: { p_company: string }; Returns: Json };
       set_my_unit: { Args: { p_company: string; p_unit: string | null }; Returns: undefined };
       transfer_stock: { Args: { p_from: string; p_note?: string; p_product: string; p_quantity: number; p_to: string }; Returns: string };

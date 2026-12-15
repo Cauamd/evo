@@ -2,6 +2,7 @@ import { FEATURES, PLAN_LABEL, ROUTE_ACCESS, activeModules, groupBySection, sect
 import { useAuth, useModules, useCompany, usePermissions, useFeature, useVocab } from '@evo/data';
 import { useRouter } from 'expo-router';
 import {
+  LineChart,
   Bell,
   Boxes,
   CalendarClock,
@@ -63,6 +64,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
   const vocab = useVocab();
   const { can, canRoute, loading: carregandoAcesso } = usePermissions();
   const temPagar = useFeature('contas-pagar');
+  const temDre = useFeature('dre-fluxo');
   const planoPagar = PLAN_LABEL[FEATURES.find((f) => f.id === 'contas-pagar')?.minPlan ?? 'completo'];
 
   const doModulo: Item[] = activeModules(modules)
@@ -81,6 +83,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
     ...(dono
       ? [
           { chave: 'pagar', rotulo: 'Contas a pagar', icone: CalendarClock, rota: temPagar ? '/pagar' : '/planos', plano: temPagar ? undefined : planoPagar, secao: 'financeiro' as const },
+          { chave: 'financeiro', rotulo: 'DRE e fluxo de caixa', icone: LineChart, rota: temDre ? '/financeiro' : '/planos', plano: temDre ? undefined : PLAN_LABEL.deluxe, secao: 'financeiro' as const },
           { chave: 'equipe', rotulo: 'Usuários e convites', icone: UsersRound, rota: '/equipe' },
           { chave: 'modulos', rotulo: 'Módulos', icone: LayoutGrid, rota: '/modulos' },
           ...(modules.includes('products') || modules.includes('customers') ? [{ chave: 'importar', rotulo: 'Importar planilha', icone: FileSpreadsheet, rota: '/importar' }] : []),

@@ -28,3 +28,4 @@ export * from './sessao';
 export * from './menu';
 export * from './access';
 export * from './panel';
+export * from './finance';
