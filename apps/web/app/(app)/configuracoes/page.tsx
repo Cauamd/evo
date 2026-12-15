@@ -11,6 +11,7 @@ import { ModulesCard } from "@/components/features/team/ModulesCard";
 import { TeamCard } from "@/components/features/team/TeamCard";
 import { CategoriesManager } from "@/components/features/settings/CategoriesManager";
 import { CompanyRulesCard } from "@/components/features/settings/CompanyRulesCard";
+import { GatewayCard } from "@/components/features/settings/GatewayCard";
 import { DataPrivacyCard } from "@/components/features/settings/DataPrivacyCard";
 import { CompanyProfileCard } from "@/components/features/settings/CompanyProfileCard";
 import { useModules, usePermissions } from "@evo/data";
@@ -144,6 +145,11 @@ export default function SettingsPage() {
         {isOwner && (
           <StaggerItem className="xl:col-span-2">
             <CompanyRulesCard />
+          </StaggerItem>
+        )}
+        {isOwner && (
+          <StaggerItem className="xl:col-span-2">
+            <GatewayCard />
           </StaggerItem>
         )}
         <StaggerItem className="xl:col-span-2">

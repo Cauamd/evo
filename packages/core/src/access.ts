@@ -173,6 +173,7 @@ export const ROUTE_ACCESS: Record<string, AccessScreen | 'see_reports'> = {
   '/funil': 'funnel',
   '/vendas': 'sales',
   '/receber': 'sales',
+  '/cobrancas': 'sales',
   '/orcamentos': 'quotes',
   '/caixa': 'cash',
   '/clientes': 'customers',
