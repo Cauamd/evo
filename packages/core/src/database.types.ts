@@ -2723,6 +2723,24 @@ export type Database = {
       set_company_brand: { Args: { p_brand: Json; p_company: string }; Returns: Json };
       save_site: { Args: { p_company: string; p_content: Json; p_model: string; p_slug: string }; Returns: Json };
       set_site_published: { Args: { p_company: string; p_published: boolean }; Returns: undefined };
+      history_entries: {
+        Args: { p_before?: number; p_company: string; p_entity?: string; p_limit?: number };
+        Returns: {
+          changes: Json;
+          created_at: string;
+          entity: string;
+          id: number;
+          record_id: string;
+          reverted_at: string | null;
+          reverted_fields: string[];
+          table_name: string;
+          title: string;
+          user_name: string;
+        }[];
+      };
+      revert_change: { Args: { p_field?: string; p_id: number }; Returns: undefined };
+      set_history_retention: { Args: { p_company: string; p_days: number }; Returns: undefined };
+      backup_company_data: { Args: { p_company: string }; Returns: Json };
       mark_site_leads_read: { Args: { p_company: string }; Returns: undefined };
       reset_company_brand: { Args: { p_company: string }; Returns: undefined };
       set_reminder_status: { Args: { p_reminder: string; p_status: string }; Returns: undefined };

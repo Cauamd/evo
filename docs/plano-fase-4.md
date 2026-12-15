@@ -226,4 +226,5 @@ Cada tarefa: lint, typecheck, Vitest, pgTAP e Playwright verdes no CI. Funciona 
 | T7 Cobranças com Asaas (conexão, Pix/boleto/cartão, webhook com baixa do fiado; web e app) | em revisão, teste real pendente (chave sandbox do dono) | #95 |
 | T8 Lembretes de cobrança (fila com wa.me, pg_cron e aviso no sino; web e app) | em revisão | #96 |
 | T9 Marca própria (cores com AA, tema, fonte, recibo e orçamento com a marca; web e app, ADR 0034) | em revisão | #97 |
-| T10 Meu site (modelos, conteúdo, prévia, publicar, página pública `/site/[apelido]`, contatos com limite; web e app) | em revisão; domínio próprio e vitrine "em breve" | — |
+| T10 Meu site (modelos, conteúdo, prévia, publicar, página pública `/site/[apelido]`, contatos com limite; web e app) | em revisão; domínio próprio e vitrine "em breve" | #98 |
+| T11 Backup e histórico (gatilhos, voltar campo, retenção, arquivo cifrado no navegador, cópia diária; aba Segurança; histórico no app) | em revisão; cópia diária depende dos segredos no Vault | — |

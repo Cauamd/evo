@@ -23,7 +23,7 @@ import {
   UsersRound,
   Wallet,
   Workflow,
-  type LucideIcon, Globe } from 'lucide-react-native';
+  type LucideIcon, Globe, FileClock } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { rota } from '@/lib/ir';
@@ -69,6 +69,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
   const temConciliacao = useFeature('conciliacao');
   const temCobranca = useFeature('cobranca');
   const temSite = useFeature('landing-basica');
+  const temHistorico = useFeature('backup-diario');
   const planoPagar = PLAN_LABEL[FEATURES.find((f) => f.id === 'contas-pagar')?.minPlan ?? 'completo'];
 
   const doModulo: Item[] = activeModules(modules)
@@ -95,6 +96,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
           { chave: 'modulos', rotulo: 'Módulos', icone: LayoutGrid, rota: '/modulos' },
           ...(modules.includes('products') || modules.includes('customers') ? [{ chave: 'importar', rotulo: 'Importar planilha', icone: FileSpreadsheet, rota: '/importar' }] : []),
           { chave: 'auditoria', rotulo: 'Registro de alterações', icone: History, rota: '/auditoria' },
+          ...(temHistorico ? [{ chave: 'historico', rotulo: 'Histórico de alterações', icone: FileClock, rota: '/historico' }] : []),
           { chave: 'planos', rotulo: 'Planos', icone: Gem, rota: '/planos' },
         ]
       : []),
