@@ -19,7 +19,7 @@ import {
   Smile,
   UsersRound,
   Wallet,
-  type LucideIcon, Globe } from "lucide-react";
+  type LucideIcon, Globe, LifeBuoy, Rocket } from "lucide-react";
 import { groupBySection, sectionOf, type MenuSection, type ModuleKey } from "@evo/core";
 
 /** Seções do menu: as mesmas do app (`MENU_SECTIONS` e `sectionOf` em @evo/core). */
@@ -64,6 +64,8 @@ export const NAV: NavItem[] = [
   { href: "/equipe", label: "Equipe", icon: UsersRound, module: "payroll" },
   { href: "/unidades", label: "Unidades", icon: Building2, feature: "filiais", ownerOnly: true, tour: "nav-unidades" },
   { href: "/site", label: "Meu site", icon: Globe, feature: "landing-basica" },
+  { href: "/implantacao", label: "Implantação", icon: Rocket, feature: "implantacao", ownerOnly: true },
+  { href: "/suporte", label: "Suporte", icon: LifeBuoy },
 ];
 
 /** Agrupa os itens visíveis nas seções, na ordem de MENU_SECTIONS, sem seção vazia. */

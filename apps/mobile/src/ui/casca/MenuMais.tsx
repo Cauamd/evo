@@ -23,7 +23,7 @@ import {
   UsersRound,
   Wallet,
   Workflow,
-  type LucideIcon, Globe, FileClock } from 'lucide-react-native';
+  type LucideIcon, Globe, FileClock, LifeBuoy, Rocket } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { rota } from '@/lib/ir';
@@ -70,6 +70,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
   const temCobranca = useFeature('cobranca');
   const temSite = useFeature('landing-basica');
   const temHistorico = useFeature('backup-diario');
+  const temImplantacao = useFeature('implantacao');
   const planoPagar = PLAN_LABEL[FEATURES.find((f) => f.id === 'contas-pagar')?.minPlan ?? 'completo'];
 
   const doModulo: Item[] = activeModules(modules)
@@ -86,6 +87,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
     ...(modules.includes('sales') && temCobranca ? [{ chave: 'cobrancas', rotulo: 'Cobranças', icone: QrCode, rota: '/cobrancas' }] : []),
     ...(temSite ? [{ chave: 'site', rotulo: 'Meu site', icone: Globe, rota: '/site', secao: 'empresa' as const }] : []),
     { chave: 'avisos', rotulo: 'Avisos', icone: Bell, rota: '/avisos' },
+    { chave: 'suporte', rotulo: 'Suporte', icone: LifeBuoy, rota: '/suporte' },
     { chave: 'configuracoes', rotulo: 'Configurações', icone: Settings, rota: '/configuracoes' },
     ...(dono
       ? [
@@ -93,6 +95,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
           ...(temConciliacao ? [{ chave: 'conciliacao', rotulo: 'Conciliação', icone: ScanLine, rota: '/conciliacao', secao: 'financeiro' as const }] : []),
           { chave: 'financeiro', rotulo: 'DRE e fluxo de caixa', icone: LineChart, rota: temDre ? '/financeiro' : '/planos', plano: temDre ? undefined : PLAN_LABEL.deluxe, secao: 'financeiro' as const },
           { chave: 'equipe', rotulo: 'Usuários e convites', icone: UsersRound, rota: '/equipe' },
+          ...(temImplantacao ? [{ chave: 'implantacao', rotulo: 'Implantação', icone: Rocket, rota: '/implantacao' }] : []),
           { chave: 'modulos', rotulo: 'Módulos', icone: LayoutGrid, rota: '/modulos' },
           ...(modules.includes('products') || modules.includes('customers') ? [{ chave: 'importar', rotulo: 'Importar planilha', icone: FileSpreadsheet, rota: '/importar' }] : []),
           { chave: 'auditoria', rotulo: 'Registro de alterações', icone: History, rota: '/auditoria' },

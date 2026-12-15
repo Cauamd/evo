@@ -227,4 +227,5 @@ Cada tarefa: lint, typecheck, Vitest, pgTAP e Playwright verdes no CI. Funciona 
 | T8 Lembretes de cobrança (fila com wa.me, pg_cron e aviso no sino; web e app) | em revisão | #96 |
 | T9 Marca própria (cores com AA, tema, fonte, recibo e orçamento com a marca; web e app, ADR 0034) | em revisão | #97 |
 | T10 Meu site (modelos, conteúdo, prévia, publicar, página pública `/site/[apelido]`, contatos com limite; web e app) | em revisão; domínio próprio e vitrine "em breve" | #98 |
-| T11 Backup e histórico (gatilhos, voltar campo, retenção, arquivo cifrado no navegador, cópia diária; aba Segurança; histórico no app) | em revisão; cópia diária depende dos segredos no Vault | — |
+| T11 Backup e histórico (gatilhos, voltar campo, retenção, arquivo cifrado no navegador, cópia diária; aba Segurança; histórico no app) | em revisão; cópia diária depende dos segredos no Vault | #99 |
+| T12 Suporte e implantação (chamados com prazo em horas úteis, `/admin/suporte`, treinamento, passos automáticos; suporte no app) | em revisão; e-mail de resposta depende do Resend | — |

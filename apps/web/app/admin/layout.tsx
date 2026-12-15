@@ -18,6 +18,7 @@ import { supabase } from "@/lib/supabase";
 
 const NAV = [
   { href: "/admin", label: "Contas" },
+  { href: "/admin/suporte", label: "Suporte" },
   { href: "/admin/registro", label: "Registro de acesso" },
 ];
 

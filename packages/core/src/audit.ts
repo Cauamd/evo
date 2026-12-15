@@ -12,7 +12,7 @@ export interface AuditEntry {
   detail: Record<string, unknown>;
 }
 
-export type NotificationKind = 'stock_low' | 'receivable_due' | 'subscription' | 'birthday' | 'customer_idle' | 'charge_paid' | 'reminder_due' | 'site_lead';
+export type NotificationKind = 'stock_low' | 'receivable_due' | 'subscription' | 'birthday' | 'customer_idle' | 'charge_paid' | 'reminder_due' | 'site_lead' | 'support_reply' | 'training';
 
 export interface AppNotification {
   id: string;
@@ -95,11 +95,13 @@ export function auditText(e: Pick<AuditEntry, 'action' | 'detail'>): string {
 }
 
 /** Para onde o aviso leva. */
-export function notificationHref(n: Pick<AppNotification, 'kind'>): '/receber' | '/estoque' | '/clientes' | '/cobrancas' | '/cobrancas?aba=lembretes' | '/site?aba=contatos' | '/' {
+export function notificationHref(n: Pick<AppNotification, 'kind'>): '/receber' | '/estoque' | '/clientes' | '/cobrancas' | '/cobrancas?aba=lembretes' | '/site?aba=contatos' | '/suporte' | '/implantacao' | '/' {
   if (n.kind === 'receivable_due') return '/receber';
   if (n.kind === 'charge_paid') return '/cobrancas';
   if (n.kind === 'reminder_due') return '/cobrancas?aba=lembretes';
   if (n.kind === 'site_lead') return '/site?aba=contatos';
+  if (n.kind === 'support_reply') return '/suporte';
+  if (n.kind === 'training') return '/implantacao';
   if (n.kind === 'birthday' || n.kind === 'customer_idle') return '/clientes';
   if (n.kind === 'stock_low') return '/estoque';
   return '/';
