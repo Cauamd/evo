@@ -23,13 +23,14 @@ export default function Inicio() {
   const { active } = useCompany();
   const { has, loading: carregandoModulos } = useModules();
   // P2: só o dono com o recurso abre Contas a pagar; os outros veem as compras em aberto.
-  const { isOwner } = usePermissions();
+  const { isOwner, canScreen } = usePermissions();
   const comContas = useFeature('contas-pagar') && isOwner;
   const agora = new Date();
   const [ano, setAno] = useState(agora.getFullYear());
   const [mes, setMes] = useState(agora.getMonth() + 1);
   const [escolhendo, setEscolhendo] = useState(false);
-  const comPainel = has('dashboard');
+  // Funcionário sem a tela Dashboard no perfil (ADR 0030) não carrega os números.
+  const comPainel = has('dashboard') && canScreen('dashboard');
   const metricas = useDashboardMetrics(ano, mes, comPainel);
   // D21: o que entrou de fato no mês (à vista + fiado recebido), o mesmo número do Resumo.
   const mm = String(mes).padStart(2, '0');
@@ -118,8 +119,8 @@ export default function Inicio() {
         ) : !comPainel ? (
           <Vazio
             icone={TrendingUp}
-            titulo="O painel está desligado"
-            texto={dono ? 'Ligue o módulo Dashboard para ver faturamento, gráficos e mais vendidos.' : 'Peça ao dono da empresa para ligar o módulo Dashboard.'}
+            titulo={has('dashboard') ? 'O painel não está no seu acesso' : 'O painel está desligado'}
+            texto={dono ? 'Ligue o módulo Dashboard para ver faturamento, gráficos e mais vendidos.' : has('dashboard') ? 'Peça ao dono para liberar o Dashboard no seu perfil.' : 'Peça ao dono da empresa para ligar o módulo Dashboard.'}
             acao={dono ? <Botao titulo="Ver módulos" variante="secundario" onPress={() => router.push(rota('/modulos'))} /> : undefined}
           />
         ) : metricas.isError ? (
