@@ -178,7 +178,9 @@ function UserMenu() {
       triggerClassName="flex items-center gap-3 rounded-full py-1 pl-1 pr-2 text-left transition-colors hover:bg-surface-1"
       trigger={
         <>
-          <Avatar name={session.name} size={40} />
+          <span data-tour="nav-perfil" className="flex">
+            <Avatar name={session.name} size={40} />
+          </span>
           <span className="hidden min-w-0 xl:block">
             <span className="block max-w-[160px] truncate text-[14px] font-semibold leading-5 text-lav-clara">{session.name}</span>
             <span className="block max-w-[160px] truncate text-[12px] leading-4 text-lav-suave/80">{planoTexto}</span>

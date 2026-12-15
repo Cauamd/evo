@@ -1,12 +1,11 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Compass, Download, FileSpreadsheet, History, ListChecks, LogOut, Rocket, User } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/store/auth";
 import { useUI } from "@/lib/store/ui";
-import { maskPhone, onlyDigits } from "@/lib/format";
 import { ModulesCard } from "@/components/features/team/ModulesCard";
 import { TeamCard } from "@/components/features/team/TeamCard";
 import { CategoriesManager } from "@/components/features/settings/CategoriesManager";
@@ -17,57 +16,24 @@ import { CompanyProfileCard } from "@/components/features/settings/CompanyProfil
 import { SecurityTab } from "@/components/features/settings/SecurityTab";
 import { useModules, usePermissions } from "@evo/data";
 import { Button } from "@/components/ui/Button";
-import { Field, Input } from "@/components/ui/Field";
 import { Card, CardHeader, PageHeader, PageSkeleton, SectionTag, Stagger, StaggerItem, Tabs } from "@/components/ui/primitives";
 
+/** Seus dados de acesso ficam em /perfil (F4 T13); aqui só o resumo. */
 function Profile() {
-  const session = useAuth((s) => s.session)!;
-  const updateProfile = useAuth((s) => s.updateProfile);
-  const [v, setV] = useState({
-    name: session.name,
-    email: session.email,
-    phone: session.phone,
-  });
-  const [err, setErr] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const er: Record<string, string> = {};
-    if (v.name.trim().length < 3) er.name = "Digite seu nome completo";
-    if (!/^\S+@\S+\.\S+$/.test(v.email)) er.email = "Esse e-mail parece incompleto";
-    if (v.phone && onlyDigits(v.phone).length < 10) er.phone = "Telefone com DDD";
-    setErr(er);
-    if (Object.keys(er).length) return;
-    setSaving(true);
-    await new Promise((r) => setTimeout(r, 400));
-    updateProfile({ ...v, name: v.name.trim() });
-    setSaving(false);
-    toast.success("Dados salvos");
-  };
+  const session = useAuth((s) => s.session);
   return (
     <Card className="p-5 sm:p-6">
-      <CardHeader icon={<User className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Seu perfil" subtitle="Seus dados de acesso. Os da empresa ficam logo abaixo." />
-      <form onSubmit={save} className="mt-5 grid gap-4 sm:grid-cols-2" noValidate>
-        <Field label="Seu nome" htmlFor="cfg-name" error={err.name}>
-          <Input id="cfg-name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} invalid={!!err.name} />
-        </Field>
-        <Field label="E-mail" htmlFor="cfg-email" error={err.email}>
-          <Input id="cfg-email" type="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} invalid={!!err.email} />
-        </Field>
-        <Field label="WhatsApp" htmlFor="cfg-phone" error={err.phone}>
-          <Input id="cfg-phone" type="tel" className="t-data" value={v.phone} onChange={(e) => setV({ ...v, phone: maskPhone(e.target.value) })} invalid={!!err.phone} />
-        </Field>
-        <div className="sm:col-span-2 flex justify-end">
-          <Button type="submit" variant="primary" loading={saving}>
-            Salvar
-          </Button>
-        </div>
-      </form>
+      <CardHeader icon={<User className="h-[18px] w-[18px]" strokeWidth={1.75} />} title={session?.name ?? "Seu perfil"} subtitle={session?.email} />
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Button variant="secondary" href="/perfil">
+          Editar meus dados e senha
+        </Button>
+      </div>
     </Card>
   );
 }
 
-type Aba = "geral" | "seguranca";
+type Aba = "geral" | "cobranca" | "seguranca";
 
 export default function SettingsPage() {
   return (
@@ -84,7 +50,8 @@ function SettingsPageInner() {
   const logout = useAuth((s) => s.logout);
   const { isOwner } = usePermissions();
   const { has } = useModules();
-  const aba: Aba = isOwner && params.get("aba") === "seguranca" ? "seguranca" : "geral";
+  const pedida = params.get("aba");
+  const aba: Aba = isOwner && (pedida === "seguranca" || pedida === "cobranca") ? pedida : "geral";
 
   return (
     <Stagger className="space-y-5">
@@ -96,9 +63,10 @@ function SettingsPageInner() {
           <Tabs
             id="config-abas"
             value={aba}
-            onChange={(v: Aba) => router.replace(v === "seguranca" ? "/configuracoes?aba=seguranca" : "/configuracoes")}
+            onChange={(v: Aba) => router.replace(v === "geral" ? "/configuracoes" : `/configuracoes?aba=${v}`)}
             items={[
               { value: "geral", label: "Geral" },
+              { value: "cobranca", label: "Cobrança" },
               { value: "seguranca", label: "Segurança" },
             ]}
           />
@@ -107,6 +75,10 @@ function SettingsPageInner() {
       {aba === "seguranca" ? (
         <StaggerItem>
           <SecurityTab />
+        </StaggerItem>
+      ) : aba === "cobranca" ? (
+        <StaggerItem>
+          <GatewayCard />
         </StaggerItem>
       ) : (
       <div className="grid gap-5 xl:grid-cols-2">
@@ -176,11 +148,6 @@ function SettingsPageInner() {
         {isOwner && (
           <StaggerItem className="xl:col-span-2">
             <CompanyRulesCard />
-          </StaggerItem>
-        )}
-        {isOwner && (
-          <StaggerItem className="xl:col-span-2">
-            <GatewayCard />
           </StaggerItem>
         )}
         <StaggerItem className="xl:col-span-2">

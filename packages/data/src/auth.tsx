@@ -46,6 +46,10 @@ export interface AuthApi {
   checkSession: () => Promise<void>;
   resetPassword: (email: string, redirectTo: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
+  /** Meu perfil (F4 T13): nome e WhatsApp. */
+  updateProfile: (v: { name: string; phone: string }) => Promise<void>;
+  /** Confere a senha atual e troca pela nova. */
+  changePassword: (current: string, next: string) => Promise<void>;
   /** Entra com os tokens que vêm no link do e-mail (recuperação de senha no app). */
   setSessionFromLink: (accessToken: string, refreshToken: string) => Promise<void>;
 }
@@ -210,6 +214,26 @@ export function AuthProvider({
     [client],
   );
 
+  const updateProfile = useCallback<AuthApi['updateProfile']>(
+    async ({ name, phone }) => {
+      const { error } = await client.auth.updateUser({ data: { name: name.trim(), phone: phone.replace(/\D/g, '') } });
+      if (error) falhar(error);
+    },
+    [client],
+  );
+
+  const changePassword = useCallback<AuthApi['changePassword']>(
+    async (current, next) => {
+      const email = session?.user.email;
+      if (!email) throw new AuthError('Entre de novo para trocar a senha.');
+      const conf = await client.auth.signInWithPassword({ email, password: current });
+      if (conf.error) throw new AuthError('A senha atual não confere.');
+      const { error } = await client.auth.updateUser({ password: next });
+      if (error) falhar(error);
+    },
+    [client, session],
+  );
+
   const setSessionFromLink = useCallback<AuthApi['setSessionFromLink']>(
     async (accessToken, refreshToken) => {
       const { error } = await client.auth.setSession({
@@ -233,9 +257,11 @@ export function AuthProvider({
       checkSession,
       resetPassword,
       updatePassword,
+      updateProfile,
+      changePassword,
       setSessionFromLink,
     }),
-    [ready, session, signIn, signUp, signOut, sessionEnded, checkSession, resetPassword, updatePassword, setSessionFromLink],
+    [ready, session, signIn, signUp, signOut, sessionEnded, checkSession, resetPassword, updatePassword, updateProfile, changePassword, setSessionFromLink],
   );
 
   return <AuthContext.Provider value={api}>{children}</AuthContext.Provider>;

@@ -2,12 +2,11 @@
 
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Lock, User } from "lucide-react";
+import { Lock } from "lucide-react";
 import { useCompany, useFeature, usePermissions } from "@evo/data";
-import { useAuth } from "@/lib/store/auth";
-import { maskPhone } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
-import { Callout, Card, CardHeader, PageHeader, PageSkeleton, SectionTag, Tabs } from "@/components/ui/primitives";
+import { Callout, Card, PageHeader, PageSkeleton, SectionTag, Tabs } from "@/components/ui/primitives";
+import { PasswordCard, ProfileForm } from "@/components/features/profile/ProfileForm";
 import { BrandEditor } from "@/components/features/brand/BrandEditor";
 
 type Aba = "perfil" | "personalizacao";
@@ -33,8 +32,8 @@ function Personalizacao() {
 function PerfilInner() {
   const params = useSearchParams();
   const router = useRouter();
-  const session = useAuth((s) => s.session);
   const { active } = useCompany();
+  const { isOwner } = usePermissions();
   const branded = useFeature("marca-propria");
   const aba: Aba = params.get("aba") === "personalizacao" ? "personalizacao" : "perfil";
   const ir = (v: Aba) => router.replace(v === "personalizacao" ? "/perfil?aba=personalizacao" : "/perfil");
@@ -59,27 +58,18 @@ function PerfilInner() {
         ]}
       />
       {aba === "perfil" ? (
-        <Card className="p-5 sm:p-6">
-          <CardHeader icon={<User className="h-[18px] w-[18px]" strokeWidth={1.75} />} title={session?.name ?? "Meu perfil"} subtitle={active?.name} />
-          <dl className="mt-5 grid gap-3 text-[15px] sm:grid-cols-2">
-            <div>
-              <dt className="text-[13px] text-ink-soft">E-mail</dt>
-              <dd className="text-ink">{session?.email ?? "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-[13px] text-ink-soft">WhatsApp</dt>
-              <dd className="t-data text-ink">{session?.phone ? maskPhone(session.phone) : "—"}</dd>
-            </div>
-          </dl>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Button variant="secondary" href="/configuracoes">
-              Editar meus dados
-            </Button>
-            <Button variant="primary" onClick={() => ir("personalizacao")}>
-              Personalizar a marca
-            </Button>
-          </div>
-        </Card>
+        <div className="space-y-5">
+          <ProfileForm />
+          <PasswordCard />
+          {isOwner && (
+            <Card className="flex flex-wrap items-center gap-3 p-5 sm:p-6">
+              <span className="min-w-0 flex-1 text-[14px] text-ink-soft">Logo, cores e dados do recibo de {active?.name ?? "sua empresa"}.</span>
+              <Button variant="secondary" onClick={() => ir("personalizacao")}>
+                Personalizar a marca
+              </Button>
+            </Card>
+          )}
+        </div>
       ) : (
         <Personalizacao />
       )}

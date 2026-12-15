@@ -24,6 +24,7 @@ import { compartilharCsv } from '@/lib/csv';
 import { rota } from '@/lib/ir';
 import { Page } from '@/ui/casca/Page';
 import { Aviso, Botao, Campo, Card, Chip, ErroTela, Sheet, Skeleton, Texto } from '@/ui/evo';
+import { SecaoAtalhos, SecaoMeuPerfil } from '@/ui/perfil/MeuPerfil';
 
 type TextoCampo = Exclude<keyof CompanyProfileValues, 'segment'>;
 type Apagar = 'empresa' | 'conta' | null;
@@ -161,6 +162,8 @@ export default function Configuracoes() {
           {erro ? <Aviso tom="erro" texto={erro} /> : null}
           {agendada ? <Aviso tom="erro" texto={`Esta empresa será excluída em ${formatDate(agendada)}. Até lá os dados só podem ser lidos e baixados.`} /> : null}
 
+          <SecaoMeuPerfil />
+
           <Secao titulo="Empresa">
             <Card className="gap-1">
               <Texto v="h4">{p.name}</Texto>
@@ -207,6 +210,8 @@ export default function Configuracoes() {
               <Botao titulo="Como mudar a marca" variante="fantasma" cheio onPress={() => router.push(rota('/marca'))} />
             </Secao>
           ) : null}
+
+          <SecaoAtalhos dono={dono} />
 
           <Secao titulo="Assinatura">
             <Card className="gap-1">
