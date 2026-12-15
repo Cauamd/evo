@@ -18,8 +18,13 @@ describe('planos', () => {
       const m = sql.match(new RegExp(`\\('${p.id}', (\\w+), (\\w+), (\\w+), (\\w+)\\)`));
       expect(m, p.id).not.toBeNull();
       const [products, customers, sales, users] = m!.slice(1).map((v) => (v === 'null' ? null : Number(v)));
-      expect(p.limits).toEqual({ products, customers, sales, users });
+      expect(p.limits).toEqual({ products, customers, sales, users, units: p.id === 'deluxe' ? 2 : 1 });
     }
+  });
+  it('unidades: Deluxe tem 2, os outros só a principal (migration de unidades)', () => {
+    const un = readFileSync(join(__dirname, '../../../../supabase/migrations/20261214000300_unidades.sql'), 'utf8');
+    expect(un).toContain("set units = case plan when 'deluxe' then 2 else 1 end");
+    expect(parseLimitError({ code: '53400', hint: 'units' })).toBe('units');
   });
   it('só o Essencial tem limite de cadastros', () => {
     expect(planById('essencial').limits.products).toBe(20);

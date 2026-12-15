@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge, Callout, Card, PageHeader, PageSkeleton, SectionTag, Tabs } from "@/components/ui/primitives";
 import { LoadError, errorText } from "@/components/ui/LoadError";
 
-const LIMIT_KINDS: LimitKind[] = ["products", "customers", "sales", "users"];
+const LIMIT_KINDS: LimitKind[] = ["products", "customers", "sales", "users", "units"];
 
 function PlanCard({ plan, current, cycle, pending }: { plan: PlanInfo; current: boolean; cycle: BillingCycle; pending: boolean }) {
   const { isOwner } = usePermissions();

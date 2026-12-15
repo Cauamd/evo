@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCompany } from './company';
 import { fail } from './errors';
+import { useWorkingUnitId } from './units';
 
 export interface CashEntry {
   id: string;
@@ -61,14 +62,15 @@ const paraSessao = (r: Linha): CashSession => ({
 export function useCashSessions() {
   const { client, active } = useCompany();
   const companyId = active?.id ?? null;
+  // Cada unidade tem o seu caixa (F4 T4): mostra o da unidade onde a pessoa está.
+  const unidade = useWorkingUnitId();
   return useQuery({
-    queryKey: ['cash', companyId],
-    enabled: !!companyId,
+    queryKey: ['cash', companyId, unidade.unitId],
+    enabled: !!companyId && !unidade.loading,
     queryFn: async (): Promise<CashSession[]> => {
-      const { data, error } = await client
-        .from('cash_sessions')
-        .select(COLS)
-        .eq('company_id', companyId!)
+      let q = client.from('cash_sessions').select(COLS).eq('company_id', companyId!);
+      if (unidade.unitId) q = q.eq('unit_id', unidade.unitId);
+      const { data, error } = await q
         .order('opened_at', { ascending: false })
         .limit(30);
       if (error) fail(error);
