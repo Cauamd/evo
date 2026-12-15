@@ -21,6 +21,8 @@
   /* trilho do <Switch> desligado */
   --switch-off: #d4d4dc;
   --brand-chart-dark: #a39fff;
+  --radius-ui: 10px;
+  --font-ui: var(--font-sans);
 }
 
 @theme inline {
@@ -285,4 +287,17 @@ body {
   box-shadow:
     0 0 0 1px #a8a3e3,
     0 0 0 4px rgba(168, 163, 227, 0.25);
+}
+
+/* ───────────── Marca própria (Deluxe, T9): tema e densidade ───────────── */
+html[data-density="compacta"] #conteudo {
+  zoom: 0.93;
+}
+html[data-theme="claro"] #conteudo {
+  background: #ffffff;
+}
+html[data-theme="escuro"] {
+  --color-base: #08080b;
+  --color-surface-1: #121318;
+  --color-surface-2: #1b1c23;
 }

@@ -20,6 +20,7 @@ import { supabase } from '@/lib/supabase';
 import { fontesEvo } from '@/ui/evo/fontes';
 import { CascaProvider } from '@/ui/casca/CascaContext';
 import { Carregando, PortalProvider } from '@/ui/evo';
+import { MarcaProvider } from '@/ui/marca/Marca';
 
 // A splash fica na tela até as fontes carregarem, para o texto não trocar de fonte na cara do usuário.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -66,6 +67,7 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider client={supabase} subscribeForeground={aoVoltar}>
         <CompanyProvider client={supabase} storage={activeCompanyStorage}>
+          <MarcaProvider>
           <FilaVendasProvider>
             <StatusBar style="light" />
             <KeyboardProvider>
@@ -78,6 +80,7 @@ export default function RootLayout() {
               </PortalProvider>
             </KeyboardProvider>
           </FilaVendasProvider>
+          </MarcaProvider>
         </CompanyProvider>
       </AuthProvider>
     </QueryClientProvider>

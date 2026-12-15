@@ -15,6 +15,7 @@ import { AtalhosDoPerfil } from '@/ui/inicio/AtalhosDoPerfil';
 import { MeuPainel } from '@/ui/inicio/MeuPainel';
 import { SeletorUnidade } from '@/ui/inicio/SeletorUnidade';
 import { BarrasH, BarrasMensais, Botao, Card, Icone, Indicador, Roda, Sheet, Skeleton, Texto, Vazio } from '@/ui/evo';
+import { MarcaEmpresa } from '@/ui/marca/Marca';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
@@ -74,15 +75,11 @@ export default function Inicio() {
       hero={
         comPainel ? (
           <View className="flex-row items-center justify-between gap-3">
-            <Texto v="legenda" cor="lavSuave" numberOfLines={1} style={{ flex: 1 }}>
-              {active?.name}
-            </Texto>
+            <MarcaEmpresa />
             <Botao titulo={`${MESES[mes - 1]} de ${ano}`} variante="escuro" icone={CalendarDays} onPress={() => setEscolhendo(true)} />
           </View>
         ) : (
-          <Texto v="legenda" cor="lavSuave">
-            {active?.name}
-          </Texto>
+          <MarcaEmpresa />
         )
       }>
       <View className="gap-6">
