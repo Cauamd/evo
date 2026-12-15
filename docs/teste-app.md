@@ -171,6 +171,24 @@ Pré-requisito: build novo (entram `expo-sharing` e `expo-file-system`, código 
 7. **Limpeza:** o kit antigo (`ui/kit`, `ui/primitives`, `TelaAuth`, `ui/assinatura`) foi removido; nenhuma tela usa mais Ionicons.
 8. **Pendente do aparelho (gate do plano):** rodar V1 a V10 num Android real antes de distribuir o APK a testadores.
 
+## V20 Deluxe (Fase 4)
+Build `preview` novo com uma conta em teste grátis (vale como Deluxe) e um funcionário convidado com o perfil Vendedor. Fonte do sistema em 115%.
+
+1. **Funcionário:** entre como Vendedor. O menu Mais não mostra Financeiro, Unidades nem custo, e o Início abre em **Meu painel**, com a meta, as tarefas e as vendas do mês. Marque uma tarefa como feita.
+2. **Unidade:** como dono, toque no seletor de unidade no Início e escolha a segunda unidade (criada na web). A venda seguinte sai dessa unidade e o estoque baixa nela.
+3. **DRE e fluxo:** em Mais → DRE e fluxo de caixa, o mês mostra o DRE e o fluxo, só para consulta. Não há botão de lançar despesa.
+4. **Cobranças:** em Mais → Cobranças, com o Asaas conectado na web, crie um Pix para um cliente com fiado. O código copia e o link abre. Na aba **Lembretes**, o botão abre o WhatsApp com a mensagem pronta e o lembrete sai da fila.
+5. **Telas do computador:** Conciliação, Marca e Implantação mostram "Abra no computador", sem quebrar a tela.
+6. **Marca:** com cor e logo trocados na web, o app abre com a cor da empresa nos botões e o logo no topo.
+7. **Meu site:** em Mais → Meu site, o link copia e abre, e Compartilhar funciona. Um contato mandado pela página aparece com "Responder no WhatsApp". Depois de "Marcar como lidos", o número some.
+8. **Histórico:** em Mais → Histórico de alterações (dono), os filtros por tipo funcionam e cada alteração mostra o antes e o depois. Não há botão de voltar, que fica só na web.
+9. **Suporte:** em Mais → Suporte, abra um chamado com assunto curto e veja o erro. Depois abra um válido com foto da galeria. A resposta dada no `/admin` aparece no chamado e no sino.
+10. **Configurações → Meu perfil:**
+    - troque o nome e o WhatsApp e salve;
+    - em "Trocar senha", a senha atual errada marca o campo com "A senha atual não confere.";
+    - com a senha certa, saia e entre com a senha nova;
+    - os **Atalhos** levam a Cobranças, Histórico, Meu site, Implantação e Suporte.
+
 ## V19 Reteste das correções (`relatorio-teste-app.md`)
 Build `preview` novo, mesmo aparelho, **fonte do sistema em 115%**. Cada linha é o passo que falhou no teste, com o que deve acontecer agora (PRs em `relatorio-correcoes-teste-app.md`).
 
