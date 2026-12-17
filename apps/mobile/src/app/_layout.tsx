@@ -116,6 +116,7 @@ function Navegacao() {
       </Stack.Protected>
 
       <Stack.Protected guard={temEmpresa}>
+        {/* Toda tela do app fica aqui dentro. Tela fora desta lista não tem guarda e abre sem login. */}
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="equipe" />
         <Stack.Screen name="modulos" />
@@ -141,7 +142,27 @@ function Navegacao() {
         <Stack.Screen name="compras/nova" />
         <Stack.Screen name="compras/[id]" />
         <Stack.Screen name="caixa" />
-        <Stack.Screen name="orcamentos" />
+        <Stack.Screen name="orcamentos/index" />
+        <Stack.Screen name="orcamentos/form" />
+        <Stack.Screen name="auditoria" />
+        <Stack.Screen name="bem-vindo" />
+        <Stack.Screen name="cobrancas/index" />
+        <Stack.Screen name="cobrancas/[id]" />
+        <Stack.Screen name="cobrancas/nova" />
+        <Stack.Screen name="cobrancas/lembretes" />
+        <Stack.Screen name="conciliacao" />
+        <Stack.Screen name="configuracoes" />
+        <Stack.Screen name="financeiro" />
+        <Stack.Screen name="historico" />
+        <Stack.Screen name="implantacao" />
+        <Stack.Screen name="importar" />
+        <Stack.Screen name="marca" />
+        <Stack.Screen name="site" />
+        <Stack.Screen name="suporte/index" />
+        <Stack.Screen name="suporte/[id]" />
+        <Stack.Screen name="suporte/novo" />
+        <Stack.Screen name="dev/kit" />
+        <Stack.Screen name="dev/pagina" />
         <Stack.Screen name="pagar" />
         <Stack.Screen name="planos" />
         <Stack.Screen name="estoque/contagem" />
