@@ -1,5 +1,5 @@
 import { CASH_KIND_LABEL, cashDifferenceText, cashSign, cashSummary, formatBRL } from '@evo/core';
-import { useCashMove, useCashSessions, useCloseCash, useModules, useOpenCash } from '@evo/data';
+import { useCashMove, useCashSessions, useCloseCash, useModuleLevel, useModules, useOpenCash } from '@evo/data';
 import { ArrowDownToLine, ArrowUpFromLine, Landmark, Lock, Unlock } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -16,6 +16,8 @@ const ROTULO_VALOR: Record<Acao, string> = { withdrawal: 'Valor da sangria', dep
 /** Caixa do dia: abre com o troco, registra sangria e suprimento, fecha e confere. */
 export default function Caixa() {
   const { modules } = useModules();
+  // A contagem do dinheiro só vale no nível Avançado do Caixa (o banco descarta nos outros planos, como na web).
+  const avancado = useModuleLevel('cash', 'avancado');
   const { data = [], isLoading, isError, refetch, isRefetching } = useCashSessions();
   const abrir = useOpenCash();
   const mover = useCashMove();
@@ -139,13 +141,19 @@ export default function Caixa() {
         titulo={acao ? TITULO[acao] : ''}
         descricao={acao === 'close' ? `Pelas contas, devem estar ${formatBRL(esperado)} em dinheiro na gaveta.` : undefined}>
         <View className="gap-3 pb-2">
-          <CampoMoeda rotulo={acao ? ROTULO_VALOR[acao] : 'Valor'} valor={valor} onChange={setValor} />
+          {acao === 'close' && !avancado ? (
+            <Texto v="corpo" cor="inkSoft">
+              A conferência do dinheiro contado faz parte do nível Avançado (plano Deluxe).
+            </Texto>
+          ) : (
+            <CampoMoeda rotulo={acao ? ROTULO_VALOR[acao] : 'Valor'} valor={valor} onChange={setValor} />
+          )}
           {acao === 'withdrawal' || acao === 'deposit' ? (
             <Campo rotulo="Motivo" value={nota} onChangeText={setNota} placeholder={acao === 'withdrawal' ? 'Ex.: levei para o banco' : 'Ex.: troco extra'} />
           ) : null}
           {erro ? <Aviso tom="erro" texto={erro} /> : null}
           {acao === 'close' ? (
-            <Botao titulo="Conferir e fechar" icone={Lock} cheio tamanho="lg" onPress={() => setFechando(true)} />
+            <Botao titulo={avancado ? 'Conferir e fechar' : 'Fechar caixa'} icone={Lock} cheio tamanho="lg" onPress={() => setFechando(true)} />
           ) : (
             <Botao titulo={acao === 'withdrawal' ? 'Registrar sangria' : 'Registrar suprimento'} cheio tamanho="lg" carregando={mover.isPending} onPress={() => acao && registrar(acao)} />
           )}
@@ -156,7 +164,7 @@ export default function Caixa() {
         aoFechar={() => setFechando(false)}
         titulo="Fechar o caixa?"
         texto={
-          valor > 0
+          avancado && valor > 0
             ? `Contado ${formatBRL(valor)} · esperado ${formatBRL(esperado)}. ${cashDifferenceText(valor - esperado)}.`
             : `Nenhuma contagem informada: o Evo só registra o esperado (${formatBRL(esperado)}).`
         }
@@ -167,7 +175,7 @@ export default function Caixa() {
           setFechando(false);
           setAcao(null);
           void tentar(async () => {
-            const r = await fechar.mutateAsync(valor > 0 ? valor : null);
+            const r = await fechar.mutateAsync(avancado && valor > 0 ? valor : null);
             // Uma mensagem só: o resto da tela já diz que o caixa está fechado.
             setResultado(r.differenceCents == null ? `Fechamento registrado. Esperado: ${formatBRL(r.expectedCents)}.` : `Fechamento registrado. ${cashDifferenceText(r.differenceCents)}.`);
           });
