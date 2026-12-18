@@ -40,7 +40,7 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
   const router = useRouter();
   const { has } = useModules();
   const { data: customers = [] } = useCustomers();
-  const { data: products = [] } = useProducts();
+  const { data: products = [] } = useProducts({ paraVenda: true });
   const { data: profile } = useCompanyProfile();
   // Sem a permissão "Dar desconto e mudar preço", preço e desconto ficam só para leitura (o banco também confere).
   const livre = usePermissions().can("discount_prices");

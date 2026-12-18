@@ -53,7 +53,7 @@ export default function NovaVenda() {
   const { active } = useCompany();
   const companyId = active?.id ?? '';
   const { has } = useModules();
-  const produtos = useProducts();
+  const produtos = useProducts({ paraVenda: true });
   const clientes = useCustomers();
   const { data: perfil } = useCompanyProfile();
   const { registrar } = useFilaVendas();
