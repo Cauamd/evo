@@ -16,6 +16,8 @@ Aparelho: Samsung SM-S721B, Android 17, fonte do sistema em 115%. Ferramentas: a
 | P3 | Produto | A tela Fornecedores só lista; cadastrar e editar só existe dentro de "Nova compra". | Pergunta ao dono. |
 | P4 | Produto | Com "Bloquear a venda sem estoque", o item sem saldo entra no carrinho e só é recusado ao confirmar (a mensagem é clara). | Pergunta ao dono: bloquear já no toque? |
 | P5 | Detalhe | Avisos de sucesso (venda registrada, "1 item ajustado") ficam na tela até sair dela. | Mantido: decisão de design anterior (D8). |
+| P6 | Produto | No plano Pro o Caixa pergunta "Quanto tem na gaveta" e responde "Bateu certinho", mas o banco só guarda a contagem no nível avançado (`close_cash_session`); em `cash_sessions` o `counted_cents` fica nulo. O valor digitado se perde sem aviso. | Pergunta ao dono: esconder o campo no Pro ou guardar a contagem? |
+| P7 | Produto | Com o seletor de unidade em "Todas", a lista da venda mostra o estoque somado das unidades (ex.: 6 un.), mas a venda baixa só da unidade principal (7 para 6). | Pergunta ao dono: mostrar o saldo da unidade principal em "Todas"? |
 | D3 | Dev | O botão flutuante "Tools" do dev client cobre o botão da conta; o `LogBox` cobre "Salvar como rascunho" no orçamento. | Só na build de desenvolvimento. |
 
 ## O que foi verificado no aparelho (build de dev + Metro, empresa de teste "Evo QA")
@@ -31,6 +33,15 @@ Aparelho: Samsung SM-S721B, Android 17, fonte 115%. Tudo conferido também no ba
 - **Deluxe:** unidades (seletor aparece com 2 unidades; a venda e a baixa de estoque ficam na unidade escolhida), cobranças e lembretes (estados vazios úteis; Asaas se liga na web), plano exibido (Planos · Deluxe), módulos (12 de 12), usuários e convites (validação de e-mail).
 - **Outros:** auditoria, configurações, suporte (validação), busca (clientes, produtos e vazio), avisos.
 
+## O que foi verificado no app final (EAS `preview`, `br.com.evo.app` v0.1.0, sem Metro)
+Build gerada do commit `c010044` e instalada pelo cabo. Mesma empresa de teste "Evo QA".
+
+- **Abertura deslogado:** o app abre na tela de entrada, sem travar (era o cenário do bug B1). Esqueci a senha, Criar conta e voltar respondem; "Entrar" vazio mostra a validação.
+- **Caixa (plano Pro, liberado só para o teste):** abrir com R$ 50,00, suprimento R$ 20,00 (esperado R$ 70,00), sangria R$ 10,00 (esperado R$ 60,00), fechar contando R$ 60,00. O banco confere (abertura 5000, esperado 6000, fechado), exceto o achado P6.
+- **Venda:** nova venda em dinheiro (Produto QA 1, R$ 10,00); estoque da unidade principal 7 para 6 no banco.
+- **Menu Mais (plano Essencial):** Produtos, Estoque, Compras, Orçamentos, Funil, Caixa, Fornecedores, Resumo, Relatório de compras, A receber, Usuários e convites, Suporte, Configurações, Módulos, Importar planilha, Registro de alterações, Planos e Avisos abrem com os dados certos. Contas a pagar e "DRE e fluxo de caixa" levam à tela de Planos, como esperado no Essencial.
+- **Log do aparelho:** nenhum erro de `ReactNativeJS` nem `AndroidRuntime` durante a varredura.
+
 ## O que não foi feito
 - **Meu painel** (só aparece para funcionário, não dono): precisa de uma segunda conta de funcionário.
 - **Permissões por pessoa** (tela Acesso): idem; convite real enviaria e-mail.
@@ -38,7 +49,7 @@ Aparelho: Samsung SM-S721B, Android 17, fonte 115%. Tudo conferido também no ba
 - **WhatsApp** (enviar orçamento, cobrar, lembretes): abre o WhatsApp pessoal; não testado de propósito.
 - **Recuperar senha e criar conta:** enviam e-mail; não testados.
 - **Leitura de um código de barras real.**
-- **Build `preview` final** e conferência sem o Metro (depende de mesclar os PRs com o CI vermelho).
+- No app final, não foram refeitas as telas que dependem de plano maior (Contas a pagar, DRE, Cobranças, Meu site) nem o fluxo completo de orçamento; elas passaram no teste com o app de desenvolvimento.
 
 ## Como testar (passo a passo)
 1. Cabo USB, depuração USB ligada, aparelho desbloqueado. `adb devices` deve listar o aparelho.
@@ -48,5 +59,5 @@ Aparelho: Samsung SM-S721B, Android 17, fonte 115%. Tudo conferido também no ba
 5. **Antes de qualquer toque, confirmar que o aparelho está desbloqueado.** Com a tela bloqueada, um toque no canto inferior direito abre a câmera.
 
 ## Riscos
-- #104 a #110 entram sem CI (cobrança do GitHub). A verificação foi typecheck e eslint locais e teste no aparelho.
-- O plano da empresa de teste foi alterado no banco durante o teste e devolvido para Essencial no fim.
+- #104 a #111 entram sem CI (cobrança do GitHub). A verificação foi typecheck e eslint locais e teste no aparelho.
+- O plano da empresa de teste foi alterado no banco durante o teste e devolvido para Essencial no fim. A empresa "Evo QA" e a unidade "Filial QA" são dados de teste; apagá-las é decisão do dono.
