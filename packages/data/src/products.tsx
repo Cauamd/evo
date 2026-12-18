@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCompany } from './company';
 import { fail, DataError } from './errors';
-import { useUnitScope } from './units';
+import { useUnitScope, useWorkingUnitId } from './units';
 
 export const PRODUCT_COLUMNS =
   'id, company_id, kind, name, sku, barcode, category_id, unit, price_cents, min_stock, photo_url, description, track_stock, active, parent_id, variant, created_at, updated_at';
@@ -50,16 +50,21 @@ export function sellableProducts(products: Product[]): Product[] {
   return products.filter((p) => p.active && p.kind !== 'supply' && !modelos.has(p.id));
 }
 
-/** Produtos, insumos e serviços da empresa com categoria, saldo e (se puder) custo. */
-export function useProducts() {
+/**
+ * Produtos, insumos e serviços da empresa com categoria, saldo e (se puder) custo.
+ * Com `paraVenda`, em "Todas" o saldo é o da unidade principal, que é de onde a venda baixa (a lista de venda não soma as unidades).
+ */
+export function useProducts(opcoes?: { paraVenda?: boolean }) {
   const { client, active } = useCompany();
   const companyId = active?.id ?? null;
   // Com uma unidade escolhida no seletor, o saldo mostrado é o dela (F4 T4); em "todas", o total.
   const escopo = useUnitScope();
-  const unidade = escopo.unitId;
+  const trabalho = useWorkingUnitId();
+  const usaUnidadeDeTrabalho = !!opcoes?.paraVenda && escopo.multi;
+  const unidade = usaUnidadeDeTrabalho ? trabalho.unitId : escopo.unitId;
   return useQuery({
     queryKey: ['products', companyId, unidade],
-    enabled: !!companyId && !escopo.loading,
+    enabled: !!companyId && !escopo.loading && !(usaUnidadeDeTrabalho && trabalho.loading),
     queryFn: async (): Promise<Product[]> => {
       const [prods, cats, saldos, custos] = await Promise.all([
         client.from('products').select(PRODUCT_COLUMNS).eq('company_id', companyId!).order('name'),
