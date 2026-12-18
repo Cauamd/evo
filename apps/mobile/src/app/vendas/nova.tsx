@@ -127,6 +127,11 @@ export default function NovaVenda() {
 
   const mudar = (id: string, delta: number) => {
     setErro(null);
+    // "Bloquear a venda sem estoque": recusa já no toque, sem esperar o "Confirmar".
+    const p = porId.get(id);
+    if (delta > 0 && bloqueia && p?.trackStock && (qtd[id] ?? 0) + delta > p.stock) {
+      return setErro(`Sem saldo de ${p.name}. Sua empresa bloqueia venda sem estoque.`);
+    }
     setQtd((m) => ({ ...m, [id]: Math.max(0, (m[id] ?? 0) + delta) }));
   };
 
