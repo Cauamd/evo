@@ -4,7 +4,7 @@ import * as Linking from 'expo-linking';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronRight, Plus, Trash2, UserRound } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useDescartar } from '@/lib/descartar';
 import { voltar } from '@/lib/voltar';
@@ -21,6 +21,9 @@ interface Linha {
   /** Preço de tabela do produto: sem a permissão de desconto, a linha usa só ele. */
   precoCadastro: number;
 }
+
+/** Lista de produtos na folha: mostra só os primeiros; a busca acha o resto. */
+const LIMITE_LISTA = 60;
 
 const DIAS = [
   { id: '3', rotulo: '3 dias' },
@@ -218,11 +221,13 @@ function Editor({ existente, produtos, carregandoProdutos }: { existente: Quote 
 
       <Sheet aberta={escolherProduto} aoFechar={() => setEscolherProduto(false)} titulo="Adicionar item" cheia>
         <Busca valor={q} onChange={setQ} dica="Buscar produto ou serviço" />
-        <FlatList
-          data={filtrados}
-          keyExtractor={(p) => p.id}
-          renderItem={({ item }) => (
-            <Pressable accessibilityRole="button" onPress={() => adicionar(item)} className="min-h-[56px] justify-center border-b border-line-light px-1 active:bg-white">
+        {filtrados.length === 0 ? (
+          <Texto v="corpo" cor="inkSoft" className="py-8 text-center">
+            {carregandoProdutos ? 'Carregando…' : 'Nada com esse nome.'}
+          </Texto>
+        ) : (
+          filtrados.slice(0, LIMITE_LISTA).map((item) => (
+            <Pressable key={item.id} accessibilityRole="button" onPress={() => adicionar(item)} className="min-h-[56px] justify-center border-b border-line-light px-1 active:bg-white">
               <Texto v="corpo" numberOfLines={1}>
                 {item.name}
               </Texto>
@@ -230,25 +235,25 @@ function Editor({ existente, produtos, carregandoProdutos }: { existente: Quote 
                 {formatBRL(item.priceCents)}
               </Texto>
             </Pressable>
-          )}
-          ListEmptyComponent={
-            <Texto v="corpo" cor="inkSoft" className="py-8 text-center">
-              {carregandoProdutos ? 'Carregando…' : 'Nada com esse nome.'}
-            </Texto>
-          }
-        />
+          ))
+        )}
+        {filtrados.length > LIMITE_LISTA ? (
+          <Texto v="legenda" cor="inkSoft" className="py-3 text-center">
+            Mostrando {LIMITE_LISTA} de {filtrados.length}. Digite o nome para achar os outros.
+          </Texto>
+        ) : null}
       </Sheet>
 
       <Sheet aberta={escolherCliente} aoFechar={() => setEscolherCliente(false)} titulo="Cliente do orçamento" cheia>
-        <FlatList
-          data={[{ id: '', name: 'Sem cliente' }, ...(clientes.data?.filter((c) => c.active) ?? [])]}
-          keyExtractor={(c) => c.id || 'nenhum'}
-          renderItem={({ item }) => (
-            <Pressable accessibilityRole="button" onPress={() => (setClienteId(item.id || null), setEscolherCliente(false))} className="min-h-[56px] justify-center border-b border-line-light px-1 active:bg-white">
-              <Texto v="corpo">{item.name}</Texto>
-            </Pressable>
-          )}
-        />
+        {[{ id: '', name: 'Sem cliente' }, ...(clientes.data?.filter((c) => c.active) ?? [])].map((item) => (
+          <Pressable
+            key={item.id || 'nenhum'}
+            accessibilityRole="button"
+            onPress={() => (setClienteId(item.id || null), setEscolherCliente(false))}
+            className="min-h-[56px] justify-center border-b border-line-light px-1 active:bg-white">
+            <Texto v="corpo">{item.name}</Texto>
+          </Pressable>
+        ))}
       </Sheet>
     </>
   );
