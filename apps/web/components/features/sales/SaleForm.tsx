@@ -98,6 +98,11 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
   const addProduct = (id: string) => {
     const p = byId.get(id);
     if (!p) return;
+    // "Bloquear a venda sem estoque": recusa já no toque, sem esperar o "Confirmar".
+    if (blockNoStock && p.trackStock && (requested.get(id) ?? 0) + 1 > p.stock) {
+      setPicker("");
+      return setError(`Sem saldo de ${p.name}. Sua empresa bloqueia venda sem estoque.`);
+    }
     setLines((ls) => {
       const found = ls.find((l) => l.productId === id && l.unitPriceCents === p.priceCents && !l.discountCents);
       if (found) return ls.map((l) => (l.key === found.key ? { ...l, quantity: l.quantity + 1 } : l));
