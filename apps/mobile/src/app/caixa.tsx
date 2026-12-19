@@ -1,4 +1,4 @@
-import { CASH_KIND_LABEL, cashDifferenceText, cashSign, cashSummary, formatBRL } from '@evo/core';
+import { CASH_KIND_LABEL, cashDifferenceText, cashSign, cashSummary, formatBRL, withdrawalLimitMessage } from '@evo/core';
 import { useCashMove, useCashSessions, useCloseCash, useModuleLevel, useModules, useOpenCash } from '@evo/data';
 import { ArrowDownToLine, ArrowUpFromLine, Landmark, Lock, Unlock } from 'lucide-react-native';
 import { useState } from 'react';
@@ -65,6 +65,9 @@ export default function Caixa() {
     // O banco exige o motivo (3 letras ou mais) na sangria e no suprimento.
     if (valor <= 0) return setErro('Informe um valor maior que zero.');
     if (nota.trim().length < 3) return setErro('Explique o motivo.');
+    // Sangria não passa do que tem na gaveta (o banco também recusa).
+    const passou = kind === 'withdrawal' && resumo ? withdrawalLimitMessage(resumo.expectedCashCents, valor) : null;
+    if (passou) return setErro(passou);
     void tentar(async () => {
       await mover.mutateAsync({ kind, amountCents: valor, note: nota });
       setResultado(kind === 'withdrawal' ? `Sangria de ${formatBRL(valor)} registrada.` : `Suprimento de ${formatBRL(valor)} registrado.`);
@@ -148,6 +151,11 @@ export default function Caixa() {
           ) : (
             <CampoMoeda rotulo={acao ? ROTULO_VALOR[acao] : 'Valor'} valor={valor} onChange={setValor} />
           )}
+          {acao === 'withdrawal' && resumo ? (
+            <Texto v="legenda" cor="inkSoft">
+              Na gaveta agora: {formatBRL(Math.max(0, resumo.expectedCashCents))}
+            </Texto>
+          ) : null}
           {acao === 'withdrawal' || acao === 'deposit' ? (
             <Campo rotulo="Motivo" value={nota} onChangeText={setNota} placeholder={acao === 'withdrawal' ? 'Ex.: levei para o banco' : 'Ex.: troco extra'} />
           ) : null}
