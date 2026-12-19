@@ -3,11 +3,11 @@ import { useProducts, useStockCount } from '@evo/data';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { ScanBarcode } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Alert, ScrollView, TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 
 import { PageLista } from '@/ui/casca/PageLista';
 import { Page } from '@/ui/casca/Page';
-import { Aviso, Botao, Busca, ErroTela, Linha, ListaSkeleton, Sheet, Texto, Vazio, colors, familia } from '@/ui/evo';
+import { Aviso, Botao, Busca, ErroTela, Linha, ListaSkeleton, Sheet, Texto, Vazio, colors, familia, avisar } from '@/ui/evo';
 
 /** Contagem de inventário (nível Avançado): bipe o código de barras ou busque, digite o contado e aplique de uma vez. */
 export default function Contagem() {
@@ -29,7 +29,7 @@ export default function Contagem() {
   const abrirCamera = async () => {
     if (!permissao?.granted) {
       const r = await pedirPermissao();
-      if (!r.granted) return Alert.alert('Câmera bloqueada', 'Libere a câmera nas configurações do aparelho para ler códigos de barras.');
+      if (!r.granted) return avisar('Câmera bloqueada', { detalhe: 'Libere a câmera nas configurações do aparelho para ler códigos de barras.', tom: 'erro' });
     }
     setLendo(true);
   };
@@ -38,7 +38,7 @@ export default function Contagem() {
     setLendo(false);
     const p = itens.find((x) => x.barcode === codigo);
     if (p) setQ(p.barcode ?? '');
-    else Alert.alert('Código não encontrado', `Nenhum produto com o código ${codigo}. Cadastre o código no produto.`);
+    else avisar('Código não encontrado', { detalhe: `Nenhum produto com o código ${codigo}. Cadastre o código no produto.`, tom: 'erro' });
   };
 
   const revisar = () => {

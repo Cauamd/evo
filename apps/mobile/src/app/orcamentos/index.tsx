@@ -18,13 +18,13 @@ import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { FileText, MessageCircle, Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { rota } from '@/lib/ir';
 import { webBase } from '@/lib/web-url';
 import { Page } from '@/ui/casca/Page';
 import { PageLista } from '@/ui/casca/PageLista';
-import { Aviso, Botao, Chip, Deslizavel, ErroTela, Linha, ListaSkeleton, Selo, Sheet, Texto, Vazio, type TomSelo } from '@/ui/evo';
+import { Aviso, Botao, Chip, Deslizavel, ErroTela, Linha, ListaSkeleton, Selo, Sheet, Texto, Vazio, type TomSelo, avisar } from '@/ui/evo';
 
 /** Orçamentos: lista, criação e edição (tocar), detalhe com "Virar venda" (aprovado) e envio do link pelo WhatsApp (deslizar). */
 export default function Orcamentos() {
@@ -45,7 +45,7 @@ export default function Orcamentos() {
 
   const enviar = (q: (typeof data)[number]) => {
     const base = webBase();
-    if (!base) return Alert.alert('Link indisponível', 'O endereço do sistema web ainda não foi configurado neste app.');
+    if (!base) return avisar('Link indisponível', { detalhe: 'O endereço do sistema web ainda não foi configurado neste app.', tom: 'erro' });
     const msg = quoteWhatsAppMessage({
       companyName: active?.name ?? '',
       customerFirstName: q.customerName?.split(' ')[0] ?? null,
