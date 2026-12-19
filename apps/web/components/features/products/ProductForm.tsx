@@ -5,7 +5,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, ImagePlus, TrendingUp, X } from "lucide-react";
 import { toast } from "sonner";
-import { PRODUCT_KINDS, UNITS, productSchema, profitOf, stockProfitPotential, unitAllowsFraction, type ProductValues } from "@evo/core";
+import { PRODUCT_KINDS, UNITS, productSchema, stockProfitPotential, unitAllowsFraction, type ProductValues, profitOf } from "@evo/core";
 import { useCategories, useModules, usePermissions, useRecipes, useSaveProduct, useUploadProductPhoto, type Product } from "@evo/data";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";

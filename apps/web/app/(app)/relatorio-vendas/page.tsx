@@ -127,7 +127,7 @@ export default function SalesReportPage() {
       <StaggerItem>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
           <SummaryCard className="lg:col-span-3" label="Total vendido" value={total} format={cents} sub={seeCost && count ? <ProfitLine profit={profit / 100} percent={percent} /> : undefined} />
-          {seeCost && <SummaryCard className="lg:col-span-3" label="Lucro total" value={profit} format={cents} sub={<span className="t-data">{profitPct(percent)} sobre o custo</span>} />}
+          {seeCost && <SummaryCard className="lg:col-span-3" label="Lucro total" value={profit} format={cents} sub={<span className="t-data">{profitPct(percent)} sobre o vendido</span>} />}
           <SummaryCard className="lg:col-span-2" label="Número de vendas" value={count} format={(v) => int(Math.round(v))} sub={<span className="t-data">{formatQuantity(units)}</span>} />
           <SummaryCard className="lg:col-span-2" label="Ticket médio" value={count ? total / count : 0} format={cents} />
           {seeCost && <SummaryCard className="sm:col-span-2 lg:col-span-2" label="Lucro médio por venda" value={count ? profit / count : 0} format={cents} />}

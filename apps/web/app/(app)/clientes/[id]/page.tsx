@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Cake, ChevronDown, FileText, Mail, MapPin, MessageCircle, NotebookPen, Pencil, Phone, Plus, ShoppingBag } from "lucide-react";
-import { customerIndicators, formatAddress, formatDate, formatDocument, formatQuantity, mascararTelefone, paymentLabel, profitOf, whatsappLink } from "@evo/core";
+import { customerIndicators, formatAddress, formatDate, formatDocument, formatQuantity, mascararTelefone, paymentLabel, whatsappLink, profitOf } from "@evo/core";
 import { useCustomer, useCustomerTopProducts, useModules, usePermissions, useSaleCosts, useSales, type Sale } from "@evo/data";
 import { brl, cn, relativeDays } from "@/lib/format";
 import { stageLabel, stageTone } from "@/lib/stages";

@@ -6,15 +6,18 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Plus, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { PAYMENT_METHODS, addDays, changeFor, checkSale, formatQuantity, isoDay, lineTotal, mascararTelefone, remainingToPay, quantityUnitError, saleProblemMessage, saleTotals, unitAllowsFraction, type PaymentMethod } from "@evo/core";
-import { useCompanyProfile, useCreateSale, useCustomers, useModules, usePermissions, useProducts, sellableProducts, type Product } from "@evo/data";
+import { useCompanyProfile, useCreateSale, useCustomers, useModules, usePermissions, useProducts, useEmployees, useSetSaleSeller, useCashSessions, useVocab, sellableProducts, type Product } from "@evo/data";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
-import { Field, Input } from "@/components/ui/Field";
+import { Checkbox, Field, Input, Select } from "@/components/ui/Field";
 import { Combobox } from "@/components/ui/Combobox";
 import { CentsInput } from "@/components/ui/CentsInput";
 import { CountUp } from "@/components/ui/primitives";
 import { CustomerForm } from "@/components/features/customers/CustomerForm";
 import { errorText } from "@/components/ui/LoadError";
+import { ProfitLine } from "@/components/ui/Profit";
+import { sumProfit } from "@/lib/profit";
+import { webVocab } from "@/lib/business";
 import { brl, cn } from "@/lib/format";
 
 interface Line {
@@ -43,7 +46,15 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
   const { data: products = [] } = useProducts({ paraVenda: true });
   const { data: profile } = useCompanyProfile();
   // Sem a permissão "Dar desconto e mudar preço", preço e desconto ficam só para leitura (o banco também confere).
-  const livre = usePermissions().can("discount_prices");
+  const { can, isOwner } = usePermissions();
+  const livre = can("discount_prices");
+  const vocab = webVocab(useVocab());
+  // Comissão é assunto do dono: só ele escolhe quem vendeu.
+  const sellers = (useEmployees().data ?? []).filter((e) => isOwner && e.active);
+  const setSeller = useSetSaleSeller();
+  const sessions = useCashSessions();
+  const openCash = (sessions.data ?? []).some((c) => !c.closedAt);
+  const [sellerId, setSellerId] = useState("");
   const create = useCreateSale();
   const [saleId, setSaleId] = useState(uid);
   const [customerId, setCustomerId] = useState("");
@@ -64,6 +75,7 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
   useEffect(() => {
     if (!open) return;
     setSaleId(uid());
+    setSellerId("");
     setCustomerId(initialCustomerId && customers.some((c) => c.id === initialCustomerId) ? initialCustomerId : "");
     setLines([]);
     setDiscount(0);
@@ -94,6 +106,22 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
     return m;
   }, [lines]);
   const shortages = useMemo(() => [...requested.entries()].map(([id, q]) => ({ p: byId.get(id), q })).filter((x): x is { p: Product; q: number } => !!x.p && x.p.trackStock && x.q > x.p.stock), [requested, byId]);
+
+  // Lucro ao vivo com o custo atual (é o custo que a venda vai gravar). Sem permissão de custo, vem nulo e nada aparece.
+  const profitOfLines = (ls: Line[]) => {
+    const items = ls.flatMap((l) => {
+      const cost = byId.get(l.productId)?.costCents;
+      const qty = l.quantity || 0;
+      return cost == null || !qty ? [] : [{ qty, unitPrice: lineTotal(l) / qty / 100, unitCost: cost / 100 }];
+    });
+    return items.length === ls.length && items.length ? sumProfit(items) : null;
+  };
+  const saleProfit = (() => {
+    const p = profitOfLines(lines);
+    if (!p) return null;
+    const profit = p.profit + (surchargeCents - discountCents) / 100;
+    return { profit, percent: p.cost ? (profit / p.cost) * 100 : 0 };
+  })();
 
   const addProduct = (id: string) => {
     const p = byId.get(id);
@@ -166,6 +194,8 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
         })),
         payments,
       });
+      if (sellerId)
+        await setSeller.mutateAsync({ saleId, employeeId: sellerId }).catch((e) => toast.warning("A venda foi salva, mas não deu para marcar quem vendeu.", { description: errorText(e) }));
       const c = customers.find((x) => x.id === customerId);
       toast.success(`Venda #${r.number} registrada`, {
         description: `${brl(r.totalCents)}${c ? ` para ${c.name}` : ""}${r.changeCents ? ` · troco ${brl(r.changeCents)}` : ""}. Estoque atualizado.`,
@@ -203,82 +233,30 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
         onClose={onClose}
         size="lg"
         title="Registrar venda"
-        description="O estoque baixa sozinho e a compra entra no histórico do cliente."
+        description="O estoque baixa sozinho e o preço fica no histórico do cliente."
         footer={
-          <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <div className="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            {!split && has("customers") ? (
+              <Checkbox
+                checked={pays[0]?.method !== "store_credit"}
+                onChange={(v) => pays[0] && updatePay(pays[0].key, { method: v ? "pix" : "store_credit" })}
+                label="Já recebi o pagamento"
+              />
+            ) : (
+              <span />
+            )}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row">
             <Button variant="secondary" onClick={onClose}>
               Cancelar
             </Button>
             <Button variant="primary" onClick={() => void submit()} loading={create.isPending} disabled={lines.length === 0}>
               Confirmar {totals.totalCents > 0 ? brl(totals.totalCents) : "venda"}
             </Button>
+            </div>
           </div>
         }
       >
         <div className="space-y-5">
-          <Field label="Adicionar item" htmlFor="sale-product">
-            <Combobox
-              id="sale-product"
-              value={picker}
-              onChange={addProduct}
-              options={productOptions}
-              placeholder="Buscar produto ou serviço"
-              searchPlaceholder="Nome, código ou categoria"
-              emptyText={sellable.length ? "Nada com esse nome." : "Cadastre produtos primeiro."}
-            />
-          </Field>
-
-          {lines.length > 0 && (
-            <ul className="space-y-2.5">
-              <AnimatePresence initial={false}>
-                {lines.map((l, idx) => {
-                  const p = byId.get(l.productId);
-                  const short = p && p.trackStock && (requested.get(p.id) ?? 0) > p.stock;
-                  const step = p && unitAllowsFraction(p.unit) ? "0.001" : "1";
-                  return (
-                    <motion.li key={l.key} layout initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="rounded-[14px] border border-[var(--line-light)] p-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="truncate text-ink">{p?.name ?? "Item"}</p>
-                          {p?.trackStock && (
-                            <p className={cn("t-caption", short ? "text-erro-ink" : "text-ink-soft")}>
-                              {short ? `Só tem ${formatQuantity(p.stock, p.unit)} em estoque` : `Em estoque: ${formatQuantity(p.stock, p.unit)}`}
-                            </p>
-                          )}
-                        </div>
-                        <Button variant="ghost" size="icon-sm" className="hover:text-erro-ink" aria-label={`Remover ${p?.name ?? "item"}`} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>
-                          <Trash2 className="h-4 w-4" strokeWidth={1.75} />
-                        </Button>
-                      </div>
-                      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[96px_1fr_1fr_110px] sm:items-end">
-                        <Field label="Qtd." htmlFor={`q-${l.key}`}>
-                          <Input
-                            id={`q-${l.key}`}
-                            type="number"
-                            inputMode="decimal"
-                            min={0}
-                            step={step}
-                            className="t-data"
-                            invalid={!!short || !(l.quantity > 0)}
-                            value={Number.isNaN(l.quantity) ? "" : l.quantity}
-                            onChange={(e) => update(l.key, { quantity: e.target.valueAsNumber })}
-                          />
-                        </Field>
-                        <Field label="Preço unit." htmlFor={`p-${l.key}`}>
-                          <CentsInput id={`p-${l.key}`} disabled={!livre} value={l.unitPriceCents} onChange={(v) => update(l.key, { unitPriceCents: v })} aria-label={`Preço da linha ${idx + 1}`} />
-                        </Field>
-                        <Field label="Desconto" htmlFor={`d-${l.key}`} optional>
-                          <CentsInput id={`d-${l.key}`} disabled={!livre} value={l.discountCents} onChange={(v) => update(l.key, { discountCents: v })} />
-                        </Field>
-                        <p className="t-data self-center text-right text-[15px] text-ink sm:self-end sm:pb-2.5">{brl(lineTotal(l))}</p>
-                      </div>
-                    </motion.li>
-                  );
-                })}
-              </AnimatePresence>
-            </ul>
-          )}
-
           {has("customers") && (
             <Field label="Cliente" htmlFor="sale-customer" optional>
               <Combobox
@@ -309,6 +287,102 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
           )}
 
           <div>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <p className="text-[14px] font-medium text-ink">{vocab.Products}</p>
+              <p className="t-caption text-right text-ink-soft">{livre ? "Preço vem do cadastro e pode ser mudado" : "Preço vem do cadastro"}</p>
+            </div>
+          {lines.length > 0 && (
+            <>
+            <div className="hidden grid-cols-[minmax(0,1fr)_84px_120px_110px_96px_36px] gap-2 px-1 pb-1.5 text-[12px] text-ink-soft sm:grid" aria-hidden>
+              <span>Produto</span>
+              <span>Qtd.</span>
+              <span>Preço unit.</span>
+              <span>Desconto</span>
+              <span className="text-right">Subtotal</span>
+              <span />
+            </div>
+            <ul className="space-y-2.5">
+              <AnimatePresence initial={false}>
+                {lines.map((l, idx) => {
+                  const p = byId.get(l.productId);
+                  const short = p && p.trackStock && (requested.get(p.id) ?? 0) > p.stock;
+                  const step = p && unitAllowsFraction(p.unit) ? "0.001" : "1";
+                  const lp = profitOfLines([l]);
+                  const belowCost = !!lp && lp.profit <= 0;
+                  return (
+                    <motion.li key={l.key} layout initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="rounded-[14px] border border-[var(--line-light)] p-2.5 sm:border-0 sm:p-0">
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_84px_120px_110px_96px_36px] sm:items-center">
+                        <p className="col-span-2 flex min-h-11 items-center rounded-ctl border border-[var(--line-light)] bg-white px-3 text-[15px] text-ink sm:col-span-1">
+                          <span className="truncate" title={p?.name}>
+                            {p?.name ?? "Item"}
+                          </span>
+                        </p>
+                        <div>
+                        <span className="t-caption mb-1 block text-ink-soft sm:hidden">Qtd.</span>
+                        <Input
+                          aria-label="Qtd."
+                          type="number"
+                          inputMode="decimal"
+                          min={0}
+                          step={step}
+                          className="t-data"
+                          invalid={!!short || !(l.quantity > 0)}
+                          value={Number.isNaN(l.quantity) ? "" : l.quantity}
+                          onChange={(e) => update(l.key, { quantity: e.target.valueAsNumber })}
+                        />
+                        </div>
+                        <div>
+                        <span className="t-caption mb-1 block text-ink-soft sm:hidden">Preço unit.</span>
+                        <CentsInput disabled={!livre} value={l.unitPriceCents} onChange={(v) => update(l.key, { unitPriceCents: v })} aria-label={`Preço da linha ${idx + 1}`} />
+                        </div>
+                        <div>
+                        <span className="t-caption mb-1 block text-ink-soft sm:hidden">Desconto</span>
+                        <CentsInput disabled={!livre} value={l.discountCents} onChange={(v) => update(l.key, { discountCents: v })} aria-label={`Desconto da linha ${idx + 1}`} />
+                        </div>
+                        <div className="flex items-end justify-between gap-2 pb-1.5 sm:contents">
+                        <span className="t-data flex items-center text-[14px] text-ink sm:justify-end">{brl(lineTotal(l))}</span>
+                        <Button variant="ghost" size="icon-sm" className="justify-self-end hover:text-erro-ink" aria-label={`Remover ${p?.name ?? "item"}`} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>
+                          <Trash2 className="h-4 w-4" strokeWidth={1.75} />
+                        </Button>
+                        </div>
+                      </div>
+                      {p && (p.trackStock || lp) && (
+                        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-1">
+                          <p className={cn("t-caption", short ? "text-erro-ink" : "text-ink-soft")}>
+                            {p.trackStock ? (short ? `Só tem ${formatQuantity(p.stock, p.unit)} em estoque` : `Em estoque: ${formatQuantity(p.stock, p.unit)}`) : "Sem controle de estoque"}
+                            {p.costCents != null && ` · custo ${brl(p.costCents)}`}
+                          </p>
+                          {lp && (
+                            <span className="flex items-center gap-2 text-[12px]">
+                              {belowCost && <span className="font-medium text-erro-ink">Vendendo abaixo do custo</span>}
+                              <ProfitLine profit={lp.profit} percent={lp.percent} />
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </motion.li>
+                  );
+                })}
+              </AnimatePresence>
+            </ul>
+            </>
+          )}
+            <div className="mt-3">
+          <Field label={lines.length ? "Adicionar produto" : "Escolha o produto"} htmlFor="sale-product">
+            <Combobox
+              id="sale-product"
+              value={picker}
+              onChange={addProduct}
+              options={productOptions}
+              placeholder="Buscar produto ou serviço"
+              searchPlaceholder="Nome, código ou categoria"
+              emptyText={sellable.length ? "Nada com esse nome." : "Cadastre produtos primeiro."}
+            />
+          </Field>
+            </div>
+          </div>
+
+          <div>
             <button type="button" className="text-[14px] text-indigo underline underline-offset-4" onClick={() => setShowAdjust((v) => !v)} aria-expanded={showAdjust}>
               {showAdjust ? "Esconder desconto e acréscimo" : "Desconto ou acréscimo no total"}
             </button>
@@ -325,7 +399,7 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
           </div>
 
           <fieldset className="space-y-3">
-            <legend className="mb-2 text-[14px] font-medium text-ink">Pagamento</legend>
+            <legend className="mb-2 text-[14px] font-medium text-ink">Forma de recebimento</legend>
             {effectivePays.map((p, i) => (
               <div key={p.key} className="rounded-[14px] border border-[var(--line-light)] p-3">
                 <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`Forma de pagamento ${i + 1}`}>
@@ -393,7 +467,25 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
               </Button>
               {split && remaining !== 0 && <p className={cn("t-caption", remaining > 0 ? "text-aviso-ink" : "text-erro-ink")}>{remaining > 0 ? `Falta ${brl(remaining)}` : `Passou ${brl(-remaining)}`}</p>}
             </div>
+            {has("cash") && (
+              <p className="t-caption text-ink-soft">
+                {effectivePays.every((p) => p.method === "store_credit") ? "Entra no caixa quando o cliente pagar." : openCash ? "Entra no caixa aberto agora." : "Caixa fechado: a venda fica salva, mas não entra em caixa."}
+              </p>
+            )}
           </fieldset>
+
+          {sellers.length > 0 && (
+            <Field label="Quem vendeu" htmlFor="sale-seller" optional hint="Para calcular a comissão">
+              <Select id="sale-seller" value={sellerId} onChange={(e) => setSellerId(e.target.value)}>
+                <option value="">Eu mesmo(a)</option>
+                {sellers.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
 
           <AnimatePresence>
             {(error || (shortages.length > 0 && !blockNoStock)) && (
@@ -405,15 +497,27 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
                 className={cn("flex items-start gap-3 rounded-[14px] border px-4 py-3 text-[14px] text-ink", error ? "animate-shake border-erro/40 bg-erro/[0.08]" : "border-aviso/40 bg-aviso/[0.10]")}
               >
                 <AlertTriangle className={cn("mt-0.5 h-5 w-5 shrink-0", error ? "text-erro-ink" : "text-aviso-ink")} strokeWidth={1.75} aria-hidden />
-                {error ?? `Sem saldo suficiente de ${shortages.map((s) => s.p.name).join(", ")}. A venda passa e o estoque fica negativo.`}
+                <div className="flex-1">
+                  {error ?? `Sem saldo suficiente de ${shortages.map((s) => s.p.name).join(", ")}. A venda passa e o estoque fica negativo.`}
+                  {shortages.length > 0 && can("adjust_stock") && (
+                    <div className="mt-2">
+                      <Button size="sm" variant="secondary" onClick={() => (onClose(), router.push(`/estoque?ajustar=${shortages[0].p.id}`))}>
+                        Ajustar estoque
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </motion.div>
             )}
           </AnimatePresence>
 
           <div className="flex items-center justify-between gap-4 rounded-[14px] bg-lav-clara px-4 py-3.5">
             <span className="text-[15px] text-ink-soft">Total da venda</span>
-            <span className="t-data text-[22px] font-medium text-ink">
-              <CountUp value={totals.totalCents} format={brl} duration={0.4} />
+            <span className="flex flex-col items-end">
+              <span className="t-data text-[22px] font-medium text-ink">
+                <CountUp value={totals.totalCents} format={brl} duration={0.4} />
+              </span>
+              {saleProfit && <ProfitLine profit={saleProfit.profit} percent={saleProfit.percent} label="Lucro total" className="text-[13px]" />}
             </span>
           </div>
         </div>

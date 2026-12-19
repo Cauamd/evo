@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { ChevronRight, Copy, ExternalLink, MessageCircle, Plus } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ChevronRight, Copy, ExternalLink, Lock, MessageCircle, Plus, QrCode } from "lucide-react";
 import { toast } from "sonner";
-import { PAYMENT_METHODS, addDays, formatDateTime, formatDate, formatQuantity, isoDay, monthStart, paymentLabel, profitOf, receiptMessage, receiptUrl, receiveMethodLabel, startOfDayISO, whatsAppShareUrl, type PaymentMethod } from "@evo/core";
-import { useCancelSale, useCompany, useModules, usePermissions, useSaleCosts, useSales, type Sale } from "@evo/data";
+import { PAYMENT_METHODS, addDays, formatDateTime, formatDate, formatQuantity, isoDay, monthStart, paymentLabel, receiptMessage, receiptUrl, receiveMethodLabel, startOfDayISO, whatsAppShareUrl, type PaymentMethod, profitOf } from "@evo/core";
+import { useCancelSale, useCompany, useCharges, useFeature, useModules, usePermissions, useReceivePayment, useSaleCosts, useSales, type Sale } from "@evo/data";
 import { useQueryParam } from "@/lib/useQuery";
 import { brl, cn } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
@@ -13,6 +14,8 @@ import { Modal } from "@/components/ui/Modal";
 import { Field, Textarea } from "@/components/ui/Field";
 import { Avatar, Badge, Card, CountUp, EmptyState, PageHeader, PageSkeleton, SectionTag } from "@/components/ui/primitives";
 import { FilterChips, SearchInput, SortHeader, TableShell, Th, matches, tdClass, trClass, useSort } from "@/components/ui/Table";
+import { useLockModal } from "@/components/layout/LockedModuleModal";
+import { ChargeModal } from "@/components/features/charges/ChargeParts";
 import { SaleForm } from "@/components/features/sales/SaleForm";
 import { ProfitCell, ProfitLine } from "@/components/ui/Profit";
 import { LoadError, errorText } from "@/components/ui/LoadError";
@@ -29,6 +32,25 @@ function periodStart(p: Period): string | null {
   return null;
 }
 
+/** Fiado que ainda falta receber nesta venda. */
+const openCredit = (s: Sale) => s.payments.find((p) => p.method === "store_credit" && !p.paidAt);
+const remainingOf = (p: Sale["payments"][number]) => p.amountCents - p.receipts.reduce((t, r) => t + r.amountCents, 0);
+
+function StatusBadge({ sale, className }: { sale: Sale; className?: string }) {
+  if (sale.status === "canceled")
+    return (
+      <Badge tone="neutral" className={className}>
+        Cancelada
+      </Badge>
+    );
+  const open = !!openCredit(sale);
+  return (
+    <Badge tone={open ? "aviso" : "sucesso"} className={className}>
+      {open ? "A receber" : "Recebida"}
+    </Badge>
+  );
+}
+
 function SaleDetail({ sale, onClose, costCents }: { sale: Sale | null; onClose: () => void; costCents?: number }) {
   const { has } = useModules();
   const { can } = usePermissions();
@@ -37,6 +59,13 @@ function SaleDetail({ sale, onClose, costCents }: { sale: Sale | null; onClose: 
   const companyName = active?.name ?? "";
   const [canceling, setCanceling] = useState(false);
   const [reason, setReason] = useState("");
+  const [charging, setCharging] = useState(false);
+  const canCharge = useFeature("cobranca");
+  const openFeature = useLockModal((s) => s.openFeature);
+  const receive = useReceivePayment();
+  const credit = sale && sale.status === "confirmed" ? openCredit(sale) : undefined;
+  const charges = useCharges();
+  const hasCharge = !!credit && (charges.data ?? []).some((c) => c.salePaymentId === credit.id && c.status === "pending");
   useEffect(() => {
     setCanceling(false);
     setReason("");
@@ -52,12 +81,23 @@ function SaleDetail({ sale, onClose, costCents }: { sale: Sale | null; onClose: 
     }
   };
 
+  const markReceived = async () => {
+    if (!sale || !credit) return;
+    try {
+      await receive.mutateAsync({ salePaymentId: credit.id, amountCents: remainingOf(credit), method: "pix" });
+      toast.success("Pagamento recebido", { description: `Venda #${sale.number} · Pix. Para outra forma ou valor menor, use A receber.` });
+      onClose();
+    } catch (e) {
+      toast.error(errorText(e));
+    }
+  };
+
   const confirmCancel = async () => {
     if (!sale) return;
     if (reason.trim().length < 3) return toast.error("Escreva o motivo do cancelamento.");
     try {
       await cancel.mutateAsync({ id: sale.id, reason: reason.trim() });
-      toast.success(`Venda #${sale.number} cancelada`, { description: "O estoque voltou." });
+      toast.success(`Venda #${sale.number} cancelada`, { description: "O estoque voltou e o valor saiu do caixa aberto." });
       onClose();
     } catch (e) {
       toast.error(errorText(e));
@@ -65,8 +105,9 @@ function SaleDetail({ sale, onClose, costCents }: { sale: Sale | null; onClose: 
   };
 
   return (
+    <>
     <Modal
-      open={!!sale}
+      open={!!sale && !charging}
       onClose={onClose}
       size="md"
       title={sale ? (canceling ? `Cancelar a venda #${sale.number}?` : `Venda #${sale.number}`) : "Venda"}
@@ -84,23 +125,28 @@ function SaleDetail({ sale, onClose, costCents }: { sale: Sale | null; onClose: 
           </>
         ) : (
           <>
-            <Button variant="secondary" icon={<ExternalLink className="h-4 w-4" strokeWidth={1.75} />} href={receiptUrl(window.location.origin, sale.receiptToken)} external>
-              Comprovante
-            </Button>
-            <Button variant="secondary" icon={<Copy className="h-4 w-4" strokeWidth={1.75} />} onClick={() => void copyReceiptLink(sale)}>
-              Copiar link
-            </Button>
-            <Button variant="secondary" icon={<MessageCircle className="h-4 w-4" strokeWidth={1.75} />} href={whatsAppShareUrl(receiptMessage(companyName, sale.number, receiptUrl(window.location.origin, sale.receiptToken)))} external>
-              WhatsApp
-            </Button>
+            {sale.status === "confirmed" && can("cancel_sales") && (
+              <Button variant="ghost" className="hover:text-erro-ink sm:mr-auto" onClick={() => setCanceling(true)}>
+                Cancelar venda
+              </Button>
+            )}
             {sale.customerId && has("customer_history") && (
               <Button variant="secondary" href={`/clientes/${sale.customerId}`} onClick={onClose}>
                 Ver cliente
               </Button>
             )}
-            {sale.status === "confirmed" && can("cancel_sales") && (
-              <Button variant="danger" onClick={() => setCanceling(true)}>
-                Cancelar venda
+            {credit && sale.customerId && !hasCharge && (
+              <Button
+                variant="secondary"
+                icon={canCharge ? <QrCode className="h-4 w-4" strokeWidth={1.75} /> : <Lock className="h-4 w-4" strokeWidth={1.75} />}
+                onClick={() => (canCharge ? setCharging(true) : openFeature("cobranca"))}
+              >
+                Cobrar
+              </Button>
+            )}
+            {credit && (
+              <Button variant="dark" loading={receive.isPending} onClick={() => void markReceived()}>
+                Marcar como recebida
               </Button>
             )}
           </>
@@ -110,7 +156,10 @@ function SaleDetail({ sale, onClose, costCents }: { sale: Sale | null; onClose: 
       {sale &&
         (canceling ? (
           <div className="space-y-3">
-            <p className="text-[15px] text-ink">A venda fica no histórico como cancelada e os itens voltam para o estoque. Isso não pode ser desfeito.</p>
+            <p className="text-[15px] text-ink">Os produtos voltam para o estoque e a venda sai dos totais e relatórios. Ela fica no histórico como cancelada e isso não pode ser desfeito.</p>
+            {sale.payments.some((p) => p.method !== "store_credit") && (
+              <p className="text-[14px] text-ink-soft">Se ela entrou no caixa aberto, o valor sai como estorno. Devolva o dinheiro ao cliente por fora.</p>
+            )}
             <Field label="Motivo" htmlFor="cancel-reason">
               <Textarea id="cancel-reason" data-autofocus rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ex.: cliente desistiu" />
             </Field>
@@ -123,7 +172,7 @@ function SaleDetail({ sale, onClose, costCents }: { sale: Sale | null; onClose: 
                 <p className="truncate text-ink">{sale.customerName ?? "Sem cliente"}</p>
                 <p className="t-caption text-ink-soft">{sale.payments.map((p) => `${paymentLabel(p.method)} ${brl(p.amountCents)}`).join(" + ")}</p>
               </div>
-              {sale.status === "canceled" ? <Badge tone="erro">Cancelada</Badge> : <Badge tone="sucesso">Confirmada</Badge>}
+              <StatusBadge sale={sale} />
             </div>
             {sale.status === "canceled" && (
               <p className="t-caption text-erro-ink">
@@ -207,9 +256,24 @@ function SaleDetail({ sale, onClose, costCents }: { sale: Sale | null; onClose: 
                 );
               })}
             {pr && sale.status === "confirmed" && <ProfitLine profit={pr.profitCents / 100} percent={pr.percent} className="text-[14px]" />}
+            <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" icon={<ExternalLink className="h-4 w-4" strokeWidth={1.75} />} href={receiptUrl(window.location.origin, sale.receiptToken)} external>
+              Comprovante
+            </Button>
+            <Button size="sm" variant="secondary" icon={<Copy className="h-4 w-4" strokeWidth={1.75} />} onClick={() => void copyReceiptLink(sale)}>
+              Copiar link
+            </Button>
+            <Button size="sm" variant="secondary" icon={<MessageCircle className="h-4 w-4" strokeWidth={1.75} />} href={whatsAppShareUrl(receiptMessage(companyName, sale.number, receiptUrl(window.location.origin, sale.receiptToken)))} external>
+              WhatsApp
+            </Button>
+            </div>
           </div>
         ))}
     </Modal>
+    {sale && credit && charging && (
+      <ChargeModal onClose={() => (setCharging(false), onClose())} preset={{ customerId: sale.customerId ?? undefined, salePaymentId: credit.id, amountCents: remainingOf(credit), description: `Venda #${sale.number}` }} />
+    )}
+    </>
   );
 }
 
@@ -256,7 +320,7 @@ function SalesInner() {
         confirmed.reduce((s, x) => s + (costs.data.get(x.id) ?? 0), 0),
       )
     : null;
-  const { sorted, key, dir, toggle } = useSort(filtered, "date", { date: (s) => s.soldAt, customer: (s) => s.customerName ?? "", total: (s) => s.totalCents }, "desc");
+  const { sorted, key, dir, toggle } = useSort(filtered, "date", { date: (s) => s.soldAt, customer: (s) => s.customerName ?? "", total: (s) => s.totalCents, profit: (s) => s.totalCents - (costs.data?.get(s.id) ?? 0) }, "desc");
   const shown = sorted.slice(0, 200);
   const detail = sales.find((s) => s.id === detailId) ?? null;
 
@@ -308,7 +372,7 @@ function SalesInner() {
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-3 p-4 sm:p-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <SearchInput value={q} onChange={setQ} placeholder="Buscar cliente, item ou nº da venda" />
+            <SearchInput value={q} onChange={setQ} placeholder="Buscar cliente, produto ou nº da venda" />
             <FilterChips
               label="Período"
               value={period}
@@ -340,7 +404,7 @@ function SalesInner() {
           <EmptyState
             illustration="receipt"
             title={period === "tudo" ? "Nenhuma venda ainda" : "Nenhuma venda neste período"}
-            description="Registre a primeira: escolha os itens, a forma de pagamento e pronto."
+            description="Registre a primeira: escolha o cliente, os produtos e pronto."
             action={
               <Button variant="secondary" icon={<Plus className="h-4 w-4" />} onClick={() => setFormOpen(true)}>
                 Registrar venda
@@ -351,10 +415,10 @@ function SalesInner() {
           <EmptyState
             illustration="search"
             title="Nenhuma venda nesse filtro"
-            description="Tente outro período ou outra busca."
+            description="Tente um período maior ou outra busca."
             action={
-              <Button variant="secondary" onClick={() => (setQ(""), setStatus("todas"), setMethod("todas"))}>
-                Limpar filtros
+              <Button variant="secondary" onClick={() => (setQ(""), setStatus("todas"), setMethod("todas"), setPeriod("tudo"))}>
+                Ver todas
               </Button>
             }
           />
@@ -367,31 +431,36 @@ function SalesInner() {
                     <SortHeader label="Data" active={key === "date"} dir={dir} onClick={() => toggle("date")} className="pl-5" />
                     <SortHeader label="Cliente" active={key === "customer"} dir={dir} onClick={() => toggle("customer")} />
                     <Th>Itens</Th>
-                    <Th>Pagamento</Th>
+                    <Th>Status</Th>
                     <SortHeader label="Total" active={key === "total"} dir={dir} onClick={() => toggle("total")} align="right" />
-                    {seeCost && <Th align="right">Lucro</Th>}
+                    {seeCost && <SortHeader label="Lucro" active={key === "profit"} dir={dir} onClick={() => toggle("profit")} align="right" />}
                     <Th className="pr-5">
                       <span className="sr-only">Abrir</span>
                     </Th>
                   </tr>
                 </thead>
                 <tbody>
+                  <AnimatePresence initial={false}>
                   {shown.map((s) => {
                     const pr = profitOfSale(s);
                     return (
-                      <tr key={s.id} className={cn(trClass, "cursor-pointer", s.status === "canceled" && "opacity-60")} onClick={() => setDetailId(s.id)}>
+                      <motion.tr key={s.id} layout="position" initial={{ opacity: 0, backgroundColor: "rgba(95,99,242,.12)" }} animate={{ opacity: s.status === "canceled" ? 0.6 : 1, backgroundColor: "rgba(95,99,242,0)" }} transition={{ duration: 0.8 }} className={cn(trClass, "cursor-pointer")} onClick={() => setDetailId(s.id)}>
                         <td className={cn(tdClass, "pl-5")}>
                           <span className="t-data block text-[13px] text-ink">{formatDate(s.soldAt)}</span>
                           <span className="t-data block text-[12px] text-ink-soft">#{s.number}</span>
                         </td>
                         <td className={tdClass}>
-                          <span className="max-w-[200px] truncate text-ink">{s.customerName ?? "Sem cliente"}</span>
+                          <span className="flex items-center gap-2.5">
+                            <Avatar name={s.customerName ?? "Sem cliente"} size={30} />
+                            <span className="max-w-[200px] truncate text-ink">{s.customerName ?? "Sem cliente"}</span>
+                          </span>
                         </td>
                         <td className={cn(tdClass, "max-w-[240px]")}>
-                          <span className="block truncate text-ink-soft">{s.items.map((i) => `${formatQuantity(i.quantity)} ${i.description}`).join(", ")}</span>
+                          <span className="block truncate text-ink-soft">{s.items.map((i) => `${formatQuantity(i.quantity)}× ${i.description}`).join(", ")}</span>
                         </td>
                         <td className={tdClass}>
-                          {s.status === "canceled" ? <Badge tone="erro">Cancelada</Badge> : <span className="text-[13px] text-ink">{[...new Set(s.payments.map((p) => paymentLabel(p.method)))].join(" + ")}</span>}
+                          <StatusBadge sale={s} />
+                          {s.status === "confirmed" && <span className="t-caption mt-0.5 block text-ink-soft">{[...new Set(s.payments.map((p) => paymentLabel(p.method)))].join(" + ")}</span>}
                         </td>
                         <td className={cn(tdClass, "t-data text-right text-[13px] font-medium text-ink", s.status === "canceled" && "line-through")}>{brl(s.totalCents)}</td>
                         {seeCost && <td className={cn(tdClass, "text-right text-[13px]")}>{pr && <ProfitCell profit={pr.profitCents / 100} percent={pr.percent} />}</td>}
@@ -404,9 +473,10 @@ function SalesInner() {
                             <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
                           </button>
                         </td>
-                      </tr>
+                      </motion.tr>
                     );
                   })}
+                  </AnimatePresence>
                 </tbody>
               </TableShell>
             </div>
@@ -414,6 +484,7 @@ function SalesInner() {
               {shown.map((s) => (
                 <li key={s.id} className={cn(s.status === "canceled" && "opacity-60")}>
                   <button onClick={() => setDetailId(s.id)} className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3.5 text-left">
+                    <Avatar name={s.customerName ?? "Sem cliente"} size={38} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-ink">{s.customerName ?? "Sem cliente"}</span>
                       <span className="t-data block text-[12px] text-ink-soft">
@@ -422,13 +493,11 @@ function SalesInner() {
                     </span>
                     <span className="text-right">
                       <span className={cn("t-data block text-[13px] text-ink", s.status === "canceled" && "line-through")}>{brl(s.totalCents)}</span>
-                      {s.status === "canceled" ? (
-                        <Badge tone="erro" className="mt-1">
-                          Cancelada
-                        </Badge>
-                      ) : (
-                        <span className="t-caption text-ink-soft">{paymentLabel(s.payments[0]?.method ?? "")}</span>
-                      )}
+                      {(() => {
+                        const pr = profitOfSale(s);
+                        return pr && <ProfitLine profit={pr.profitCents / 100} percent={pr.percent} label="" className="block text-[11px]" />;
+                      })()}
+                      <StatusBadge sale={s} className="mt-1" />
                     </span>
                   </button>
                 </li>
@@ -436,10 +505,11 @@ function SalesInner() {
             </ul>
             {sorted.length > shown.length && (
               <p className="t-caption border-t border-[var(--line-light)] px-5 py-3 text-ink-soft">
-                Mostrando as {shown.length} mais recentes de {sorted.length}. Use a busca ou um período menor para achar outras.{" "}
-                <Link href="/vendas" className="sr-only">
-                  Vendas
+                Mostrando as {shown.length} mais recentes de {sorted.length}. Para ver tudo, use o{" "}
+                <Link href="/relatorio-vendas" className="text-indigo underline underline-offset-4">
+                  Relatório de Vendas
                 </Link>
+                .
               </p>
             )}
           </>

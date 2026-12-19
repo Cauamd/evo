@@ -4,9 +4,9 @@ import type { SaleItem } from "./types";
  * Base do lucro %:
  * - "cost": lucro ÷ preço de compra (lucro sobre o custo). Ex.: compra 5, vende 8 → 60%.
  * - "sale": lucro ÷ preço de venda (margem sobre a venda). Ex.: compra 5, vende 8 → 37,5%.
- * Trocar aqui muda o sistema inteiro.
+ * Vale a margem sobre a venda (ADR 0026), a mesma conta de `profitOf` em @evo/core, usada também no app.
  */
-export const PROFIT_PERCENT_BASE: "cost" | "sale" = "cost";
+export const PROFIT_PERCENT_BASE: "cost" | "sale" = "sale";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -17,6 +17,7 @@ export function unitProfit(price: number, cost: number) {
 
 /** Lucro % conforme PROFIT_PERCENT_BASE. Sem base (custo ou venda zero) devolve 0. */
 export function profitPercent(profit: number, cost: number, revenue: number) {
+  if (cost <= 0 || revenue <= 0) return 0;
   const base = PROFIT_PERCENT_BASE === "cost" ? cost : revenue;
   if (!base) return 0;
   return (profit / base) * 100;

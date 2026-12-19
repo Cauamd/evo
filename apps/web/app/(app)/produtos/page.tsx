@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Archive, ArchiveRestore, ClipboardList, FileSpreadsheet, Layers, Package, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { PRODUCT_KINDS, profitOf, stockStatus, variantLabel, type ProductKind } from "@evo/core";
+import { PRODUCT_KINDS, stockStatus, variantLabel, type ProductKind, profitOf } from "@evo/core";
 import { useDeleteProduct, useModules, usePermissions, useProducts, useRecipes, useSetProductActive, type Product } from "@evo/data";
 import { useQueryParam } from "@/lib/useQuery";
 import { brl, cn } from "@/lib/format";

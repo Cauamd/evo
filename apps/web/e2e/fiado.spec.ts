@@ -77,3 +77,37 @@ test("fiado: recebe em duas vezes e o comprovante abre sem login", async ({ page
   expect(errada?.status()).toBe(404);
   await anonimo.close();
 });
+
+// A venda a receber se resolve na própria tela de vendas: desmarca "Já recebi", depois marca como recebida.
+test("venda a receber vira recebida pelo detalhe", async ({ page }) => {
+  await contaComEmpresa(page, unique("areceber"), "Loja A Receber");
+  await page.goto("/produtos?novo=1");
+  const prod = page.getByRole("dialog");
+  await prod.getByLabel("Nome").fill("Quadro");
+  await prod.getByLabel("Preço de venda").fill("80");
+  await prod.getByLabel("Quantidade em estoque hoje").fill("2");
+  await prod.getByRole("button", { name: /^Cadastrar/ }).click();
+  await expect(page.getByRole("cell", { name: /^Quadro/ })).toBeVisible({ timeout: 15_000 });
+
+  await page.goto("/vendas?nova=1");
+  const venda = page.getByRole("dialog", { name: "Registrar venda" });
+  await venda.locator("#sale-product").click();
+  await page.getByRole("option", { name: /Quadro/ }).click();
+  await venda.getByText("Já recebi o pagamento").click();
+  await expect(venda.getByRole("radio", { name: "Fiado" })).toBeChecked();
+  await venda.locator("#sale-customer").click();
+  await page.getByRole("button", { name: /Cadastrar cliente novo/ }).click();
+  const cliente = page.getByRole("dialog", { name: "Cliente novo" });
+  await cliente.getByLabel("Nome").fill("Bia Souza");
+  await cliente.getByRole("button", { name: "Cadastrar cliente" }).click();
+  await expect(venda.locator("#sale-customer")).toContainText("Bia Souza", { timeout: 15_000 });
+  await venda.getByRole("button", { name: /^Confirmar/ }).click();
+  await expect(page.getByText("Venda #1 registrada")).toBeVisible({ timeout: 15_000 });
+
+  const linha = page.getByRole("row", { name: /Bia Souza/ });
+  await expect(linha).toContainText("A receber", { timeout: 15_000 });
+  await page.getByRole("button", { name: "Abrir venda 1" }).click();
+  await page.getByRole("dialog", { name: "Venda #1" }).getByRole("button", { name: "Marcar como recebida" }).click();
+  await expect(page.getByText("Pagamento recebido")).toBeVisible({ timeout: 15_000 });
+  await expect(linha).toContainText("Recebida", { timeout: 15_000 });
+});
