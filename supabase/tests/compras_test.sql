@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(22);
+select plan(24);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('aaaaaaaa-0000-0000-0000-0000000000d1', 'dona-compra@teste.dev', now()),
@@ -22,7 +22,7 @@ select public.set_initial_stock(:'caneca', 10);
 select public.set_initial_stock(:'bone', 1);
 
 -- O que repor: boné (1 < 4) com sugestão 2×4−1 = 7; caneca (10 ≥ 5) fica de fora
-select is((select count(*)::int from public.restock_list(:'empresa')), 1, 'só o que está abaixo do mínimo');
+select is((select count(*)::int from public.restock_list(:'empresa')), 1, 'só o que está no mínimo ou abaixo');
 select is((select suggested from public.restock_list(:'empresa') where product_id = :'bone'), 7::numeric,
   'sugestão = 2 × mínimo − saldo');
 
@@ -50,6 +50,13 @@ select is((select quantity from public.stock_levels where product_id = :'bone'),
 select is((select cost_cents from public.product_costs(:'empresa') where product_id = :'bone'), 2000::bigint, 'sem atualizar custo, custo igual');
 select ok((select paid_at is not null from public.purchases where id = :'compra2'), 'já marcada paga');
 select is((select count(*)::int from public.restock_list(:'empresa')), 0, 'repor esvazia depois da compra');
+
+-- Saldo igual ao mínimo também entra (regra 11, a mesma de "está acabando"): 3 un. com mínimo 3 → sugestão 2×3−3 = 3
+insert into public.products (company_id, kind, name, unit, price_cents, cost_cents, min_stock)
+values (:'empresa', 'product', 'Ecobag', 'un', 1800, 600, 3) returning id as ecobag \gset
+select public.set_initial_stock(:'ecobag', 3);
+select is((select count(*)::int from public.restock_list(:'empresa')), 1, 'saldo igual ao mínimo entra em o que repor');
+select is((select suggested from public.restock_list(:'empresa') where product_id = :'ecobag'), 3::numeric, 'sugestão com saldo igual ao mínimo');
 select is((select kind || '/' || ref_type from public.stock_movements where ref_id = :'compra2'), 'purchase/purchase',
   'movimento ligado à compra');
 

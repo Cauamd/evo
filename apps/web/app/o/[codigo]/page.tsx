@@ -97,7 +97,11 @@ export default async function OrcamentoPage({ params }: { params: Promise<{ codi
             <DecideButtons code={codigo} />
           ) : (
             <p role="status" className="rounded-[10px] bg-lav-clara px-4 py-3 text-center text-[15px] text-ink">
-              {q.status === "expired" ? "Este orçamento venceu. Peça um novo ao vendedor." : `Situação: ${QUOTE_STATUS_LABEL[q.status]}`}
+              {q.status === "expired"
+                ? "Este orçamento venceu. Peça um novo ao vendedor."
+                : q.status === "canceled"
+                  ? "Cancelado pela loja. Fale com o vendedor se precisar de um novo orçamento."
+                  : `Situação: ${QUOTE_STATUS_LABEL[q.status]}`}
             </p>
           )}
         </section>

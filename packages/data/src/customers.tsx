@@ -1,4 +1,4 @@
-import { customerRow, isoDay, pendingQuoteKind, type Address, type CustomerValues, type DuplicateCustomer, type FunnelStage } from '@evo/core';
+import { customerRow, isUuid, isoDay, pendingQuoteKind, type Address, type CustomerValues, type DuplicateCustomer, type FunnelStage } from '@evo/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCompany } from './company';
@@ -88,10 +88,12 @@ export function useCustomer(id: string | null) {
     queryKey: ['customer', active?.id ?? null, id],
     enabled: !!active && !!id,
     queryFn: async (): Promise<Customer | null> => {
+      // Endereço com id inventado (ex.: /clientes/abc): é "não achei", não erro de conexão.
+      if (!isUuid(id)) return null;
       const { data, error } = await client
         .from('customers')
         .select(COLUNAS)
-        .eq('id', id!)
+        .eq('id', id)
         .maybeSingle();
       if (error) fail(error);
       return data ? paraCliente(data) : null;

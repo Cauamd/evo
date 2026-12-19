@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(16);
+select plan(18);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('aaaaaaaa-0000-0000-0000-0000000000b1', 'dona-cx@teste.dev', now()),
@@ -36,6 +36,10 @@ select public.cash_move(:'empresa', 'deposit', 500, 'Troco extra');
 select is(public.cash_expected(:'sessao'), 10500::bigint, 'sangria e suprimento mexem na gaveta');
 select throws_ok(format($$ select public.cash_move(%L, 'withdrawal', 100, 'x') $$, :'empresa'), '22023', null, 'sangria exige motivo');
 select throws_ok(format($$ select public.cash_move(%L, 'withdrawal', 0, 'sem valor') $$, :'empresa'), '22023', null, 'valor zero não vale');
+-- Sangria não passa do dinheiro que tem na gaveta (R$ 105,00 agora)
+select throws_ok(format($$ select public.cash_move(%L, 'withdrawal', 10501, 'Mais que a gaveta') $$, :'empresa'), '22023',
+  'Só tem R$ 105,00 na gaveta. Não dá para tirar mais do que isso.', 'sangria maior que a gaveta é recusada');
+select is(public.cash_expected(:'sessao'), 10500::bigint, 'a sangria recusada não mexeu na gaveta');
 
 -- Cancelar a venda em dinheiro estorna no caixa
 select public.cancel_sale(:'venda1', 'Cliente desistiu');

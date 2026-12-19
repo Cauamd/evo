@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowDownToLine, ArrowUpFromLine, Lock, Wallet } from "lucide-react";
 import { toast } from "sonner";
-import { CASH_KIND_LABEL, cashDifferenceText, cashSign, cashSummary, formatDateTime, hasModuleLevel } from "@evo/core";
+import { CASH_KIND_LABEL, cashDifferenceText, cashSign, cashSummary, formatDateTime, hasModuleLevel, withdrawalLimitMessage } from "@evo/core";
 import { useCashMove, useCashSessions, useCloseCash, useOpenCash, usePlan, type CashSession } from "@evo/data";
 import { brl } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
@@ -16,13 +16,15 @@ import { LoadError, errorText } from "@/components/ui/LoadError";
 
 const METHOD = { cash: "Dinheiro", pix: "Pix", card: "Cartão" } as const;
 
-function MoveModal({ kind, onClose }: { kind: "withdrawal" | "deposit" | null; onClose: () => void }) {
+function MoveModal({ kind, gavetaCents, onClose }: { kind: "withdrawal" | "deposit" | null; gavetaCents: number; onClose: () => void }) {
   const move = useCashMove();
   const [valor, setValor] = useState(0);
   const [nota, setNota] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const salvar = async () => {
     if (!kind) return;
+    const passou = kind === "withdrawal" ? withdrawalLimitMessage(gavetaCents, valor) : null;
+    if (passou) return setErr(passou);
     try {
       await move.mutateAsync({ kind, amountCents: valor, note: nota });
       toast.success(kind === "withdrawal" ? "Sangria registrada" : "Suprimento registrado");
@@ -38,7 +40,7 @@ function MoveModal({ kind, onClose }: { kind: "withdrawal" | "deposit" | null; o
     <Modal open={kind !== null} onClose={onClose} size="sm" title={kind === "withdrawal" ? "Sangria: tirar dinheiro" : "Suprimento: pôr dinheiro"}
       footer={<><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button variant="primary" loading={move.isPending} onClick={() => void salvar()}>Registrar</Button></>}>
       <div className="space-y-4">
-        <Field label="Valor" htmlFor="cx-valor"><CentsInput id="cx-valor" value={valor} onChange={setValor} /></Field>
+        <Field label="Valor" htmlFor="cx-valor" hint={kind === "withdrawal" ? `Na gaveta agora: ${brl(Math.max(0, gavetaCents))}` : undefined}><CentsInput id="cx-valor" value={valor} onChange={(v) => { setValor(v); setErr(null); }} /></Field>
         <Field label="Motivo" htmlFor="cx-nota"><Input id="cx-nota" value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ex.: levei para o banco" /></Field>
         {err && <p role="alert" className="text-[14px] text-erro-ink">{err}</p>}
       </div>
@@ -102,7 +104,7 @@ function Aberto({ s }: { s: CashSession }) {
           </tbody>
         </TableShell>
       </Card>
-      <MoveModal kind={mover} onClose={() => setMover(null)} />
+      <MoveModal kind={mover} gavetaCents={sum.expectedCashCents} onClose={() => setMover(null)} />
       <Modal open={fechar} onClose={() => setFechar(false)} size="sm" title="Fechar caixa" description={`Pelas contas, devem estar ${brl(sum.expectedCashCents)} em dinheiro na gaveta.`}
         footer={<><Button variant="secondary" onClick={() => setFechar(false)}>Voltar</Button><Button variant="primary" loading={close.isPending} onClick={() => void fecharCaixa()}>Fechar caixa</Button></>}>
         {avancado ? (
