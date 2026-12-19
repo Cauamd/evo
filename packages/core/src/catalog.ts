@@ -115,6 +115,7 @@ export const MOVEMENT_LABEL: Record<string, string> = {
   adjustment: 'Ajuste',
   reversal: 'Estorno de venda',
   count: 'Inventário',
+  transfer: 'Transferência',
 };
 
 export function movementLabel(kind: string, reason?: string | null): string {
