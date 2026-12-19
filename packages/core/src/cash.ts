@@ -79,3 +79,13 @@ export function cashDifferenceText(differenceCents: number): string {
   if (differenceCents === 0) return 'Bateu certinho';
   return differenceCents < 0 ? `Faltaram ${formatBRL(-differenceCents)}` : `Sobraram ${formatBRL(differenceCents)}`;
 }
+
+/**
+ * Sangria não passa do dinheiro que tem na gaveta (o banco recusa do mesmo jeito, com a mesma frase).
+ * Devolve a mensagem em português ou `null` se pode tirar.
+ */
+export function withdrawalLimitMessage(drawerCents: number, amountCents: number): string | null {
+  const tem = Math.max(0, drawerCents);
+  if (amountCents <= tem) return null;
+  return `Só tem ${formatBRL(tem)} na gaveta. Não dá para tirar mais do que isso.`;
+}

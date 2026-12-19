@@ -16,6 +16,13 @@ test("caixa: abre, faz sangria e fecha conferindo a gaveta", async ({ page }) =>
 
   await page.getByRole("button", { name: "Sangria" }).click();
   const sangria = page.getByRole("dialog");
+  // Mais do que tem na gaveta (R$ 50,00): avisa e não registra
+  await expect(sangria.getByText(/Na gaveta agora: R\$\s?50,00/)).toBeVisible();
+  await sangria.getByLabel("Valor").fill("500");
+  await sangria.getByLabel("Motivo").fill("levei para o banco");
+  await sangria.getByRole("button", { name: "Registrar" }).click();
+  await expect(sangria.getByText(/Só tem R\$\s?50,00 na gaveta/)).toBeVisible();
+  await expect(page.getByText("Sangria registrada")).toHaveCount(0);
   await sangria.getByLabel("Valor").fill("10");
   await sangria.getByLabel("Motivo").fill("levei para o banco");
   await sangria.getByRole("button", { name: "Registrar" }).click();

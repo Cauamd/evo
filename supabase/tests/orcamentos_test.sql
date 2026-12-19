@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(23);
+select plan(27);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('aaaaaaaa-0000-0000-0000-0000000000e1', 'dona-orc@teste.dev', now()),
@@ -48,6 +48,20 @@ select is((select quantity from public.stock_levels where product_id = :'caneca'
 select is(public.convert_quote_to_sale(:'qid', '[{"method": "pix", "amount_cents": 7000}]') ->> 'duplicate', 'true', 'segunda conversão é idempotente');
 select is((select count(*)::int from public.sales where company_id = :'empresa'), 1, 'continua uma venda');
 select is((select status from public.quotes where id = :'qid'), 'paid', 'orçamento pago');
+
+-- Cancelar pela loja: situação "Cancelado" (não "Recusado"), vai para a auditoria e o link avisa o cliente (decisão D3)
+select public.save_quote(:'empresa', jsonb_build_object('send', true,
+  'items', jsonb_build_array(jsonb_build_object('product_id', :'caneca', 'quantity', 1, 'unit_price_cents', 3500)))) as cancelavel \gset
+select id as cid, public_code as ccodigo from public.quotes where id = (:'cancelavel'::jsonb ->> 'id')::uuid \gset
+select lives_ok(format($$ select public.decline_quote_internal(%L) $$, :'cid'), 'loja cancela o orçamento');
+select is((select status from public.quotes where id = :'cid'), 'canceled', 'situação própria "canceled"');
+select is((select count(*)::int from public.audit_logs where company_id = :'empresa' and action = 'quote_canceled'), 1, 'cancelamento na auditoria');
+reset role;
+set local role anon;
+select throws_ok(format($$ select public.decide_quote(%L, true) $$, :'ccodigo'), '22023', 'Este orçamento foi cancelado pela loja.', 'cliente não aprova orçamento cancelado');
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "aaaaaaaa-0000-0000-0000-0000000000e1", "role": "authenticated"}';
 
 -- Vencido não aprova nem converte
 reset role;
