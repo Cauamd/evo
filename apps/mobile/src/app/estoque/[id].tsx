@@ -1,5 +1,5 @@
-import { ADJUSTMENT_REASONS, adjustStockSchema, fimDeFrase, formatDateTime, formatQuantity, movementLabel, quantityUnitError, unitAllowsFraction } from '@evo/core';
-import { useAdjustStock, usePermissions, useProducts, useStockMovements, useWritable } from '@evo/data';
+import { formatDateTime, formatQuantity, movementLabel } from '@evo/core';
+import { usePermissions, useProducts, useStockMovements, useWritable } from '@evo/data';
 import { useLocalSearchParams } from 'expo-router';
 import { ArrowDownToLine, SlidersHorizontal } from 'lucide-react-native';
 import { useState } from 'react';
@@ -7,11 +7,10 @@ import { View } from 'react-native';
 
 import { Page } from '@/ui/casca/Page';
 import { PageLista } from '@/ui/casca/PageLista';
-import { Aviso, Botao, Campo, Card, Chip, ErroTela, LinhaBotoes, Sheet, Skeleton, Texto } from '@/ui/evo';
+import { Diferenca, FolhaMovimentar, type AlvoMovimento, type TipoMovimento } from '@/ui/estoque/Movimentar';
+import { Botao, Card, ErroTela, LinhaBotoes, Skeleton, Texto } from '@/ui/evo';
 
-type Modo = 'entry' | 'adjustment';
-type Motivo = (typeof ADJUSTMENT_REASONS)[number]['value'];
-
+/** Um item do estoque: saldo, entrada, ajuste e histórico. */
 export default function EstoqueItem() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: produtos, isLoading } = useProducts();
@@ -19,14 +18,7 @@ export default function EstoqueItem() {
   const movs = useStockMovements(id ?? null);
   const { can } = usePermissions();
   const escreve = useWritable();
-  const ajustar = useAdjustStock();
-  const [modo, setModo] = useState<Modo | null>(null);
-  const [sentido, setSentido] = useState<'menos' | 'mais'>('menos');
-  const [qtd, setQtd] = useState('');
-  const [motivo, setMotivo] = useState<Motivo>('loss');
-  const [nota, setNota] = useState('');
-  const [confirmar, setConfirmar] = useState(false);
-  const [msg, setMsg] = useState<{ tom: 'erro' | 'sucesso'; texto: string } | null>(null);
+  const [mov, setMov] = useState<AlvoMovimento>({ chave: 0, aberta: false });
 
   if (isLoading)
     return (
@@ -41,65 +33,36 @@ export default function EstoqueItem() {
       </Page>
     );
 
-  const n = Number(qtd.replace(',', '.'));
-  const quantidade = modo === 'adjustment' && sentido === 'menos' ? -Math.abs(n) : Math.abs(n);
-  const valores = { mode: modo ?? 'entry', quantity: Number.isFinite(n) ? quantidade : 0, reason: modo === 'adjustment' ? motivo : undefined, note: nota };
-  const fechar = () => {
-    setModo(null);
-    setConfirmar(false);
-  };
-
-  const enviar = async () => {
-    const v = adjustStockSchema.safeParse(valores);
-    if (!v.success) return setMsg({ tom: 'erro', texto: v.error.issues[0]?.message ?? 'Confira os dados' });
-    const erroUnidade = quantityUnitError(quantidade, p.unit);
-    if (erroUnidade) return setMsg({ tom: 'erro', texto: erroUnidade });
-    if (modo === 'adjustment' && !confirmar) return setConfirmar(true);
-    try {
-      const saldo = await ajustar.mutateAsync({ productId: p.id, values: valores });
-      setMsg({ tom: 'sucesso', texto: fimDeFrase(`${modo === 'entry' ? 'Entrada registrada' : 'Ajuste registrado'}. Agora: ${formatQuantity(saldo, p.unit)}`) });
-      fechar();
-      setQtd('');
-      setNota('');
-    } catch (e) {
-      setMsg({ tom: 'erro', texto: e instanceof Error ? e.message : 'Não deu para registrar.' });
-      setConfirmar(false);
-    }
-  };
-
-  const podeMexer = can('adjust_stock') && escreve;
-  const cabecalho = (
-    <>
-      <Card className="gap-0.5">
-        <Texto v="legenda" cor="inkSoft">
-          Saldo
-        </Texto>
-        <Texto v="num" cor={p.stock <= 0 ? 'erroInk' : 'ink'} style={{ fontSize: 32, lineHeight: 36 }}>
-          {formatQuantity(p.stock, p.unit)}
-        </Texto>
-        <Texto v="legenda" cor="inkSoft">
-          Avisa ao chegar a {formatQuantity(p.minStock, p.unit)}
-        </Texto>
-      </Card>
-      {msg ? <Aviso tom={msg.tom} texto={msg.texto} /> : null}
-      {podeMexer ? (
-        <LinhaBotoes>
-          <Botao titulo="Entrada" icone={ArrowDownToLine} onPress={() => (setModo('entry'), setMsg(null))} />
-          <Botao titulo="Ajustar" icone={SlidersHorizontal} variante="secundario" onPress={() => (setModo('adjustment'), setMsg(null))} />
-        </LinhaBotoes>
-      ) : null}
-      <Texto v="tag" cor="inkSoft" accessibilityRole="header" style={{ textTransform: 'uppercase' }}>
-        Histórico
-      </Texto>
-    </>
-  );
-
+  const abrir = (tipo: TipoMovimento) => setMov((m) => ({ chave: m.chave + 1, aberta: true, tipo }));
   return (
     <>
       <PageLista
         titulo={p.name}
         voltar
-        cabecalho={cabecalho}
+        cabecalho={
+          <>
+            <Card className="gap-0.5">
+              <Texto v="legenda" cor="inkSoft">
+                Saldo
+              </Texto>
+              <Texto v="num" cor={p.stock <= 0 ? 'erroInk' : 'ink'} style={{ fontSize: 32, lineHeight: 36 }}>
+                {formatQuantity(p.stock, p.unit)}
+              </Texto>
+              <Texto v="legenda" cor="inkSoft">
+                Avisa ao chegar a {formatQuantity(p.minStock, p.unit)}
+              </Texto>
+            </Card>
+            {can('adjust_stock') && escreve ? (
+              <LinhaBotoes>
+                <Botao titulo="Entrada" icone={ArrowDownToLine} onPress={() => abrir('entry')} />
+                <Botao titulo="Ajustar" icone={SlidersHorizontal} variante="secundario" onPress={() => abrir('count')} />
+              </LinhaBotoes>
+            ) : null}
+            <Texto v="tag" cor="inkSoft" accessibilityRole="header" style={{ textTransform: 'uppercase' }}>
+              Histórico
+            </Texto>
+          </>
+        }
         data={movs.data ?? []}
         keyExtractor={(m) => m.id}
         espaco={8}
@@ -123,48 +86,11 @@ export default function EstoqueItem() {
                 {m.note ? ` · ${m.note}` : ''}
               </Texto>
             </View>
-            <Texto v="dado" peso={500} cor={m.quantity > 0 ? 'sucessoInk' : 'erroInk'}>
-              {m.quantity > 0 ? '+' : '−'}
-              {formatQuantity(Math.abs(m.quantity), p.unit)}
-            </Texto>
+            <Diferenca quantidade={m.quantity} unidade={p.unit} />
           </View>
         )}
       />
-      <Sheet
-        aberta={!!modo}
-        aoFechar={fechar}
-        titulo={confirmar ? 'Confirmar ajuste' : modo === 'entry' ? 'Entrada de estoque' : 'Ajustar estoque'}
-        descricao={confirmar ? `O saldo vai de ${formatQuantity(p.stock, p.unit)} para ${fimDeFrase(formatQuantity(p.stock + quantidade, p.unit))} O ajuste fica no histórico e não pode ser desfeito, só corrigido com outro ajuste.` : undefined}>
-        <View className="gap-3 pb-2">
-          {confirmar ? (
-            <>
-              {msg?.tom === 'erro' ? <Aviso tom="erro" texto={msg.texto} /> : null}
-              <Botao titulo="Confirmar ajuste" variante="perigo" cheio tamanho="lg" onPress={() => void enviar()} carregando={ajustar.isPending} />
-              <Botao titulo="Voltar" variante="fantasma" cheio onPress={() => setConfirmar(false)} />
-            </>
-          ) : (
-            <>
-              {modo === 'adjustment' ? (
-                <View className="flex-row gap-2">
-                  <Chip rotulo="Tirar" ativo={sentido === 'menos'} onPress={() => setSentido('menos')} />
-                  <Chip rotulo="Somar" ativo={sentido === 'mais'} onPress={() => setSentido('mais')} />
-                </View>
-              ) : null}
-              <Campo rotulo={modo === 'entry' ? 'Quantidade que chegou' : 'Quantidade'} keyboardType={unitAllowsFraction(p.unit) ? 'decimal-pad' : 'number-pad'} value={qtd} onChangeText={(t) => (setQtd(t), setMsg(null))} autoFocus />
-              {modo === 'adjustment' ? (
-                <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel="Motivo">
-                  {ADJUSTMENT_REASONS.map((r) => (
-                    <Chip key={r.value} rotulo={r.label} ativo={motivo === r.value} onPress={() => setMotivo(r.value)} />
-                  ))}
-                </View>
-              ) : null}
-              <Campo rotulo={modo === 'adjustment' && motivo === 'other' ? 'Observação' : 'Observação (opcional)'} value={nota} onChangeText={setNota} />
-              {msg?.tom === 'erro' ? <Aviso tom="erro" texto={msg.texto} /> : null}
-              <Botao titulo={modo === 'entry' ? 'Registrar entrada' : 'Continuar'} cheio tamanho="lg" onPress={() => void enviar()} carregando={ajustar.isPending} />
-            </>
-          )}
-        </View>
-      </Sheet>
+      <FolhaMovimentar key={mov.chave} aberta={mov.aberta} aoFechar={() => setMov((m) => ({ ...m, aberta: false }))} produtos={[p]} {...(mov.tipo ? { tipo: mov.tipo } : {})} />
     </>
   );
 }

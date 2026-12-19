@@ -71,7 +71,7 @@ export function Estat({ rotulo, valor, dica, tom }: { rotulo: string; valor: str
       <Texto v="legenda" cor="inkSoft">
         {rotulo}
       </Texto>
-      <Texto v="dado" cor={tom === 'erro' ? 'erroInk' : tom === 'sucesso' ? 'sucessoInk' : 'ink'} numberOfLines={1} adjustsFontSizeToFit className="mt-1" style={{ fontSize: 20, lineHeight: 28 }}>
+      <Texto v="dado" cor={tom === 'erro' ? 'erroInk' : tom === 'sucesso' ? 'sucessoInk' : 'ink'} numberOfLines={1} adjustsFontSizeToFit className="mt-1" style={{ fontSize: valor.length > 9 ? 16 : 20, lineHeight: 28 }}>
         {valor}
       </Texto>
       {dica ? (
