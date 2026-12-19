@@ -37,3 +37,4 @@ export * from './site';
 export * from './history';
 export * from './backup';
 export * from './support';
+export * from './busca';

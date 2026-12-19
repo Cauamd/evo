@@ -222,10 +222,11 @@ function SalesInner() {
   const costs = useSaleCosts(seeCost ? sales.map((s) => s.id) : []);
   const [nova, clearNova] = useQueryParam("nova");
   const [clienteParam, clearCliente] = useQueryParam("cliente");
+  const [qParam] = useQueryParam("q");
   const [formOpen, setFormOpen] = useState(false);
   const [initialCustomer, setInitialCustomer] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(qParam ?? "");
   const [status, setStatus] = useState<Status>("todas");
   const [method, setMethod] = useState<"todas" | PaymentMethod>("todas");
 
