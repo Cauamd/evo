@@ -18,14 +18,14 @@ test("desconto maior que o item avisa, não mostra total negativo e bloqueia a v
   const venda = page.getByRole("dialog", { name: "Registrar venda" });
   await venda.locator("#sale-product").click();
   await page.getByRole("option", { name: /Chaveiro/ }).click();
-  await venda.getByLabel("Desconto", { exact: true }).fill("100");
+  await venda.locator(`input[id^="d-"]`).fill("100");
 
   await expect(venda.getByRole("alert").filter({ hasText: "O desconto do item é maior que o valor dele." })).toBeVisible();
   await expect(venda.getByText(/−\s?R\$/)).toHaveCount(0);
   await expect(venda.getByRole("button", { name: /^Confirmar/ })).toBeDisabled();
 
   // Corrigindo o desconto, a venda volta ao normal
-  await venda.getByLabel("Desconto", { exact: true }).fill("5");
+  await venda.locator(`input[id^="d-"]`).fill("5");
   await expect(venda.getByRole("alert").filter({ hasText: "O desconto do item" })).toHaveCount(0);
   await expect(venda.getByRole("button", { name: /Confirmar R\$\s?25,00/ })).toBeEnabled();
 });
