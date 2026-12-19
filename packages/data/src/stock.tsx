@@ -45,6 +45,36 @@ export function useStockMovements(productId: string | null, limit = 100) {
   });
 }
 
+/** Últimos movimentos da empresa inteira (mais recentes primeiro). */
+export function useRecentMovements(limit = 12, enabled = true) {
+  const { client, active } = useCompany();
+  const companyId = active?.id ?? null;
+  return useQuery({
+    queryKey: ['stock-movements', companyId, 'recent', limit],
+    enabled: !!companyId && enabled,
+    queryFn: async (): Promise<StockMovement[]> => {
+      const { data, error } = await client
+        .from('stock_movements')
+        .select('id, product_id, quantity, kind, reason, note, ref_type, ref_id, created_at')
+        .eq('company_id', companyId!)
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (error) fail(error);
+      return (data ?? []).map((m) => ({
+        id: m.id,
+        productId: m.product_id,
+        quantity: Number(m.quantity),
+        kind: m.kind,
+        reason: m.reason,
+        note: m.note,
+        refType: m.ref_type,
+        refId: m.ref_id,
+        createdAt: m.created_at,
+      }));
+    },
+  });
+}
+
 /** Entrada manual ou ajuste com motivo. Devolve o saldo novo. */
 export function useAdjustStock() {
   const { client, active } = useCompany();

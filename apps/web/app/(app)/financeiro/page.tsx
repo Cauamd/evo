@@ -75,7 +75,7 @@ function DRETable({ dre, prev }: { dre: Dre; prev: Dre }) {
               <td className={cn(tdClass, "t-data text-right", r.strong && "font-semibold", r.v < 0 && !r.minus && "text-erro-ink")}>{brl(r.v || 0)}</td>
               <td className={cn(tdClass, "t-data text-right text-ink-soft")}>{brl(r.p || 0)}</td>
               <td className={cn(tdClass, "pr-5 text-right")}>
-                <Delta now={Math.abs(r.v)} before={Math.abs(r.p)} invert={r.invert} />
+                <Delta now={r.minus ? Math.abs(r.v) : r.v} before={r.minus ? Math.abs(r.p) : r.p} invert={r.invert} />
               </td>
             </tr>
           ))}

@@ -1,328 +1,374 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowDownLeft, ArrowUpRight, PackagePlus, SlidersHorizontal } from "lucide-react";
-import { toast } from "sonner";
-import { ADJUSTMENT_REASONS, adjustStockSchema, formatDateTime, formatQuantity, movementLabel, quantityUnitError, stockStatus, unitAllowsFraction, type AdjustStockValues } from "@evo/core";
-import { usePermissions, useProducts, useRestockList, useStockMovements, useAdjustStock, type Product } from "@evo/data";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ArrowDownToLine, ArrowUpFromLine, ClipboardList, History, PackagePlus, SlidersHorizontal } from "lucide-react";
+import { MOVEMENT_LABEL, formatQuantity, movementLabel, stockProfitPotential, stockStatus } from "@evo/core";
+import { usePermissions, useProducts, useRecentMovements, useRestockList, useStockMovements, useVocab, type Product, type StockMovement } from "@evo/data";
+import { webVocab } from "@/lib/business";
 import { useQueryParam } from "@/lib/useQuery";
-import { cn } from "@/lib/format";
+import { useCanSeeCost } from "@/lib/access";
+import { productProfitPercent, unitProfit } from "@/lib/profit";
+import { cn, dateTimeBR, int, money } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
-import { Drawer, Modal } from "@/components/ui/Modal";
-import { Field, Input, Select, Textarea } from "@/components/ui/Field";
-import { Card, EmptyState, PageHeader, PageSkeleton, SectionTag, Skeleton, Tabs } from "@/components/ui/primitives";
+import { Drawer } from "@/components/ui/Modal";
+import { Badge, Callout, Card, CountUp, EmptyState, PageHeader, PageSkeleton, SectionTag, Skeleton, Tabs } from "@/components/ui/primitives";
 import { FilterChips, SearchInput, SortHeader, TableShell, Th, matches, tdClass, trClass, useSort } from "@/components/ui/Table";
-import { StockBadge } from "@/components/features/products/StockBadge";
-import { LoadError, errorText } from "@/components/ui/LoadError";
+import { ProfitCell } from "@/components/ui/Profit";
+import { LoadError } from "@/components/ui/LoadError";
+import { LevelGate } from "@/components/layout/LockedModuleModal";
+import { MoveForm, type MoveKind } from "@/components/features/stock/MoveForm";
 import { RestockPanel } from "@/components/features/stock/RestockPanel";
 
-type Filter = "todos" | "acabando" | "sem";
+type Filter = "todos" | "baixo" | "sem";
 
-function AdjustModal({ product, mode, onClose }: { product: Product | null; mode: "entry" | "adjustment"; onClose: () => void }) {
-  const adjust = useAdjustStock();
-  const [confirming, setConfirming] = useState<AdjustStockValues | null>(null);
-  const {
-    register,
-    handleSubmit,
-    control,
-    reset,
-    formState: { errors },
-  } = useForm<AdjustStockValues>({ resolver: zodResolver(adjustStockSchema), defaultValues: { mode, quantity: 0, note: "" } });
-  useEffect(() => {
-    if (product) reset({ mode, quantity: 0, note: "", reason: mode === "adjustment" ? "loss" : undefined });
-    setConfirming(null);
-  }, [product, mode, reset]);
-  const [direction, setDirection] = useState<"minus" | "plus">("minus");
-  const reason = useWatch({ control, name: "reason" });
+const KIND_TONE: Record<string, "sucesso" | "erro" | "aviso" | "info" | "neutral" | "lavanda"> = { initial: "neutral", entry: "sucesso", purchase: "sucesso", reversal: "info", sale: "lavanda", adjustment: "aviso", count: "aviso" };
+const tone = (m: StockMovement) => (m.reason === "loss" || m.reason === "breakage" ? "erro" : (KIND_TONE[m.kind] ?? "neutral"));
+const shortLabel = (m: StockMovement) => (m.reason === "loss" ? "Perda" : m.reason === "breakage" ? "Quebra" : m.reason === "count" ? "Inventário" : m.kind === "transfer" ? "Transferência" : (MOVEMENT_LABEL[m.kind] ?? m.kind));
+const detail = (m: StockMovement) => m.note || (m.kind === "transfer" ? "Entre unidades" : movementLabel(m.kind, m.reason));
 
-  const send = async (v: AdjustStockValues) => {
-    if (!product) return;
-    try {
-      const saldo = await adjust.mutateAsync({ productId: product.id, values: v });
-      toast.success(v.mode === "entry" ? "Entrada registrada" : "Ajuste registrado", { description: `${product.name}: agora ${formatQuantity(saldo, product.unit)}` });
-      onClose();
-    } catch (e) {
-      toast.error(errorText(e));
-    }
-  };
-
-  // Ajuste não volta: pede confirmação. Entrada não.
-  const onSubmit = (v: AdjustStockValues) => {
-    const valor = { ...v, quantity: v.mode === "adjustment" && direction === "minus" ? -Math.abs(v.quantity) : Math.abs(v.quantity) };
-    const erroUnidade = product ? quantityUnitError(valor.quantity, product.unit) : null;
-    if (erroUnidade) return void toast.error(erroUnidade);
-    if (v.mode === "adjustment") setConfirming(valor);
-    else void send(valor);
-  };
-
-  const step = product && unitAllowsFraction(product.unit) ? "0.001" : "1";
-  const title = mode === "entry" ? "Entrada de estoque" : "Ajustar estoque";
-
+function Delta({ n, unit }: { n: number; unit?: string }) {
   return (
-    <Modal
-      open={!!product}
-      onClose={onClose}
-      title={confirming ? "Confirmar ajuste?" : title}
-      description={product ? `${product.name} · saldo atual ${formatQuantity(product.stock, product.unit)}` : undefined}
-      footer={
-        confirming ? (
-          <>
-            <Button variant="secondary" onClick={() => setConfirming(null)}>
-              Voltar
-            </Button>
-            <Button variant="danger" loading={adjust.isPending} onClick={() => void send(confirming)}>
-              Confirmar ajuste
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button variant="secondary" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button variant="primary" type="submit" form="adjust-form" loading={adjust.isPending}>
-              {mode === "entry" ? "Registrar entrada" : "Continuar"}
-            </Button>
-          </>
-        )
-      }
-    >
-      {confirming && product ? (
-        <p className="text-[15px] text-ink">
-          O saldo de <strong>{product.name}</strong> vai de {formatQuantity(product.stock, product.unit)} para <strong>{formatQuantity(product.stock + confirming.quantity, product.unit)}</strong>. O ajuste fica no
-          histórico e não pode ser desfeito, só corrigido com outro ajuste.
-        </p>
-      ) : (
-        <form id="adjust-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          {mode === "adjustment" && (
-            <Tabs
-              id="adj-direcao"
-              value={direction}
-              onChange={setDirection}
-              items={[
-                { value: "minus", label: "Tirar do estoque" },
-                { value: "plus", label: "Somar ao estoque" },
-              ]}
-            />
-          )}
-          <Field label={mode === "entry" ? "Quantidade que chegou" : "Quantidade"} htmlFor="adj-qty" error={errors.quantity?.message}>
-            <Input id="adj-qty" data-autofocus type="number" inputMode="decimal" min={0} step={step} className="t-data" invalid={!!errors.quantity} {...register("quantity", { valueAsNumber: true })} />
-          </Field>
-          {mode === "adjustment" && (
-            <Field label="Motivo" htmlFor="adj-reason" error={errors.reason?.message}>
-              <Controller
-                control={control}
-                name="reason"
-                render={({ field }) => (
-                  <Select id="adj-reason" value={field.value ?? ""} onChange={(e) => field.onChange(e.target.value)}>
-                    {ADJUSTMENT_REASONS.map((r) => (
-                      <option key={r.value} value={r.value}>
-                        {r.label}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-              />
-            </Field>
-          )}
-          <Field label="Observação" htmlFor="adj-note" error={errors.note?.message} optional={!(mode === "adjustment" && reason === "other")}>
-            <Textarea id="adj-note" rows={2} placeholder={mode === "entry" ? "Ex.: nota 1234 do fornecedor" : "Ex.: caiu no chão"} {...register("note")} />
-          </Field>
-        </form>
-      )}
-    </Modal>
+    <span className={cn("t-data whitespace-nowrap text-[13px]", n > 0 ? "text-sucesso-ink" : "text-erro-ink")}>
+      {n > 0 ? "+" : "−"}
+      {formatQuantity(Math.abs(n), unit)}
+    </span>
   );
 }
 
-function History({ product, onClose, canAdjust, onAdjust }: { product: Product | null; onClose: () => void; canAdjust: boolean; onAdjust: (mode: "entry" | "adjustment") => void }) {
+function ProductHistory({ product, onClose, canAdjust, onMove }: { product: Product | null; onClose: () => void; canAdjust: boolean; onMove: (kind: MoveKind) => void }) {
   const { data = [], isLoading, isError, refetch } = useStockMovements(product?.id ?? null);
+  // o saldo de cada linha sai do saldo de hoje, voltando no tempo
+  const rows = useMemo(
+    () =>
+      data.reduce<{ m: StockMovement; balance: number }[]>((acc, m) => {
+        const last = acc.at(-1);
+        acc.push({ m, balance: last ? last.balance - last.m.quantity : (product?.stock ?? 0) });
+        return acc;
+      }, []),
+    [data, product?.stock],
+  );
   return (
     <Drawer
       open={!!product}
       onClose={onClose}
-      title={product?.name ?? "Item"}
-      description={product ? `Saldo: ${formatQuantity(product.stock, product.unit)} · mínimo ${formatQuantity(product.minStock, product.unit)}` : undefined}
+      title={product?.name ?? "Histórico"}
+      description={product ? `Saldo atual: ${formatQuantity(product.stock, product.unit)} · mínimo ${formatQuantity(product.minStock, product.unit)}` : undefined}
       footer={
         canAdjust && (
           <>
-            <Button variant="secondary" icon={<SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} />} onClick={() => onAdjust("adjustment")}>
+            <Button variant="secondary" icon={<SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} />} onClick={() => onMove("count")}>
               Ajustar
             </Button>
-            <Button variant="primary" icon={<PackagePlus className="h-4 w-4" strokeWidth={1.75} />} onClick={() => onAdjust("entry")}>
+            <Button variant="primary" icon={<PackagePlus className="h-4 w-4" strokeWidth={1.75} />} onClick={() => onMove("entry")}>
               Entrada
             </Button>
           </>
         )
       }
     >
-      <h3 className="t-tag mb-3 text-indigo">Histórico de movimentos</h3>
       {isLoading ? (
         <Skeleton className="h-40 w-full" />
       ) : isError ? (
         <LoadError onRetry={() => void refetch()} />
-      ) : data.length === 0 ? (
-        <p className="text-[14px] text-ink-soft">Nenhum movimento ainda. Entradas, vendas e ajustes aparecem aqui.</p>
+      ) : rows.length === 0 ? (
+        <EmptyState illustration="box" title="Sem movimentações ainda" description="As vendas, compras e ajustes deste produto vão aparecer aqui." />
       ) : (
-        <ul className="divide-y divide-[var(--line-light)]">
-          {data.map((m) => (
-            <li key={m.id} className="flex items-start gap-3 py-3">
-              <span className={cn("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full", m.quantity > 0 ? "bg-sucesso/15 text-sucesso-ink" : "bg-erro/10 text-erro-ink")}>
-                {m.quantity > 0 ? <ArrowDownLeft className="h-4 w-4" aria-hidden /> : <ArrowUpRight className="h-4 w-4" aria-hidden />}
-              </span>
+        <ol className="space-y-2">
+          {rows.map(({ m, balance }) => (
+            <li key={m.id} className="flex items-center gap-3 rounded-[14px] border border-[var(--line-light)] px-3.5 py-2.5">
+              <Badge tone={tone(m)}>{shortLabel(m)}</Badge>
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] text-ink">{movementLabel(m.kind, m.reason)}</span>
-                <span className="t-caption block text-ink-soft">
-                  {formatDateTime(m.createdAt)}
-                  {m.note ? ` · ${m.note}` : ""}
+                <span className="block truncate text-[14px] text-ink" title={detail(m)}>
+                  {detail(m)}
                 </span>
+                <span className="t-caption block text-ink-soft">{dateTimeBR(m.createdAt)}</span>
               </span>
-              <span className={cn("t-data text-[14px]", m.quantity > 0 ? "text-sucesso-ink" : "text-erro-ink")}>
-                {m.quantity > 0 ? "+" : "−"}
-                {formatQuantity(Math.abs(m.quantity), product?.unit)}
+              <span className="text-right">
+                <Delta n={m.quantity} unit={product?.unit} />
+                <span className="t-caption block text-ink-soft">saldo {formatQuantity(balance, product?.unit)}</span>
               </span>
             </li>
           ))}
-        </ul>
+        </ol>
       )}
     </Drawer>
   );
 }
 
 function StockInner() {
-  const { data: products = [], isLoading, isError, refetch } = useProducts();
+  const seeCost = useCanSeeCost();
+  const reduce = useReducedMotion();
+  const vocab = webVocab(useVocab());
   const { can } = usePermissions();
   const canAdjust = can("adjust_stock");
+  const { data: all = [], isLoading, isError, refetch } = useProducts();
+  const { data: recent = [] } = useRecentMovements(12);
+  const { data: restock = [] } = useRestockList();
   const [produtoParam, clearProduto] = useQueryParam("produto");
+  const [ajustar, clearAjustar] = useQueryParam("ajustar");
   const [filtroParam] = useQueryParam("filtro");
   const [abaParam] = useQueryParam("aba");
-  const [aba, setAba] = useState<"saldo" | "repor">(abaParam === "repor" ? "repor" : "saldo");
-  const { data: repor = [] } = useRestockList();
+  const [tab, setTab] = useState<"saldo" | "repor">(abaParam === "repor" ? "repor" : "saldo");
+  // vindo de "Ajustar estoque" (venda sem saldo): abre já no produto certo
+  const [move, setMove] = useState<{ productId?: string; type?: MoveKind } | null>(ajustar ? { productId: ajustar, type: "count" } : null);
+  const [moveKey, setMoveKey] = useState(0);
+  const [historyId, setHistoryId] = useState<string | null>(null);
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<Filter>(filtroParam === "acabando" ? "acabando" : "todos");
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [adjust, setAdjust] = useState<{ id: string; mode: "entry" | "adjustment" } | null>(null);
+  const [filter, setFilter] = useState<Filter>(filtroParam === "acabando" ? "baixo" : "todos");
 
   useEffect(() => {
     if (produtoParam) {
-      setOpenId(produtoParam);
+      setHistoryId(produtoParam);
       clearProduto();
     }
   }, [produtoParam, clearProduto]);
 
-  const tracked = useMemo(() => products.filter((p) => p.trackStock && p.active), [products]);
-  const status = (p: Product) => stockStatus(p.stock, p.minStock);
-  const counts = useMemo(() => ({ todos: tracked.length, acabando: tracked.filter((p) => status(p) === "low").length, sem: tracked.filter((p) => status(p) === "out").length }), [tracked]);
+  const products = useMemo(() => all.filter((p) => p.trackStock && p.active), [all]);
+  const level = (p: Product) => stockStatus(p.stock, p.minStock);
+  const low = products.filter((p) => level(p) !== "ok").sort((a, b) => a.stock - b.stock);
+  const totals = useMemo(
+    () => ({
+      units: products.reduce((s, p) => s + Math.max(0, p.stock), 0),
+      value: products.reduce((s, p) => s + Math.max(0, p.stock) * (p.costCents ?? 0), 0) / 100,
+      potential: products.filter((p) => p.kind === "product").reduce((s, p) => s + stockProfitPotential(p.stock, p.priceCents, p.costCents ?? 0), 0) / 100,
+    }),
+    [products],
+  );
   const filtered = useMemo(
-    () => tracked.filter((p) => matches(q, p.name, p.categoryName, p.sku ?? "") && (filter === "todos" || (filter === "acabando" ? status(p) === "low" : status(p) === "out"))),
-    [tracked, q, filter],
+    () => products.filter((p) => matches(q, p.name, p.categoryName, p.sku ?? "") && (filter === "todos" || (filter === "baixo" ? level(p) === "low" : level(p) === "out"))),
+    [products, q, filter],
   );
   const { sorted, key, dir, toggle } = useSort(filtered, "name", { name: (p) => p.name, stock: (p) => p.stock, min: (p) => p.minStock });
+
+  const openMove = (m: { productId?: string; type?: MoveKind }) => {
+    setMoveKey((k) => k + 1);
+    setMove(m);
+  };
+  const closeMove = () => {
+    setMove(null);
+    if (ajustar) clearAjustar();
+  };
 
   if (isLoading) return <PageSkeleton />;
   if (isError) return <LoadError message="Não deu para carregar o estoque." onRetry={() => void refetch()} />;
 
-  const opened = products.find((p) => p.id === openId) ?? null;
-  const adjusting = adjust ? (products.find((p) => p.id === adjust.id) ?? null) : null;
+  const opened = all.find((p) => p.id === historyId) ?? null;
 
   return (
     <div className="space-y-5">
-      <PageHeader tag={<SectionTag n={7}>Estoque</SectionTag>} first="Meu estoque." second="Saldo em tempo real, item por item." actions={<Button href="/estoque/contagem" variant="secondary">Contagem de inventário</Button>} />
-      <Tabs
-        id="estoque-aba"
-        value={aba}
-        onChange={setAba}
-        items={[
-          { value: "saldo", label: "Saldo" },
-          { value: "repor", label: repor.length ? `O que repor · ${repor.length}` : "O que repor" },
-        ]}
+      <PageHeader
+        tag={<SectionTag>Estoque</SectionTag>}
+        first="Meu estoque."
+        second="Saldo, entradas e saídas num lugar só."
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <LevelGate module="stock" level="avancado" title="Inventário" compact>
+              <Button variant="secondary" icon={<ClipboardList className="h-4 w-4" strokeWidth={1.75} />} href="/estoque/contagem">
+                Inventário
+              </Button>
+            </LevelGate>
+            {canAdjust && (
+              <Button variant="primary" icon={<SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} />} onClick={() => openMove({})} disabled={!products.length}>
+                Movimentar
+              </Button>
+            )}
+          </div>
+        }
       />
 
-      {aba === "repor" ? (
-        <Card className="overflow-hidden pt-4 sm:pt-5">
-          <RestockPanel />
-        </Card>
-      ) : (
-      <Card className="overflow-hidden">
-        <div className="flex flex-col gap-3 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
-          <SearchInput value={q} onChange={setQ} placeholder="Buscar item" />
-          <FilterChips
-            label="Filtrar"
-            value={filter}
-            onChange={setFilter}
-            items={[
-              { value: "todos", label: "Todos", count: counts.todos },
-              { value: "acabando", label: "Está acabando", count: counts.acabando },
-              { value: "sem", label: "Sem estoque", count: counts.sem },
-            ]}
-          />
-        </div>
-        {tracked.length === 0 ? (
+      {products.length === 0 ? (
+        <Card>
           <EmptyState
             illustration="box"
-            title="Nenhum item com estoque"
-            description="Cadastre produtos ou insumos com “Controlar estoque” ligado para acompanhar o saldo aqui."
+            title={`Nenhum ${vocab.product} com estoque ainda`}
+            description={`Cadastre um ${vocab.product} com quantidade e ele aparece aqui. Serviços não entram no estoque.`}
             action={
-              <Button variant="secondary" href="/produtos?novo=1">
-                Cadastrar produto
+              <Button variant="primary" href="/produtos?novo=1" icon={<PackagePlus className="h-4 w-4" strokeWidth={1.75} />}>
+                Cadastrar {vocab.product}
               </Button>
             }
           />
-        ) : sorted.length === 0 ? (
-          <EmptyState
-            illustration="search"
-            title="Nada encontrado"
-            description="Tente outro nome ou outro filtro."
-            action={
-              <Button variant="secondary" onClick={() => (setQ(""), setFilter("todos"))}>
-                Limpar filtros
-              </Button>
-            }
-          />
-        ) : (
-          <TableShell minWidth={560}>
-            <thead>
-              <tr>
-                <SortHeader label="Item" active={key === "name"} dir={dir} onClick={() => toggle("name")} className="pl-5" />
-                <SortHeader label="Saldo" active={key === "stock"} dir={dir} onClick={() => toggle("stock")} />
-                <SortHeader label="Mínimo" active={key === "min"} dir={dir} onClick={() => toggle("min")} className="hidden sm:table-cell" />
-                <Th align="right" className="pr-5">
-                  <span className="sr-only">Ações</span>
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.map((p) => (
-                <tr key={p.id} className={cn(trClass, "cursor-pointer")} onClick={() => setOpenId(p.id)}>
-                  <td className={cn(tdClass, "pl-5")}>
-                    <span className="block text-ink">{p.name}</span>
-                    <span className="t-caption block text-ink-soft">{p.kind === "supply" ? "Insumo" : p.categoryName || "Produto"}</span>
-                  </td>
-                  <td className={tdClass}>
-                    <StockBadge p={p} />
-                  </td>
-                  <td className={cn(tdClass, "t-data hidden text-[13px] text-ink-soft sm:table-cell")}>{formatQuantity(p.minStock, p.unit)}</td>
-                  <td className={cn(tdClass, "pr-5 text-right")} onClick={(e) => e.stopPropagation()}>
-                    {canAdjust ? (
-                      <Button variant="ghost" size="sm" icon={<PackagePlus className="h-4 w-4" strokeWidth={1.75} />} onClick={() => setAdjust({ id: p.id, mode: "entry" })}>
-                        Entrada
-                      </Button>
-                    ) : (
-                      <Button variant="ghost" size="sm" onClick={() => setOpenId(p.id)}>
-                        Histórico
-                      </Button>
-                    )}
-                  </td>
-                </tr>
+        </Card>
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {[
+              { label: "Unidades em estoque", value: totals.units, fmt: (v: number) => `${int(Math.round(v))} un.`, cost: false },
+              { label: "Valor parado (pelo custo)", value: totals.value, fmt: money, cost: true },
+              { label: "Lucro se vender tudo", value: totals.potential, fmt: money, cost: true },
+            ]
+              .filter((k) => seeCost || !k.cost)
+              .map((k) => (
+                <Card key={k.label} className="p-5">
+                  <p className="text-[14px] text-ink-soft">{k.label}</p>
+                  <p className="t-kpi mt-1">
+                    <CountUp value={k.value} format={k.fmt} duration={0.6} />
+                  </p>
+                </Card>
               ))}
-            </tbody>
-          </TableShell>
-        )}
-      </Card>
+          </div>
+
+          <AnimatePresence initial={false}>
+            {low.length > 0 && (
+              <Callout
+                tone="aviso"
+                title={`${low.length} ${low.length > 1 ? "itens abaixo" : "item abaixo"} do mínimo`}
+                action={
+                  <>
+                    <Button size="sm" variant="secondary" onClick={() => setTab("repor")}>
+                      Ver o que repor
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setTab("saldo");
+                        setFilter(low.some((p) => level(p) === "low") ? "baixo" : "sem");
+                      }}
+                    >
+                      Ver na lista
+                    </Button>
+                  </>
+                }
+              >
+                {low
+                  .slice(0, 4)
+                  .map((p) => `${p.name} (${formatQuantity(p.stock)}/${formatQuantity(p.minStock)})`)
+                  .join(", ")}
+                {low.length > 4 && ` e mais ${low.length - 4}`}.
+              </Callout>
+            )}
+          </AnimatePresence>
+
+          <Tabs
+            id="estoque-aba"
+            value={tab}
+            onChange={setTab}
+            items={[
+              { value: "saldo", label: "Saldo" },
+              { value: "repor", label: restock.length ? `O que repor · ${restock.length}` : "O que repor" },
+            ]}
+          />
+
+          {tab === "repor" ? (
+            <Card className="overflow-hidden pt-4 sm:pt-5">
+              <RestockPanel />
+            </Card>
+          ) : (
+            <Card className="overflow-hidden">
+              <div className="flex flex-col gap-3 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+                <SearchInput value={q} onChange={setQ} placeholder={`Buscar ${vocab.product} ou categoria`} />
+                <FilterChips
+                  label="Situação"
+                  value={filter}
+                  onChange={setFilter}
+                  items={[
+                    { value: "todos", label: "Todos", count: products.length },
+                    { value: "baixo", label: "Abaixo do mínimo", count: products.filter((p) => level(p) === "low").length },
+                    { value: "sem", label: "Sem estoque", count: products.filter((p) => level(p) === "out").length },
+                  ]}
+                />
+              </div>
+              {sorted.length === 0 ? (
+                <EmptyState illustration="search" title="Nada por aqui" description="Mude a busca ou o filtro." />
+              ) : (
+                <TableShell minWidth={760}>
+                  <thead>
+                    <tr className="bg-lav-clara/40">
+                      <SortHeader label={vocab.Product} active={key === "name"} dir={dir} onClick={() => toggle("name")} />
+                      <SortHeader label="Saldo" align="right" active={key === "stock"} dir={dir} onClick={() => toggle("stock")} />
+                      <SortHeader label="Mínimo" align="right" active={key === "min"} dir={dir} onClick={() => toggle("min")} />
+                      <Th>Situação</Th>
+                      {seeCost && <Th align="right">Lucro por un.</Th>}
+                      <Th align="right">
+                        <span className="sr-only">Ações</span>
+                      </Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sorted.map((p, i) => {
+                      const st = level(p);
+                      const price = p.priceCents / 100;
+                      const cost = p.costCents === null ? null : p.costCents / 100;
+                      return (
+                        <motion.tr key={p.id} className={trClass} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : Math.min(i, 12) * 0.02 }}>
+                          <td className={tdClass}>
+                            <span className="block text-ink">{p.name}</span>
+                            <span className="t-caption text-ink-soft">{p.kind === "supply" ? "Insumo" : p.categoryName || "Sem categoria"}</span>
+                          </td>
+                          <td className={cn(tdClass, "t-data whitespace-nowrap text-right")}>{formatQuantity(p.stock, p.unit)}</td>
+                          <td className={cn(tdClass, "t-data whitespace-nowrap text-right text-ink-soft")}>{formatQuantity(p.minStock, p.unit)}</td>
+                          <td className={tdClass}>{st === "ok" ? <Badge tone="sucesso">Ok</Badge> : st === "low" ? <Badge tone="aviso">Baixo</Badge> : <Badge tone="erro">Sem estoque</Badge>}</td>
+                          {seeCost && (
+                            <td className={cn(tdClass, "text-right")}>
+                              {p.kind === "supply" || cost === null ? <span className="text-ink-soft">—</span> : <ProfitCell profit={unitProfit(price, cost)} percent={productProfitPercent(price, cost)} />}
+                            </td>
+                          )}
+                          <td className={tdClass}>
+                            <div className="flex justify-end gap-1">
+                              {canAdjust && (
+                                <>
+                                  <Button size="icon-sm" variant="ghost" aria-label={`Dar entrada em ${p.name}`} title="Entrada" onClick={() => openMove({ productId: p.id, type: "entry" })}>
+                                    <ArrowDownToLine className="h-4 w-4" strokeWidth={1.75} />
+                                  </Button>
+                                  <Button size="icon-sm" variant="ghost" aria-label={`Ajustar ${p.name}`} title="Ajustar" onClick={() => openMove({ productId: p.id, type: "count" })}>
+                                    <ArrowUpFromLine className="h-4 w-4" strokeWidth={1.75} />
+                                  </Button>
+                                </>
+                              )}
+                              <Button size="icon-sm" variant="ghost" aria-label={`Histórico de ${p.name}`} title="Histórico" onClick={() => setHistoryId(p.id)}>
+                                <History className="h-4 w-4" strokeWidth={1.75} />
+                              </Button>
+                            </div>
+                          </td>
+                        </motion.tr>
+                      );
+                    })}
+                  </tbody>
+                </TableShell>
+              )}
+            </Card>
+          )}
+
+          <Card className="p-5 sm:p-6">
+            <h2 className="t-h5 text-ink">Últimas movimentações</h2>
+            {recent.length === 0 ? (
+              <p className="mt-3 text-[14px] text-ink-soft">Quando você vender, comprar ou ajustar, aparece aqui. Vendas baixam sozinhas e cancelamentos devolvem.</p>
+            ) : (
+              <ol className="mt-4 grid gap-2 md:grid-cols-2">
+                {recent.map((m) => {
+                  const p = all.find((x) => x.id === m.productId);
+                  return (
+                    <li key={m.id} className="flex min-w-0 items-center gap-3 rounded-[14px] border border-[var(--line-light)] bg-white px-3.5 py-2.5">
+                      <Badge tone={tone(m)}>{shortLabel(m)}</Badge>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[14px] text-ink">{p?.name ?? "Item fora da lista"}</span>
+                        <span className="t-caption block truncate text-ink-soft">
+                          {detail(m)} · {dateTimeBR(m.createdAt)}
+                        </span>
+                      </span>
+                      <Delta n={m.quantity} unit={p?.unit} />
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </Card>
+        </>
       )}
 
-      <History product={opened} onClose={() => setOpenId(null)} canAdjust={canAdjust} onAdjust={(mode) => opened && setAdjust({ id: opened.id, mode })} />
-      <AdjustModal product={adjusting} mode={adjust?.mode ?? "entry"} onClose={() => setAdjust(null)} />
+      {canAdjust && <MoveForm key={moveKey} open={!!move} onClose={closeMove} products={products} productId={move?.productId} type={move?.type} />}
+      <ProductHistory
+        product={opened}
+        onClose={() => setHistoryId(null)}
+        canAdjust={canAdjust}
+        onMove={(type) => {
+          if (!opened) return;
+          setHistoryId(null);
+          openMove({ productId: opened.id, type });
+        }}
+      />
     </div>
   );
 }

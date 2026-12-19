@@ -53,7 +53,7 @@ export function Th({ children, align = "left", className }: { children?: ReactNo
 /** Tabela que rola na horizontal dentro do próprio card (nunca a página) */
 export function TableShell({ children, className, minWidth = 720 }: { children: ReactNode; className?: string; minWidth?: number }) {
   return (
-    <div className={cn("scroll-thin -mx-px overflow-x-auto", className)}>
+    <div className={cn("scroll-thin relative -mx-px overflow-x-auto", className)}>
       <table className="w-full border-collapse text-left text-[14px]" style={{ minWidth }}>
         {children}
       </table>

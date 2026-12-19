@@ -155,6 +155,7 @@ export function useTransferStock() {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['unit-stock', companyId] });
+      void qc.invalidateQueries({ queryKey: ['unit-transfers', companyId] });
       void qc.invalidateQueries({ queryKey: ['stock-movements'] });
       void qc.invalidateQueries({ queryKey: ['products', companyId] });
     },
@@ -190,6 +191,75 @@ export function useUnitsOverview(month?: string) {
         profitCents: r.profit_cents === null ? null : Number(r.profit_cents),
         openCash: r.open_cash,
       }));
+    },
+  });
+}
+
+export interface UnitDetail {
+  receivedTodayCents: number;
+  /** null = só o dono vê a equipe */
+  staffCount: number | null;
+  topItems: string[];
+}
+
+/** Complemento da visão consolidada: recebido hoje, equipe ativa e mais vendidos do mês, por unidade. */
+export function useUnitsDetail(month?: string) {
+  const { client, active } = useCompany();
+  const companyId = active?.id ?? null;
+  return useQuery({
+    queryKey: ['units-overview', companyId, 'detail', month ?? null],
+    enabled: !!companyId,
+    queryFn: async (): Promise<Map<string, UnitDetail>> => {
+      const { data, error } = await client.rpc('units_detail', { p_company: companyId!, ...(month ? { p_month: `${month}-01` } : {}) });
+      if (error) fail(error);
+      return new Map(
+        (data ?? []).map((r) => [r.unit_id, { receivedTodayCents: Number(r.received_today_cents), staffCount: r.staff_count, topItems: r.top_items ?? [] }]),
+      );
+    },
+  });
+}
+
+export interface UnitTransfer {
+  id: string;
+  productId: string;
+  quantity: number;
+  fromUnit: string;
+  toUnit: string | null;
+  note: string | null;
+  createdBy: string | null;
+  createdAt: string;
+}
+
+/** Últimas transferências entre unidades (cada uma são dois movimentos com a mesma referência). */
+export function useUnitTransfers(limit = 30) {
+  const { client, active } = useCompany();
+  const companyId = active?.id ?? null;
+  return useQuery({
+    queryKey: ['unit-transfers', companyId, limit],
+    enabled: !!companyId,
+    queryFn: async (): Promise<UnitTransfer[]> => {
+      const { data, error } = await client
+        .from('stock_movements')
+        .select('id, product_id, unit_id, quantity, note, ref_id, created_by, created_at')
+        .eq('company_id', companyId!)
+        .eq('kind', 'transfer')
+        .order('created_at', { ascending: false })
+        .limit(limit * 2);
+      if (error) fail(error);
+      const rows = data ?? [];
+      const destino = new Map(rows.filter((r) => Number(r.quantity) > 0).map((r) => [r.ref_id, r.unit_id]));
+      return rows
+        .filter((r) => Number(r.quantity) < 0)
+        .map((r) => ({
+          id: r.id,
+          productId: r.product_id,
+          quantity: Math.abs(Number(r.quantity)),
+          fromUnit: r.unit_id,
+          toUnit: destino.get(r.ref_id) ?? null,
+          note: r.note,
+          createdBy: r.created_by,
+          createdAt: r.created_at,
+        }));
     },
   });
 }
