@@ -31,6 +31,12 @@ Antes de escrever o plano, conferi no código e no banco de produção (só leit
 | D5 Filtro por forma de pagamento nas vendas (VEN-22) | **decidido** | A: a venda dividida aparece no filtro, mas o total soma só a parte paga naquela forma |
 | D6 Funil move sozinho para "Finalizado" (FUN-08) | **decidido** | A: continua manual (nenhum documento manda mover sozinho); nada muda |
 
+## Andamento
+| Tarefa | PR | Observação |
+|---|---|---|
+| T1 Números animados | #119 | mesclado; `CountUp` termina sempre no valor final |
+| T2 Primeiros passos | em revisão | hook `useFirstSteps` conta no banco; web e app usam o mesmo |
+
 ## Tarefas
 Ordem: o que mostra número errado ou deixa dinheiro errado primeiro; depois mensagens, formatos e acabamento. Uma tarefa por branch e PR. "Web e app" quer dizer que a correção vale para as duas pontas quando o defeito existe nas duas.
 
