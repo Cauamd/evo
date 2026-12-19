@@ -20,7 +20,7 @@ import { rota } from '@/lib/ir';
 import { supabase } from '@/lib/supabase';
 import { fontesEvo } from '@/ui/evo/fontes';
 import { CascaProvider } from '@/ui/casca/CascaContext';
-import { Carregando, PortalProvider } from '@/ui/evo';
+import { Carregando, PortalProvider, RecadoHost } from '@/ui/evo';
 import { MarcaProvider } from '@/ui/marca/Marca';
 
 // A splash fica na tela até as fontes carregarem, para o texto não trocar de fonte na cara do usuário.
@@ -81,6 +81,7 @@ export default function RootLayout() {
                       </BiometriaProvider>
                     </CascaProvider>
                   </PortalProvider>
+                  <RecadoHost />
                 </KeyboardProvider>
               </FilaVendasProvider>
             </MarcaProvider>
@@ -131,6 +132,9 @@ function Navegacao() {
         <Stack.Screen name="vendas/nova" />
         <Stack.Screen name="vendas/[id]" />
         <Stack.Screen name="resumo" />
+        <Stack.Screen name="relatorio-vendas" />
+        <Stack.Screen name="meu-painel" />
+        <Stack.Screen name="unidades" />
         <Stack.Screen name="relatorio-compras" />
         <Stack.Screen name="funil" />
         <Stack.Screen name="avisos" />
