@@ -19,6 +19,10 @@ describe('texto do registro', () => {
     expect(auditText({ action: 'module.toggle', detail: { module: 'purchases', enabled: true } })).toBe('Ligou o módulo Compras e fornecedores');
     expect(auditText({ action: 'settings.permissions', detail: {} })).toBe('Mudou o que os funcionários podem fazer');
   });
+  it('regra de venda sem estoque', () => {
+    expect(auditText({ action: 'settings.stock_policy', detail: { before: 'warn', after: 'block' } })).toBe('Mudou a regra de venda sem estoque: de avisar para bloquear a venda');
+    expect(auditText({ action: 'settings.stock_policy', detail: { before: 'block', after: 'warn' } })).toBe('Mudou a regra de venda sem estoque: de bloquear para avisar e deixar vender');
+  });
   it('ação desconhecida mostra o código', () => {
     expect(auditText({ action: 'x.y', detail: {} })).toBe('x.y');
   });

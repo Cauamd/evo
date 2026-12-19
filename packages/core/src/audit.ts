@@ -55,6 +55,8 @@ export function auditText(e: Pick<AuditEntry, 'action' | 'detail'>): string {
     }
     case 'settings.permissions':
       return 'Mudou o que os funcionários podem fazer';
+    case 'settings.stock_policy':
+      return d.after === 'block' ? 'Mudou a regra de venda sem estoque: de avisar para bloquear a venda' : 'Mudou a regra de venda sem estoque: de bloquear para avisar e deixar vender';
     case 'module.toggle':
       return `${d.enabled ? 'Ligou' : 'Desligou'} o módulo ${moduleInfo(str(d.module))?.label ?? str(d.module)}`;
     case 'member.change':
