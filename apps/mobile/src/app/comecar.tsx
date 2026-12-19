@@ -118,7 +118,7 @@ export default function Comecar() {
             {campo('phone', 'Telefone ou WhatsApp (opcional)', { keyboardType: 'phone-pad', autoComplete: 'tel' }, mascararTelefone)}
             {campo('email', 'E-mail (opcional)', { keyboardType: 'email-address', autoCapitalize: 'none', autoComplete: 'email' })}
             <Texto v="legenda" cor="inkSoft">
-              O logo da empresa você envia pelo Evo no computador, em Configurações.
+              O logo da empresa você envia depois, em Mais › Perfil e marca.
             </Texto>
           </>
         ) : null}
