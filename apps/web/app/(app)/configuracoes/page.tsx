@@ -13,6 +13,8 @@ import { CompanyRulesCard } from "@/components/features/settings/CompanyRulesCar
 import { GatewayCard } from "@/components/features/settings/GatewayCard";
 import { DataPrivacyCard } from "@/components/features/settings/DataPrivacyCard";
 import { CompanyProfileCard } from "@/components/features/settings/CompanyProfileCard";
+import { BusinessProfileCard } from "@/components/features/settings/BusinessProfileCard";
+import { PlanFeaturesCard } from "@/components/features/settings/PlanFeaturesCard";
 import { SecurityTab } from "@/components/features/settings/SecurityTab";
 import { useModules, usePermissions } from "@evo/data";
 import { Button } from "@/components/ui/Button";
@@ -139,6 +141,14 @@ function SettingsPageInner() {
         <StaggerItem className="xl:col-span-2">
           <CompanyProfileCard />
         </StaggerItem>
+        <StaggerItem className="xl:col-span-2">
+          <PlanFeaturesCard />
+        </StaggerItem>
+        {isOwner && (
+          <StaggerItem className="xl:col-span-2">
+            <BusinessProfileCard />
+          </StaggerItem>
+        )}
         <StaggerItem className="xl:col-span-2">
           <ModulesCard />
         </StaggerItem>

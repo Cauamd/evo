@@ -63,7 +63,7 @@ export const NAV: NavItem[] = [
   { href: "/meu-painel", label: "Meu painel", icon: Smile, staffOnly: true },
   { href: "/equipe", label: "Equipe", icon: UsersRound, module: "payroll", tour: "nav-equipe" },
   { href: "/unidades", label: "Unidades", icon: Building2, feature: "filiais", ownerOnly: true, tour: "nav-unidades" },
-  { href: "/site", label: "Meu site", icon: Globe, feature: "landing-basica", tour: "nav-site" },
+  { href: "/site", label: "Meu site", icon: Globe, tour: "nav-site" },
   { href: "/implantacao", label: "Implantação", icon: Rocket, feature: "implantacao", ownerOnly: true },
   { href: "/suporte", label: "Suporte", icon: LifeBuoy },
 ];

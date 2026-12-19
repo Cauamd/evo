@@ -242,6 +242,24 @@ export function useBusinessProfile() {
   });
 }
 
+/** Só a palavra usada para quem compra (cliente, paciente, aluno), sem refazer o perfil. */
+export function useSetCustomerTerm() {
+  const { client, active } = useCompany();
+  const queryClient = useQueryClient();
+  const companyId = active?.id ?? null;
+  return useMutation({
+    mutationFn: async (term: BusinessProfileData['customerTerm']) => {
+      const { error } = await client.from('companies').update({ customer_term: term }).eq('id', companyId!);
+      if (error) fail(error);
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['business-profile', companyId] }),
+        queryClient.invalidateQueries({ queryKey: ['companies'] }),
+      ]),
+  });
+}
+
 export function useSaveBusinessProfile() {
   const { client, active } = useCompany();
   const queryClient = useQueryClient();

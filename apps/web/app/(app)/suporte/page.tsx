@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Command } from "cmdk";
 import { toast } from "sonner";
-import { Crown, LifeBuoy, Mail, MessageCircle, Paperclip, Timer } from "lucide-react";
+import { BookOpen, Crown, LifeBuoy, Mail, MessageCircle, Paperclip, Search, Timer } from "lucide-react";
 import {
   EVO_CONTACT,
   evoWhatsAppLink,
@@ -22,6 +23,17 @@ import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import { LoadError, errorText } from "@/components/ui/LoadError";
 import { Badge, Callout, Card, CardHeader, EmptyState, PageHeader, PageSkeleton, SectionTag } from "@/components/ui/primitives";
+
+const ARTICLES = [
+  { id: "a1", title: "Como importar produtos por planilha", tags: "produtos excel csv importar", body: "Em Produtos, use “Importar planilha”. A Evo aceita CSV e Excel (.xlsx). Colunas: nome, categoria, custo, preço e estoque. Confira a prévia antes de confirmar." },
+  { id: "a2", title: "Criar o login de um funcionário", tags: "equipe acesso senha usuario funcionario", body: "Em Equipe → Acessos, toque em “Criar acesso”. Informe o e-mail da pessoa e o perfil. Ela recebe um convite, cria a própria senha e entra pela tela de login." },
+  { id: "a3", title: "Esconder lucro e custo do vendedor", tags: "permissao lucro custo vendedor caixa", body: "Os perfis Vendedor e Caixa já vêm sem “ver lucro e custo”. Para mudar, edite o acesso do funcionário e marque ou desmarque essa permissão." },
+  { id: "a4", title: "Gerar uma cobrança Pix ou boleto", tags: "cobranca pix boleto cartao link", body: "Abra a venda a receber e toque em “Cobrar”, ou vá em Cobranças → Nova cobrança. Copie o Pix, a linha digitável ou o link e mande para o cliente." },
+  { id: "a5", title: "Conciliar o extrato do banco", tags: "extrato ofx csv conciliacao banco", body: "Baixe o extrato em OFX no app do banco e importe em Conciliação. A Evo sugere o par de cada lançamento; é só aceitar ou criar um lançamento novo." },
+  { id: "a6", title: "Fazer e restaurar backup", tags: "backup seguranca restaurar senha", body: "Em Configurações → Segurança, toque em “Fazer backup agora”. O arquivo sai criptografado com a senha que você escolher. Para conferir depois, abra o arquivo na mesma tela." },
+  { id: "a7", title: "Colocar meu logo nos recibos", tags: "marca logo recibo personalizacao cor", body: "Em Perfil → Personalização, envie o logo e escolha as cores. Recibos, orçamentos e o site passam a usar a sua marca." },
+  { id: "a8", title: "Como ter meu site", tags: "site dominio landing pagina", body: "Em Meu site, escolha o tipo de landing e o modelo, preencha as informações do negócio e toque em “Montar com a Evo no WhatsApp”. A gente monta a página com você, inclusive o domínio. Nos planos Completo e Deluxe a landing sai com desconto." },
+];
 
 function useNow(ms = 30000) {
   const [now, setNow] = useState(() => new Date());
@@ -192,6 +204,39 @@ function TicketThread({ t }: { t: SupportTicket }) {
   );
 }
 
+function HelpSearch() {
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState<string | null>(ARTICLES[0].id);
+  const art = ARTICLES.find((a) => a.id === open);
+  return (
+    <Card className="p-5 sm:p-6">
+      <CardHeader icon={<BookOpen className="h-[18px] w-[18px]" strokeWidth={1.75} />} title="Central de ajuda" subtitle="Respostas rápidas para as dúvidas mais comuns." />
+      <Command label="Buscar na ajuda" className="mt-4" loop>
+        <div className="flex h-11 items-center gap-2 rounded-ctl border border-[var(--line-light)] bg-white px-3 focus-within:border-indigo">
+          <Search className="h-4 w-4 text-ink-soft" strokeWidth={1.75} aria-hidden />
+          <Command.Input value={q} onValueChange={setQ} placeholder="Ex.: senha, boleto, backup…" className="h-full flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-soft/70" />
+        </div>
+        <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <Command.List className="max-h-[300px] overflow-y-auto">
+            <Command.Empty className="py-4 text-[14px] text-ink-soft">Nada encontrado. Abra um chamado que a gente responde.</Command.Empty>
+            {ARTICLES.map((a) => (
+              <Command.Item key={a.id} value={`${a.title} ${a.tags}`} onSelect={() => setOpen(a.id)} className={cn("cursor-pointer rounded-[10px] px-3 py-2.5 text-[14px] text-ink data-[selected=true]:bg-lav-clara", open === a.id && "font-medium")}>
+                {a.title}
+              </Command.Item>
+            ))}
+          </Command.List>
+          {art && (
+            <article className="rounded-ctl bg-lav-clara/60 p-4" aria-live="polite">
+              <h3 className="t-h6 text-ink">{art.title}</h3>
+              <p className="mt-2 text-[14px] leading-6 text-ink-soft">{art.body}</p>
+            </article>
+          )}
+        </div>
+      </Command>
+    </Card>
+  );
+}
+
 export default function SupportPage() {
   const plan = usePlan();
   const priority = useFeature("suporte-prioritario");
@@ -228,11 +273,11 @@ export default function SupportPage() {
       {priority ? (
         <Card className="flex flex-wrap items-center gap-4 border-indigo/30 bg-[linear-gradient(160deg,#0A0B1E_0%,#12143A_100%)] p-5 text-lav-clara sm:p-6">
           <div className="min-w-0 flex-1">
-            <p className="t-h5">Chamado com resposta em até 2h úteis</p>
-            <p className="text-[14px] text-lav-suave">Seu chamado entra na frente da fila. Se preferir, chame no WhatsApp: {EVO_CONTACT.whatsappLabel}</p>
+            <p className="t-h5">WhatsApp prioritário</p>
+            <p className="text-[14px] text-lav-suave">Fila na frente, resposta em até 2h úteis. {EVO_CONTACT.whatsappLabel}</p>
           </div>
-          <Button variant="primary" href={evoWhatsAppLink(waMsg)} external icon={<MessageCircle className="h-5 w-5" strokeWidth={1.75} />}>
-            Chamar no WhatsApp
+          <Button variant="primary" size="lg" href={evoWhatsAppLink(waMsg)} external icon={<MessageCircle className="h-5 w-5" strokeWidth={1.75} />}>
+            Chamar agora
           </Button>
         </Card>
       ) : (
@@ -259,6 +304,7 @@ export default function SupportPage() {
         </Callout>
       )}
 
+      <div className="grid items-start gap-5 xl:grid-cols-2">
       <Card className="p-5 sm:p-6">
         <CardHeader title="Meus chamados" subtitle={`${list.filter((t) => t.status === "open").length} aguardando o Evo`} />
         {tickets.isError ? (
@@ -294,6 +340,8 @@ export default function SupportPage() {
           </ul>
         )}
       </Card>
+      <HelpSearch />
+      </div>
       <NewTicket open={creating} onClose={() => setCreating(false)} hours={hours} />
     </div>
   );
