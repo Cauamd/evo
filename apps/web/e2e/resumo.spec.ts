@@ -47,6 +47,14 @@ test("resumo de vendas e dashboard mostram o total vendido", async ({ page }) =>
   await expect(page.getByText("Vendido no mês")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/R\$\s?120,00/).first()).toBeVisible();
 
+  // Navegador que pausa a animação (aba em segundo plano): o número ainda chega ao valor final, e não fica no meio.
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = () => 0;
+  });
+  await page.goto("/dashboard");
+  await expect(page.getByText("Vendido no mês")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/R\$\s?120,00/).first()).toBeVisible({ timeout: 10_000 });
+
   // Resumo de compras abre (compras desligado: sem permissão, mostra erro claro em vez de números errados)
   await page.goto("/relatorio-compras");
   await expect(page.locator("body")).toContainText(/Resumo de compras|Compras|módulo/i, { timeout: 15_000 });

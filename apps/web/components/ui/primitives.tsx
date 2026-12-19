@@ -235,23 +235,53 @@ export function CountUp({ value, format = (v) => String(Math.round(v)), classNam
   const reduce = useReducedMotion();
   const from = useRef(0);
   const fmt = useRef(format);
+  // Já mostrou algum valor final: o plano B abaixo não volta a mexer no texto.
+  const mostrou = useRef(false);
   useEffect(() => {
     fmt.current = format;
   });
+  // Plano B: se o número nunca entrar na tela (aba em segundo plano, por exemplo), mostra o valor final mesmo assim.
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || inView) return;
+    const t = window.setTimeout(() => {
+      if (!mostrou.current) {
+        mostrou.current = true;
+        from.current = value;
+        node.textContent = fmt.current(value);
+      }
+    }, 1200);
+    return () => window.clearTimeout(t);
+  }, [inView, value]);
   useEffect(() => {
     if (!inView || !ref.current) return;
     const node = ref.current;
-    if (reduce) {
+    const final = () => {
+      mostrou.current = true;
       node.textContent = fmt.current(value);
+    };
+    // Sem animação quando a pessoa pediu menos movimento ou a aba está escondida (o navegador pausa a animação e o número ficaria no meio).
+    if (reduce || document.visibilityState === "hidden") {
+      from.current = value;
+      final();
       return;
     }
     const controls = animate(from.current, value, {
       duration,
       ease: [0.16, 1, 0.3, 1],
       onUpdate: (v) => (node.textContent = fmt.current(v)),
+      onComplete: final,
     });
     from.current = value;
-    return () => controls.stop();
+    // Se o navegador pausar a animação no meio (troca de aba), o valor final aparece mesmo assim.
+    const t = window.setTimeout(() => {
+      controls.stop();
+      final();
+    }, duration * 1000 + 150);
+    return () => {
+      window.clearTimeout(t);
+      controls.stop();
+    };
   }, [inView, value, reduce, duration]);
   return (
     <span ref={ref} className={cn("tabular-nums", className)}>
