@@ -55,7 +55,8 @@ export function MeuPainel({ pessoa }: { pessoa?: string | null }) {
   return (
     <View>
       <Texto v="corpo" cor="inkSoft" className="mb-4" style={{ fontSize: 15 }}>
-        {panelLine(pct, nome)}
+        {/* sem meta, mas já vendeu no mês: nada de "primeira venda" */}
+        {panelLine(pct || (d.monthCents > 0 ? 1 : 0), nome)}
       </Texto>
       <View className="gap-3">
         <View className="flex-row gap-3">
@@ -120,7 +121,9 @@ export function MeuPainel({ pessoa }: { pessoa?: string | null }) {
         <View className="flex-1">
           <Campo rotulo="Nova tarefa" value={nova} onChangeText={setNova} maxLength={120} placeholder="Ex.: conferir o estoque" returnKeyType="done" onSubmitEditing={incluir} />
         </View>
-        <Botao titulo="Anotar" icone={Plus} variante="secundario" carregando={anotar.isPending} desabilitado={nova.trim().length < 2} onPress={incluir} />
+        <View>
+          <Botao titulo="Anotar" icone={Plus} variante="secundario" carregando={anotar.isPending} desabilitado={nova.trim().length < 2} onPress={incluir} />
+        </View>
       </View>
       {tarefas.isError ? (
         <View className="mt-3">

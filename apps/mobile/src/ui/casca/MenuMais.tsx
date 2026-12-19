@@ -45,7 +45,7 @@ export function MenuMais({ aberta, aoFechar }: { aberta: boolean; aoFechar: () =
       ) : null}
       {/* Mesmas seções da barra lateral da web (MENU_SECTIONS em @evo/core). */}
       {groupBySection(itens, secaoDo).map((g, gi) => (
-        <View key={g.section} className={gi > 0 ? 'mt-4' : ''}>
+        <View key={g.section} className={gi > 0 || !isOwner ? 'mt-4' : ''}>
           <Texto v="tag" cor="lavSuave" accessibilityRole="header" className="mb-2" style={{ textTransform: 'uppercase' }}>
             {g.label}
           </Texto>

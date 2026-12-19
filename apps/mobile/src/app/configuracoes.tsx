@@ -176,9 +176,11 @@ export default function Configuracoes() {
           {dono ? <LinhaAjuste icone={UsersRound} rotulo="Usuários e convites" dica="Quem entra e o que cada pessoa pode fazer" onPress={() => router.push(rota('/equipe'))} /> : null}
         </GrupoAjustes>
 
+        {dono ? (
         <GrupoAjustes titulo="Plano" acao={assinatura.data ? <Selo texto={planDisplayName(assinatura.data)} tom="neutro" /> : undefined}>
           <LinhaAjuste icone={Gem} rotulo="Ver planos" dica={banner?.title ?? (assinatura.data ? ESTADO[assinatura.data.state] : undefined)} onPress={() => router.push(rota('/planos'))} />
         </GrupoAjustes>
+        ) : null}
 
         <SecaoSeguranca />
 

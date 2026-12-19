@@ -63,9 +63,17 @@ export default function AReceber() {
       renderItem={({ item: r }) => (
         <Linha
           titulo={r.customerName ?? 'Sem cliente'}
-          detalhe={`#${r.saleNumber} · vence ${formatDate(r.dueDate)} · ${formatBRL(r.remainingCents)}${r.receivedCents > 0 ? ` (já pagou ${formatBRL(r.receivedCents)})` : ''}`}
+          detalhe={`#${r.saleNumber} · ${formatDate(r.dueDate)}${r.receivedCents > 0 ? ` · já pagou ${formatBRL(r.receivedCents)}` : ''}`}
           esquerda={<Avatar nome={r.customerName ?? '?'} />}
-          direita={<Situacao r={r} />}
+          direita={
+            <View className="items-end gap-1">
+              <Texto v="dado" style={{ fontSize: 14 }}>
+                {formatBRL(r.remainingCents)}
+              </Texto>
+              <Situacao r={r} />
+            </View>
+          }
+          rotulo={`${r.customerName ?? 'Sem cliente'}, venda ${r.saleNumber}, falta ${formatBRL(r.remainingCents)}, vence ${formatDate(r.dueDate)}`}
           onPress={() => router.push(rota(`/receber/${r.salePaymentId}`))}
         />
       )}

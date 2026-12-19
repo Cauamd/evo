@@ -82,7 +82,11 @@ export default function Entrar() {
       {sessionEnded && !erroGeral ? <Aviso tom="aviso" texto="Sua sessão terminou. Entre de novo." /> : null}
       {erroGeral ? <Aviso tom="erro" texto={erroGeral} /> : null}
       <Botao titulo={equipe ? 'Entrar como funcionário' : 'Entrar'} cheio tamanho="lg" onPress={enviar} carregando={isSubmitting} />
-      {equipe ? <Aviso tom="info" texto="Primeiro acesso? Abra o convite que o dono mandou para o seu e-mail e crie a senha. Se não chegou, peça para ele reenviar em Equipe." /> : null}
+      {equipe ? (
+        <Texto v="legenda" cor="lavSuave" className="rounded-[14px] border border-line bg-surface-1 px-3.5 py-3">
+          Primeiro acesso? Abra o convite que o dono mandou para o seu e-mail e crie a senha. Se não chegou, peça para ele reenviar em Equipe.
+        </Texto>
+      ) : null}
       <View className="items-center">
         <LinkEntrada texto="Esqueci a senha" onPress={() => router.push(rota('/recuperar'))} />
         {equipe ? null : <LinkEntrada texto="Ainda não tem conta? Criar conta" onPress={() => router.push(rota('/cadastro'))} />}
