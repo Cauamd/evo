@@ -1,7 +1,7 @@
 /** Orçamentos: status, validade e mensagem de WhatsApp (wa.me). Regra pura, sem React nem Supabase. */
 import { formatBRL } from './money';
 
-export type QuoteStatus = 'draft' | 'sent' | 'approved' | 'paid' | 'declined' | 'expired';
+export type QuoteStatus = 'draft' | 'sent' | 'approved' | 'paid' | 'declined' | 'canceled' | 'expired';
 
 export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = {
   draft: 'Rascunho',
@@ -9,10 +9,16 @@ export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = {
   approved: 'Aprovado',
   paid: 'Pago',
   declined: 'Recusado',
+  canceled: 'Cancelado',
   expired: 'Vencido',
 };
 
 export const QUOTE_DEFAULT_VALIDITY_DAYS = 7;
+
+/** O link e o WhatsApp só fazem sentido enquanto o orçamento está valendo: cancelado pela loja não se envia mais. */
+export function quoteCanBeShared(status: QuoteStatus): boolean {
+  return status !== 'draft' && status !== 'canceled';
+}
 
 /** Espelha `quote_effective_status`: rascunho e enviado vencem; os demais ficam como estão. */
 export function quoteEffectiveStatus(status: Exclude<QuoteStatus, 'expired'>, validUntil: string, today: string): QuoteStatus {

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Copy, FilePlus2, MessageCircle, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  QUOTE_STATUS_LABEL, addDays, isoDay, quoteEffectiveStatus, quotePublicUrl, quoteTotals, quoteWhatsAppMessage, whatsappShareLink, whatsappLink,
+  QUOTE_STATUS_LABEL, addDays, isoDay, quoteCanBeShared, quoteEffectiveStatus, quotePublicUrl, quoteTotals, quoteWhatsAppMessage, whatsappShareLink, whatsappLink,
   QUOTE_DEFAULT_VALIDITY_DAYS, formatDate, quantityUnitError, type QuoteStatus,
 } from "@evo/core";
 import { useCompany, useConvertQuote, useCustomers, useDeclineQuote, usePermissions, useProducts, useQuotes, useSaveQuote, type Quote } from "@evo/data";
@@ -19,7 +19,7 @@ import { TableShell, Th, tdClass, trClass } from "@/components/ui/Table";
 import { LoadError, errorText } from "@/components/ui/LoadError";
 
 const TONE: Record<QuoteStatus, "neutral" | "indigo" | "sucesso" | "aviso" | "erro"> = {
-  draft: "neutral", sent: "indigo", approved: "sucesso", paid: "sucesso", declined: "erro", expired: "aviso",
+  draft: "neutral", sent: "indigo", approved: "sucesso", paid: "sucesso", declined: "erro", canceled: "neutral", expired: "aviso",
 };
 
 const baseUrl = () => (typeof window === "undefined" ? "" : window.location.origin);
@@ -180,7 +180,7 @@ export default function QuotesPage() {
                     <td className={tdClass}><Badge tone={TONE[st]}>{QUOTE_STATUS_LABEL[st]}</Badge></td>
                     <td className={`${tdClass} flex flex-wrap justify-end gap-2`}>
                       {q.status === "draft" && st !== "expired" && <Button size="sm" variant="secondary" onClick={() => void enviar(q)}>Marcar como enviado</Button>}
-                      {q.status !== "draft" && (
+                      {quoteCanBeShared(q.status) && (
                         <>
                           <Button size="sm" variant="secondary" icon={<Copy className="h-3.5 w-3.5" strokeWidth={1.75} />} onClick={() => void navigator.clipboard.writeText(link(q)).then(() => toast.success("Link copiado"))}>Link</Button>
                           <Button size="sm" variant="secondary" href={zap(q)} external icon={<MessageCircle className="h-3.5 w-3.5" strokeWidth={1.75} />}>WhatsApp</Button>

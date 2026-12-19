@@ -63,6 +63,12 @@ export function auditText(e: Pick<AuditEntry, 'action' | 'detail'>): string {
       return d.active_before !== d.active_after ? (d.active_after ? 'Reativou um membro da equipe' : 'Desativou um membro da equipe') : 'Mudou o papel de um membro da equipe';
     case 'member.remove':
       return 'Tirou um membro da equipe';
+    case 'quote_approved':
+      return `O cliente aprovou o orçamento nº ${str(d.quote)}`;
+    case 'quote_declined':
+      return `O cliente recusou o orçamento nº ${str(d.quote)}`;
+    case 'quote_canceled':
+      return `Cancelou o orçamento nº ${str(d.quote)}`;
     case 'stock.transfer':
       return 'Transferiu estoque entre unidades';
     case 'statement.import':
