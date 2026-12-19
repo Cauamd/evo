@@ -1,7 +1,7 @@
 import { formatBRL, formatBRLCompacto } from '@evo/core';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import Svg, { G, Rect, Text as SvgTexto } from 'react-native-svg';
+import Svg, { Circle, G, Rect, Text as SvgTexto } from 'react-native-svg';
 
 import { colors } from './tema';
 import { Texto } from './Texto';
@@ -17,7 +17,7 @@ export function BarrasMensais({ valores, atual, rotuloUnidade = 'faturado' }: { 
   const [escolhido, setEscolhido] = useState(atual);
   const altura = 160;
   const rodape = 20;
-  const maximo = Math.max(...valores, 1);
+  const maximo = Math.max(...valores.map(Math.abs), 1);
   const passo = largura / 12;
   const larguraBarra = Math.min(22, Math.max(8, passo - 8));
   const lista = MESES_CURTOS.map((m, i) => ({ m, v: valores[i] ?? 0 }));
@@ -25,7 +25,7 @@ export function BarrasMensais({ valores, atual, rotuloUnidade = 'faturado' }: { 
   return (
     <View
       accessibilityRole="image"
-      accessibilityLabel={`Faturamento por mês: ${lista.map((d) => `${d.m} ${formatBRL(d.v)}`).join(', ')}`}>
+      accessibilityLabel={`Valor por mês (${rotuloUnidade}): ${lista.map((d) => `${d.m} ${formatBRL(d.v)}`).join(', ')}`}>
       <View className="mb-2 flex-row items-baseline gap-2">
         <Texto v="dado" style={{ fontSize: 18 }}>
           {formatBRL(sel?.v ?? 0)}
@@ -38,7 +38,7 @@ export function BarrasMensais({ valores, atual, rotuloUnidade = 'faturado' }: { 
         {largura > 0 ? (
           <Svg width={largura} height={altura + rodape}>
             {lista.map((d, i) => {
-              const h = d.v > 0 ? Math.max(4, (d.v / maximo) * (altura - 8)) : 2;
+              const h = d.v !== 0 ? Math.max(4, (Math.abs(d.v) / maximo) * (altura - 8)) : 2;
               const x = i * passo + (passo - larguraBarra) / 2;
               return (
                 <G key={d.m}>
@@ -48,7 +48,7 @@ export function BarrasMensais({ valores, atual, rotuloUnidade = 'faturado' }: { 
                     width={larguraBarra}
                     height={h}
                     rx={6}
-                    fill={i === escolhido ? colors.indigo : colors.lavDeco}
+                    fill={d.v < 0 ? colors.erroInk : i === escolhido ? colors.indigo : colors.lavDeco}
                     fillOpacity={i === escolhido ? 1 : 0.7}
                   />
                   <SvgTexto x={x + larguraBarra / 2} y={altura + 14} fontSize={10} fill={colors.inkSoft} textAnchor="middle">
@@ -81,7 +81,7 @@ export function BarrasH({ dados }: { dados: { nome: string; valor: number }[] })
               {d.nome}
             </Texto>
             <Texto v="dado" style={{ fontSize: 14 }}>
-              {formatBRLCompacto(d.valor)}
+              {formatBRL(d.valor)}
             </Texto>
           </View>
           <View className="h-2 overflow-hidden rounded-full bg-indigo/10">
@@ -89,6 +89,52 @@ export function BarrasH({ dados }: { dados: { nome: string; valor: number }[] })
           </View>
         </View>
       ))}
+    </View>
+  );
+}
+
+const CORES_ROSCA = [colors.brandSolid, colors.brand, colors.lavDeco, '#8FA8FF', '#C6C9E7', colors.surface2];
+
+/** Rosca com total no centro e legenda embaixo. `valor` em centavos; até 6 fatias (quem chama junta o resto em "Outros"). */
+export function Rosca({ dados, centro }: { dados: { nome: string; valor: number }[]; centro: string }) {
+  const total = dados.reduce((s, d) => s + d.valor, 0) || 1;
+  const raio = 72;
+  const volta = 2 * Math.PI * raio;
+  const folga = dados.length > 1 ? 4 : 0;
+  const fatias = dados.map((d, i) => ({ ...d, cor: CORES_ROSCA[i % CORES_ROSCA.length]!, parte: d.valor / total, inicio: dados.slice(0, i).reduce((s, x) => s + x.valor, 0) / total }));
+  return (
+    <View accessibilityLabel={dados.map((d) => `${d.nome} ${formatBRL(d.valor)}`).join(', ')}>
+      <View className="items-center justify-center">
+        <Svg width={180} height={180}>
+          {fatias.map((f) => (
+            <Circle key={f.nome} cx={90} cy={90} r={raio} fill="none" stroke={f.cor} strokeWidth={28} strokeDasharray={[Math.max(1, f.parte * volta - folga), volta]} strokeDashoffset={-f.inicio * volta} transform="rotate(-90 90 90)" />
+          ))}
+        </Svg>
+        <View pointerEvents="none" style={{ position: 'absolute' }} className="items-center">
+          <Texto v="dado" style={{ fontSize: 18, lineHeight: 24 }}>
+            {formatBRLCompacto(total)}
+          </Texto>
+          <Texto v="legenda" cor="inkSoft">
+            {centro}
+          </Texto>
+        </View>
+      </View>
+      <View className="mt-4 gap-2">
+        {fatias.map((f) => (
+          <View key={f.nome} className="flex-row items-center gap-2.5">
+            <View style={{ width: 12, height: 12, borderRadius: 4, backgroundColor: f.cor }} />
+            <Texto v="corpo" numberOfLines={1} style={{ flex: 1, fontSize: 14 }}>
+              {f.nome}
+            </Texto>
+            <Texto v="dado" cor="inkSoft" style={{ fontSize: 14 }}>
+              {Math.round(f.parte * 100)}%
+            </Texto>
+            <Texto v="dado" className="text-right" style={{ fontSize: 14, minWidth: 96 }}>
+              {formatBRL(f.valor)}
+            </Texto>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }

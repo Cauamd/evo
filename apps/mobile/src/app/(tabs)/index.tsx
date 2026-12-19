@@ -1,9 +1,9 @@
 import { deltaPercent, formatBRL, saudacao, vocabLabel } from '@evo/core';
-import { useAuth, useBusinessProfile, useCompany, useCompanyProfile, useDashboardMetrics, useFeature, useFirstSteps, useModules, useNotifications, usePermissions, useSalesSummary, useVocab } from '@evo/data';
+import { useAuth, useBusinessProfile, useCompany, useCompanyProfile, useDashboardMetrics, useFeature, useFirstSteps, useModules, useNotifications, usePermissions, useSalesBreakdown, useSalesSummary, useVocab } from '@evo/data';
 import { useRouter } from 'expo-router';
-import { Bell, CalendarDays, Check, CircleAlert, Circle, Fingerprint, PackageOpen, TrendingUp, Users, Wallet } from 'lucide-react-native';
+import { Bell, CalendarDays, Check, CircleAlert, Circle, Fingerprint, TrendingUp, Users, Wallet } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { useBiometria } from '@/lib/biometria';
 import { useFilaVendas } from '@/lib/fila-vendas';
@@ -14,7 +14,8 @@ import { nomeDoUsuario } from '@/ui/casca/ContaSheet';
 import { AtalhosDoPerfil } from '@/ui/inicio/AtalhosDoPerfil';
 import { MeuPainel } from '@/ui/inicio/MeuPainel';
 import { SeletorUnidade } from '@/ui/inicio/SeletorUnidade';
-import { BarrasH, BarrasMensais, Botao, Card, Icone, Indicador, Roda, Sheet, Skeleton, Texto, Vazio } from '@/ui/evo';
+import { AtalhosRapidos, Carrossel, MaisVendidos, PorCategoria } from '@/ui/inicio/Painel';
+import { BarrasMensais, Botao, Card, Chips, Icone, Indicador, Roda, Sheet, Skeleton, Texto, TituloSecao, Vazio } from '@/ui/evo';
 import { MarcaEmpresa } from '@/ui/marca/Marca';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -39,6 +40,8 @@ export default function Inicio() {
   const mm = String(mes).padStart(2, '0');
   const fimDoMes = String(new Date(ano, mes, 0).getDate()).padStart(2, '0');
   const doMes = useSalesSummary(`${ano}-${mm}-01`, `${ano}-${mm}-${fimDoMes}`, 'day', comPainel && has('reports'));
+  const doAno = useSalesBreakdown({ from: `${ano}-01-01`, to: `${ano}-12-31`, group: 'month' }, comPainel);
+  const [metrica, setMetrica] = useState<'faturado' | 'lucro'>('faturado');
   const entrou = doMes.data?.receivedCents ?? null;
   const avisos = useNotifications();
   const { pendentes } = useFilaVendas();
@@ -56,6 +59,13 @@ export default function Inicio() {
   const novos = (avisos.data ?? []).filter((n) => !n.read);
   const m = metricas.data;
   const variacao = m ? deltaPercent(m.monthTotalCents, m.prevTotalCents) : null;
+
+  // Lucro por mês só existe para quem vê custo.
+  const lucroPorMes = Array.from({ length: 12 }, (_, i) => {
+    const x = doAno.data?.byPeriod.find((b) => b.period.slice(0, 7) === `${ano}-${String(i + 1).padStart(2, '0')}`);
+    return x ? x.totalCents - (x.costCents ?? 0) : 0;
+  });
+  const verLucro = metrica === 'lucro' && !!m && m.yearProfitCents !== null;
 
   const passos = [
     { rotulo: 'Cadastrar o primeiro produto', feito: !!feitos?.produto, rota: '/produtos/form', visivel: feitos?.produto != null },
@@ -139,14 +149,7 @@ export default function Inicio() {
           <Skeleton className="h-[148px] rounded-kpi" />
         ) : (
           <>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              snapToInterval={largura + 12}
-              decelerationRate="fast"
-              className="-mx-4"
-              contentContainerClassName="gap-3 px-4"
-              accessibilityLabel="Indicadores">
+            <Carrossel largura={largura}>
               <Indicador escuro largura={largura} rotulo={`Vendido em ${MESES[mes - 1]!.toLowerCase()}`} valor={formatBRL(m.monthTotalCents)} icone={Wallet}>
                 <View className="flex-row flex-wrap items-center gap-x-3">
                   {variacao !== null ? (
@@ -196,36 +199,47 @@ export default function Inicio() {
               {m.customersCount !== null ? (
                 <Indicador largura={largura} rotulo={vocabLabel('Clientes', vocab)} valor={String(m.customersCount)} icone={Users} />
               ) : null}
-              {m.lowStockCount !== null ? (
-                <Indicador largura={largura} rotulo="Estoque baixo" valor={`${m.lowStockCount} ${m.lowStockCount === 1 ? vocab.product : vocab.products}`} icone={PackageOpen}>
-                  <Pressable accessibilityRole="link" onPress={() => router.push(rota('/estoque'))}>
-                    <Texto v="legenda" cor="indigo" peso={500}>
-                      Ver estoque
-                    </Texto>
-                  </Pressable>
-                </Indicador>
-              ) : null}
-            </ScrollView>
+            </Carrossel>
+
+            <AtalhosRapidos acabando={has('stock') ? m.lowStockCount : null} funil={has('funnel') && canScreen('funnel')} />
 
             <AtalhosDoPerfil />
 
-            <Card className="gap-2">
-              <Texto v="h4">Vendas por mês</Texto>
-              {m.yearTotalCents > 0 ? (
-                <BarrasMensais key={`${ano}-${mes}`} valores={m.yearByMonth} atual={mes - 1} />
-              ) : (
-                <Texto v="legenda" cor="inkSoft">
-                  Sem vendas em {ano} ainda. Quando você vender, o gráfico aparece aqui.
-                </Texto>
-              )}
-            </Card>
-
-            {m.topProducts.length ? (
+            <View>
+              <TituloSecao>Vendas por mês</TituloSecao>
               <Card className="gap-3">
-                <Texto v="h4">Mais vendidos no mês</Texto>
-                <BarrasH dados={m.topProducts.map((p) => ({ nome: p.name, valor: p.totalCents }))} />
+                {m.yearProfitCents !== null ? (
+                  <Chips
+                    rotulo="Métrica do gráfico"
+                    quebrar
+                    valor={metrica}
+                    onChange={setMetrica}
+                    opcoes={[
+                      { id: 'faturado', rotulo: 'Faturamento' },
+                      { id: 'lucro', rotulo: 'Lucro' },
+                    ]}
+                  />
+                ) : null}
+                {m.yearTotalCents > 0 ? (
+                  <>
+                    <BarrasMensais key={`${ano}-${mes}`} valores={verLucro ? lucroPorMes : m.yearByMonth} atual={mes - 1} rotuloUnidade={verLucro ? 'de lucro' : 'faturado'} />
+                    <Texto v="legenda" cor="inkSoft">
+                      Toque nas barras para ver o valor de cada mês.
+                    </Texto>
+                  </>
+                ) : (
+                  <Texto v="legenda" cor="inkSoft">
+                    Sem vendas em {ano} ainda. Quando você vender, o gráfico aparece aqui.
+                  </Texto>
+                )}
               </Card>
-            ) : null}
+
+              <TituloSecao acao={<Texto v="legenda" cor="inkSoft">em {ano}</Texto>}>Mais vendidos</TituloSecao>
+              {doAno.data ? <MaisVendidos itens={doAno.data.topProducts.slice(0, 5)} /> : <Skeleton className="h-40 rounded-card" />}
+
+              <TituloSecao acao={<Texto v="legenda" cor="inkSoft">em {ano}</Texto>}>Vendas por categoria</TituloSecao>
+              {doAno.data ? <PorCategoria categorias={doAno.data.byCategory} /> : <Skeleton className="h-40 rounded-card" />}
+            </View>
           </>
         )}
 

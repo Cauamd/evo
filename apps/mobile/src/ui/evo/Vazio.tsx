@@ -27,7 +27,7 @@ export function Vazio({ icone, titulo, texto, acao }: { icone: LucideIcon; titul
       <Texto v="legenda" cor="inkSoft" className="mt-1.5 text-center">
         {texto}
       </Texto>
-      {acao ? <View className="mt-5 self-stretch items-center">{acao}</View> : null}
+      {acao ? <View className="mt-5 flex-row justify-center">{acao}</View> : null}
     </Card>
   );
 }
