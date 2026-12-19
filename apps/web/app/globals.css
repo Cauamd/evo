@@ -289,6 +289,163 @@ body {
     0 0 0 4px rgba(168, 163, 227, 0.25);
 }
 
+/* ---------- Página de planos: cards ---------- */
+:root {
+  --plan-radius: 24px;
+}
+/* Um só elemento arredondado por card: fundo, borda e sombra herdam o mesmo raio */
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: var(--plan-radius);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.plan-card > * {
+  min-width: 0;
+  box-sizing: border-box;
+}
+.plan-card__body {
+  flex: 1;
+  min-width: 0;
+}
+/* Rodapé igual em todos os planos: mesma margem, largura e altura do botão */
+.plan-card__footer {
+  margin-top: 24px;
+  width: 100%;
+}
+/* Botão fino dos planos (cards e modal de assinatura): altura fixa, uma linha só */
+.plan-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px; /* toque */
+  padding: 0 16px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 768px) {
+  .plan-btn {
+    height: 40px;
+  }
+}
+.plan-card__footer {
+  container-type: inline-size;
+}
+.plan-card__cta {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+/* card estreito: texto longo ("Aguardando confirmação") cabe em uma linha com 13px */
+@container (max-width: 190px) {
+  .plan-card__cta {
+    font-size: 13px;
+    padding: 0 8px;
+  }
+}
+.plan-card--deluxe {
+  --card-bg: #15173f;
+  isolation: isolate;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(180deg, #1b1e4a 0%, #12143a 100%) padding-box,
+    linear-gradient(135deg, #5f63f2 0%, #a8a3e3 45%, #eaedfe 70%, #8fa8ff 100%) border-box;
+  box-shadow: 0 6px 20px rgba(98, 80, 255, 0.12);
+}
+/* Brilho do Deluxe: feixe diagonal de largura média que atravessa o card a cada 6s.
+   Anima só transform/opacity; entra e sai fora do card com opacidade 0, então não há corte nem salto.
+   --beam-shift (PlanCard) soma ao curso o deslocamento do skew no topo/base do card, que é alto:
+   assim o feixe começa e termina fora do card em todas as alturas. */
+.plan-card--deluxe {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--plan-radius);
+  isolation: isolate;
+}
+/* conteúdo acima do feixe (a âncora aria-hidden do overlay continua absolute) */
+.plan-card--deluxe > :not([aria-hidden]) {
+  position: relative;
+  z-index: 2;
+}
+.plan-card--deluxe::after {
+  content: "";
+  position: absolute;
+  top: -25%;
+  left: 0;
+  width: 28%;
+  height: 150%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.05) 25%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(255, 255, 255, 0.05) 75%,
+    transparent 100%
+  );
+  filter: blur(3px);
+  transform: translateX(calc(-150% - var(--beam-shift, 0px))) skewX(-18deg);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: deluxe-beam 6s cubic-bezier(0.45, 0.05, 0.25, 1) infinite;
+}
+/* fora da tela: pausa (data-offscreen é ligado por IntersectionObserver no PlanCard) */
+.plan-card--deluxe[data-offscreen]::after {
+  animation-play-state: paused;
+}
+@keyframes deluxe-beam {
+  0% {
+    transform: translateX(calc(-150% - var(--beam-shift, 0px))) skewX(-18deg);
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  34% {
+    opacity: 1;
+  }
+  40% {
+    transform: translateX(calc(450% + var(--beam-shift, 0px))) skewX(-18deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(calc(450% + var(--beam-shift, 0px))) skewX(-18deg);
+    opacity: 0;
+  }
+}
+@media (hover: hover) {
+  .plan-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(20, 20, 60, 0.08);
+  }
+  .plan-card--deluxe:hover {
+    box-shadow: 0 8px 24px rgba(98, 80, 255, 0.14);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plan-card {
+    transition: none;
+  }
+  .plan-card--deluxe::after {
+    animation: none;
+    display: none;
+  }
+}
+
 /* ───────────── Marca própria (Deluxe, T9): tema e densidade ───────────── */
 html[data-density="compacta"] #conteudo {
   zoom: 0.93;

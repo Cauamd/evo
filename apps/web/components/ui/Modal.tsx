@@ -12,7 +12,7 @@ const FOCUSABLE =
   'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 /** Prende o foco dentro do container, fecha com Esc e devolve o foco ao sair */
-function useFocusTrap(open: boolean, ref: React.RefObject<HTMLElement | null>, onClose: () => void) {
+export function useFocusTrap(open: boolean, ref: React.RefObject<HTMLElement | null>, onClose: () => void) {
   const closeRef = useRef(onClose);
   // atualiza depois da renderização (ler/escrever ref durante o render quebra a regra do React)
   useEffect(() => {
