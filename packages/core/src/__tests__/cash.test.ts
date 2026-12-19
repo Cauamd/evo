@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CASH_KIND_LABEL, cashDifference, cashSummary } from '../cash';
+import { CASH_KIND_LABEL, cashDifference, cashSummary, withdrawalLimitMessage } from '../cash';
 
 describe('caixa', () => {
   const entries = [
@@ -39,5 +39,13 @@ describe('texto do fechamento', () => {
     expect(cashDifferenceText(-500)).toMatch(/^Faltaram R\$\s5,00$/);
     expect(cashDifferenceText(200)).toMatch(/^Sobraram R\$\s2,00$/);
     expect(cashDifferenceText(0)).toBe('Bateu certinho');
+  });
+
+  it('sangria: não passa do dinheiro na gaveta', () => {
+    expect(withdrawalLimitMessage(5000, 50000)).toMatch(/^Só tem R\$\s?50,00 na gaveta/);
+    expect(withdrawalLimitMessage(5000, 5000)).toBeNull();
+    expect(withdrawalLimitMessage(5000, 4999)).toBeNull();
+    // gaveta negativa (dado antigo): trata como zero
+    expect(withdrawalLimitMessage(-45000, 100)).toMatch(/^Só tem R\$\s?0,00 na gaveta/);
   });
 });
