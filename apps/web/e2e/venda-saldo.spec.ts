@@ -18,10 +18,10 @@ test("venda mostra o saldo real do estoque, acima de 10 e depois de uma entrada"
 
   // Entrada de 5: o saldo vai a 20
   await page.goto("/estoque");
-  await page.getByRole("row", { name: /Camiseta saldo/ }).getByRole("button", { name: /Entrada/ }).click();
-  const entrada = page.getByRole("dialog", { name: "Entrada de estoque" });
-  await entrada.getByLabel("Quantidade que chegou").fill("5");
-  await entrada.getByRole("button", { name: "Registrar entrada" }).click();
+  await page.getByRole("row", { name: /Camiseta saldo/ }).getByRole("button", { name: "Dar entrada em Camiseta saldo" }).click();
+  const entrada = page.getByRole("dialog", { name: "Movimentar estoque" });
+  await entrada.getByLabel("Quantidade").fill("5");
+  await entrada.getByRole("button", { name: "Salvar movimentação" }).click();
   await expect(page.getByText("Entrada registrada")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("row", { name: /Camiseta saldo/ })).toContainText("20 un");
 
