@@ -1,7 +1,8 @@
 import { decodeCsvBytes } from '@evo/core';
 import * as DocumentPicker from 'expo-document-picker';
-import { File } from 'expo-file-system';
 import Papa from 'papaparse';
+
+import { lerBytes } from './arquivo';
 
 export interface PlanilhaLida {
   nome: string;
@@ -30,7 +31,7 @@ export async function escolherPlanilha(): Promise<PlanilhaLida | null> {
     throw new Error('No app, importe um arquivo .csv: no Excel use Arquivo, Salvar como, CSV. Para importar o .xlsx direto, use o Evo no navegador.');
   if (!minusculo.endsWith('.csv') && !minusculo.endsWith('.txt')) throw new Error('Use um arquivo .csv (planilha salva como CSV).');
   if ((arq.size ?? 0) > 5_000_000) throw new Error('O arquivo é grande demais. Divida a planilha em partes menores.');
-  const bytes = await new File(arq.uri).bytes();
+  const bytes = await lerBytes(arq.uri);
   const texto = decodeCsvBytes(bytes);
   const lido = Papa.parse<string[]>(texto, { skipEmptyLines: 'greedy', delimiter: '' });
   const matriz = lido.data.map((linha) => linha.map((c) => String(c ?? '')));
