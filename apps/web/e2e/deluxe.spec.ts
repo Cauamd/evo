@@ -53,3 +53,18 @@ test("deluxe: configurações em abas e chamado no suporte", async ({ page }) =>
   await form.getByRole("button", { name: "Enviar" }).click();
   await expect(page.getByText(/Chamado nº 1 aberto/)).toBeVisible({ timeout: 15_000 });
 });
+
+test("deluxe: importa o extrato, cria um lançamento e ignora outro", async ({ page }) => {
+  await contaComEmpresa(page, unique("extrato"), "Loja do Extrato");
+  await page.goto("/conciliacao");
+  await expect(page.getByText("Nenhum extrato importado")).toBeVisible({ timeout: 15_000 });
+  await page.getByLabel("Arquivo do extrato").setInputFiles("public/exemplos/extrato.ofx");
+  await expect(page.getByText(/lançamentos? importados?/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("listbox", { name: "Lançamentos do extrato" }).getByRole("option").first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Criar lançamento" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Criar e conciliar" }).click();
+  await expect(page.getByText("Lançamento criado e conciliado")).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Ignorar" }).click();
+  await expect(page.getByRole("radio", { name: /Ignorados\s*1/ })).toBeVisible({ timeout: 15_000 });
+});

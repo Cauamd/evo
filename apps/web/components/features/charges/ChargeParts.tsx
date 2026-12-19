@@ -95,7 +95,7 @@ export function ChargeModal({ onClose, preset }: { onClose: () => void; preset?:
     setErrors({});
     criar.mutate(r.data, {
       onSuccess: (c) => {
-        toast.success(`Cobrança nº ${c.number} criada`, { description: "Agora é só mandar para o cliente." });
+        toast.success(`Cobrança #${c.number} criada`, { description: "Agora é só mandar para o cliente." });
         setCreated(c);
       },
       onError: (e) => toast.error(errorText(e)),
@@ -212,7 +212,7 @@ export function ChargeDetail({ charge, onClose }: { charge: Charge; onClose: () 
     <Modal
       open
       onClose={onClose}
-      title={`Cobrança nº ${charge.number}`}
+      title={`Cobrança #${charge.number}`}
       description={`${charge.customerName} · ${CHARGE_METHOD_LABEL[charge.method]} · vence ${formatDate(charge.dueOn)}`}
       footer={
         <>
@@ -227,7 +227,7 @@ export function ChargeDetail({ charge, onClose }: { charge: Charge; onClose: () 
     >
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <span className="t-data text-[24px] text-ink">{brl(charge.amountCents)}</span>
+          <span className="t-kpi text-ink">{brl(charge.amountCents)}</span>
           <ChargeBadge charge={charge} />
         </div>
         <p className="text-[14px] text-ink-soft">{charge.description}</p>
@@ -261,7 +261,7 @@ export function ChargeDetail({ charge, onClose }: { charge: Charge; onClose: () 
       <ConfirmDialog
         open={confirmar}
         onClose={() => setConfirmar(false)}
-        title={`Cancelar a cobrança nº ${charge.number}?`}
+        title={`Cancelar a cobrança #${charge.number}?`}
         description="A cobrança é cancelada também no Asaas e o link para de funcionar. Não dá para desfazer."
         confirmLabel="Cancelar cobrança"
         onConfirm={() => cancelar.mutate(charge.id, { onSuccess: () => toast("Cobrança cancelada"), onError: (e) => toast.error(errorText(e)) })}

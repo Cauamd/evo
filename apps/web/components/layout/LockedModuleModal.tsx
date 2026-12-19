@@ -211,8 +211,10 @@ function PreviewShape() {
  */
 export function FeaturePreview({ feature, children }: { feature: FeatureId; children?: ReactNode }) {
   const open = useLockModal((s) => s.openFeature);
+  const allowed = useFeature(feature);
   const f = featureById(feature);
   const plan = minPlanForFeature(feature);
+  if (allowed && children) return <>{children}</>;
   return (
     <div className="relative">
       <div className="sticky top-3 z-20 mb-5 flex flex-col gap-3 rounded-card border border-indigo/15 bg-white/95 p-4 shadow-[var(--shadow-soft-md)] backdrop-blur sm:flex-row sm:items-center sm:p-5" role="region" aria-label="Recurso bloqueado">

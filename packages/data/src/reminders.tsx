@@ -101,3 +101,42 @@ export function useSetCustomerRemindersPaused() {
     onSuccess: () => Promise.all(['customers', 'customer', 'reminders-today'].map((k) => qc.invalidateQueries({ queryKey: [k, companyId] }))),
   });
 }
+
+/** Uma linha da fila inteira: o que está agendado, saiu, foi pulado ou deixou de valer. */
+export interface ReminderQueueItem {
+  id: string;
+  customerId: string;
+  kind: ReminderKind;
+  scheduledAt: string;
+  sentAt: string | null;
+  status: 'pending' | 'sent' | 'skipped' | 'canceled';
+}
+
+/** Fila completa (a RLS já limita a quem cuida de vendas, caixa ou clientes). */
+export function useReminderQueue(opts: { customerId?: string; enabled?: boolean } = {}) {
+  const { client, active } = useCompany();
+  const companyId = active?.id ?? null;
+  return useQuery({
+    queryKey: ['reminders-today', companyId, 'queue', opts.customerId ?? null],
+    enabled: !!companyId && (opts.enabled ?? true),
+    queryFn: async (): Promise<ReminderQueueItem[]> => {
+      let q = client
+        .from('reminder_queue')
+        .select('id, customer_id, kind, scheduled_at, sent_at, status')
+        .eq('company_id', companyId!)
+        .order('scheduled_at', { ascending: false })
+        .limit(opts.customerId ? 8 : 40);
+      if (opts.customerId) q = q.eq('customer_id', opts.customerId);
+      const { data, error } = await q;
+      if (error) fail(error);
+      return (data ?? []).map((r) => ({
+        id: r.id,
+        customerId: r.customer_id,
+        kind: r.kind as ReminderKind,
+        scheduledAt: r.scheduled_at,
+        sentAt: r.sent_at,
+        status: r.status as ReminderQueueItem['status'],
+      }));
+    },
+  });
+}

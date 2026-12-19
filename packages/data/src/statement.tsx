@@ -65,7 +65,7 @@ function useInvalidarExtrato() {
   const qc = useQueryClient();
   const companyId = active?.id ?? null;
   return () =>
-    Promise.all(['statement-lines', 'reconcile-candidates', 'expenses', 'dre', 'cash-flow'].map((k) => qc.invalidateQueries({ queryKey: [k, companyId] })));
+    Promise.all(['statement-lines', 'statement-imports', 'reconcile-candidates', 'expenses', 'dre', 'cash-flow'].map((k) => qc.invalidateQueries({ queryKey: [k, companyId] })));
 }
 
 export function useImportStatement() {
@@ -117,5 +117,34 @@ export function useCreateEntryFromLine() {
       if (error) fail(error);
     },
     onSuccess: () => invalidar(),
+  });
+}
+
+/** Arquivo de extrato já importado. */
+export interface StatementImport {
+  id: string;
+  fileName: string;
+  source: 'ofx' | 'csv';
+  total: number;
+  added: number;
+  createdAt: string;
+}
+
+export function useStatementImports(enabled = true) {
+  const { client, active } = useCompany();
+  const companyId = active?.id ?? null;
+  return useQuery({
+    queryKey: ['statement-imports', companyId],
+    enabled: !!companyId && enabled,
+    queryFn: async (): Promise<StatementImport[]> => {
+      const { data, error } = await client
+        .from('statement_imports')
+        .select('id, file_name, source, lines_total, lines_new, created_at')
+        .eq('company_id', companyId!)
+        .order('created_at', { ascending: false })
+        .limit(20);
+      if (error) fail(error);
+      return (data ?? []).map((i) => ({ id: i.id, fileName: i.file_name, source: i.source as 'ofx' | 'csv', total: i.lines_total, added: i.lines_new, createdAt: i.created_at }));
+    },
   });
 }
