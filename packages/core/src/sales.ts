@@ -49,6 +49,15 @@ export function saleTotals(
   return { subtotalCents, totalCents: subtotalCents - discountCents + surchargeCents };
 }
 
+/**
+ * Quanto de uma venda foi pago numa forma de pagamento (filtro da lista de vendas, decisão D5): a venda dividida
+ * continua na lista, mas o total soma só a parte paga naquela forma. Sem filtro ("todas"), é o total da venda.
+ */
+export function paidWithMethodCents(sale: { totalCents: Cents; payments: { method: string; amountCents: Cents }[] }, method: string): Cents {
+  if (method === 'todas') return sale.totalCents;
+  return sale.payments.filter((p) => p.method === method).reduce((s, p) => s + p.amountCents, 0);
+}
+
 /** Desconto em % sobre um valor, em centavos. */
 export function discountFromPercent(baseCents: Cents, percent: number): Cents {
   if (!Number.isFinite(percent) || percent <= 0) return 0;

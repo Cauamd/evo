@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { ChevronRight, Copy, ExternalLink, MessageCircle, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { PAYMENT_METHODS, addDays, formatDateTime, formatDate, formatQuantity, isoDay, monthStart, paymentLabel, profitOf, receiptMessage, receiptUrl, receiveMethodLabel, startOfDayISO, whatsAppShareUrl, type PaymentMethod } from "@evo/core";
+import { PAYMENT_METHODS, addDays, formatDateTime, formatDate, formatQuantity, isoDay, monthStart, paidWithMethodCents, paymentLabel, profitOf, receiptMessage, receiptUrl, receiveMethodLabel, startOfDayISO, whatsAppShareUrl, type PaymentMethod } from "@evo/core";
 import { useCancelSale, useCompany, useModules, usePermissions, useSaleCosts, useSales, type Sale } from "@evo/data";
 import { useQueryParam } from "@/lib/useQuery";
 import { brl, cn } from "@/lib/format";
@@ -249,11 +249,14 @@ function SalesInner() {
     [sales, q, status, method],
   );
   const confirmed = filtered.filter((s) => s.status === "confirmed");
-  const total = confirmed.reduce((s, x) => s + x.totalCents, 0);
+  // Com filtro de pagamento, o total soma só a parte paga naquela forma (a venda dividida continua na lista).
+  const parts = confirmed.map((s) => ({ sale: s, part: paidWithMethodCents(s, method) }));
+  const total = parts.reduce((sum, x) => sum + x.part, 0);
   const periodProfit = costs.data
     ? profitOf(
         total,
-        confirmed.reduce((s, x) => s + (costs.data.get(x.id) ?? 0), 0),
+        // O custo da venda entra na mesma proporção da parte paga naquela forma.
+        parts.reduce((sum, x) => sum + (x.sale.totalCents > 0 ? Math.round(((costs.data.get(x.sale.id) ?? 0) * x.part) / x.sale.totalCents) : 0), 0),
       )
     : null;
   const { sorted, key, dir, toggle } = useSort(filtered, "date", { date: (s) => s.soldAt, customer: (s) => s.customerName ?? "", total: (s) => s.totalCents }, "desc");
@@ -300,6 +303,7 @@ function SalesInner() {
             <p className="t-kpi mt-1">
               <CountUp value={k.value} format={k.fmt} duration={0.6} />
             </p>
+            {k.label === "Total vendido" && method !== "todas" && <p className="t-caption mt-1 text-ink-soft">Só a parte paga em {paymentLabel(method)}</p>}
             {k.label === "Total vendido" && periodProfit && confirmed.length > 0 && <ProfitLine profit={periodProfit.profitCents / 100} percent={periodProfit.percent} className="mt-1 text-[13px]" />}
           </Card>
         ))}
