@@ -9,10 +9,10 @@ import {
 import { useLocalSearchParams } from 'expo-router';
 import { Paperclip } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { Page } from '@/ui/casca/Page';
-import { Botao, Campo, Card, Carregando, ErroTela, Selo, Texto } from '@/ui/evo';
+import { Botao, Campo, Card, Carregando, ErroTela, Selo, Texto, avisar } from '@/ui/evo';
 
 /** Conversa de um chamado (F4 T12). */
 export default function Chamado() {
@@ -68,7 +68,7 @@ export default function Chamado() {
               try {
                 await Linking.openURL(await anexo.mutateAsync(t.attachmentPath!));
               } catch (e) {
-                Alert.alert('Não deu certo', e instanceof Error ? e.message : 'Tente de novo.');
+                avisar('Não deu certo', { detalhe: e instanceof Error ? e.message : 'Tente de novo.', tom: 'erro' });
               }
             }}
           />
@@ -105,7 +105,7 @@ export default function Chamado() {
               { ticketId: t.id, body: texto },
               {
                 onSuccess: () => setTexto(''),
-                onError: (e) => Alert.alert('Não deu certo', e.message),
+                onError: (e) => avisar('Não deu certo', { detalhe: e.message, tom: 'erro' }),
               },
             )
           }

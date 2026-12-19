@@ -103,7 +103,7 @@ export default function Inicio() {
         ) : null}
 
         {/* F4 T3: o funcionário vê o painel dele (vendas, meta, comissão e tarefas). */}
-        {!dono && active ? <MeuPainel largura={largura} /> : null}
+        {!dono && active ? <MeuPainel /> : null}
 
         {faltaOnboarding ? (
           <Card className="gap-3">
