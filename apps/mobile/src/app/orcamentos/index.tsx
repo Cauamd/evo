@@ -8,6 +8,7 @@ import {
   isoDay,
   quoteEffectiveStatus,
   quotePublicUrl,
+  quoteCanBeShared,
   quoteWhatsAppMessage,
   whatsappShareLink,
   type PaymentMethod,
@@ -80,12 +81,16 @@ export default function Orcamentos() {
           const tom: TomSelo = s === 'approved' || s === 'paid' ? 'sucesso' : s === 'declined' || s === 'expired' ? 'erro' : 'neutro';
           return (
             <Deslizavel
-              aEsquerda={{
-                rotulo: 'WhatsApp',
-                icone: MessageCircle,
-                tom: 'sucesso',
-                onAcao: () => enviar(q),
-              }}
+              aEsquerda={
+                quoteCanBeShared(q.status)
+                  ? {
+                      rotulo: 'WhatsApp',
+                      icone: MessageCircle,
+                      tom: 'sucesso',
+                      onAcao: () => enviar(q),
+                    }
+                  : undefined
+              }
             >
               <Linha
                 titulo={`#${q.number} · ${q.customerName ?? 'Sem cliente'}`}
@@ -153,7 +158,7 @@ function Detalhe({ orcamento: q, aoFechar, podeVender, aoEnviar }: { orcamento: 
             {erro ? <Aviso tom="erro" texto={erro} /> : null}
             {podeVirar ? <Botao titulo={`Virar venda de ${formatBRL(q.totalCents)}`} cheio tamanho="lg" carregando={converter.isPending} onPress={() => void virar()} /> : null}
             {q.saleId ? <Botao titulo="Ver a venda" variante="secundario" cheio onPress={() => (fechar(), router.push(rota(`/vendas/${q.saleId}`)))} /> : null}
-            <Botao titulo="Enviar pelo WhatsApp" variante="secundario" cheio onPress={() => aoEnviar(q)} />
+            {quoteCanBeShared(q.status) ? <Botao titulo="Enviar pelo WhatsApp" variante="secundario" cheio onPress={() => aoEnviar(q)} /> : null}
           </View>
         ) : undefined
       }
