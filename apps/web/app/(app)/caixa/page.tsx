@@ -4,7 +4,7 @@ import { Suspense, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowDownCircle, ArrowUpCircle, Lock, LockOpen } from "lucide-react";
 import { toast } from "sonner";
-import { cashDifference, cashSign, cashSummary, type CashEntryKind, type CashMethod, type CashSummary } from "@evo/core";
+import { cashDifference, cashSign, cashSummary, type CashEntryKind, type CashMethod, type CashSummary, withdrawalLimitMessage } from "@evo/core";
 import { useCashMove, useCashSessions, useCloseCash, useModuleLevel, useOpenCash, usePermissions, useSaleCosts, useSales, type CashSession, type Sale } from "@evo/data";
 import { useQueryParam } from "@/lib/useQuery";
 import { brl, cn, dateTimeBR } from "@/lib/format";
@@ -99,13 +99,15 @@ function OpenCash() {
   );
 }
 
-function MoveModal({ type, onClose }: { type: "withdrawal" | "deposit" | null; onClose: () => void }) {
+function MoveModal({ type, drawerCents, onClose }: { type: "withdrawal" | "deposit" | null; drawerCents: number; onClose: () => void }) {
   const [amount, setAmount] = useState(0);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const move = useCashMove();
   const save = async () => {
     if (!type) return;
+    const over = type === "withdrawal" ? withdrawalLimitMessage(drawerCents, amount) : null;
+    if (over) return setError(over);
     try {
       await move.mutateAsync({ kind: type, amountCents: amount, note });
       toast.success(type === "withdrawal" ? `Sangria de ${money(amount)} registrada` : `Suprimento de ${money(amount)} registrado`);
@@ -136,8 +138,15 @@ function MoveModal({ type, onClose }: { type: "withdrawal" | "deposit" | null; o
       }
     >
       <div className="space-y-4">
-        <Field label="Valor" htmlFor="cx-mv">
-          <CentsInput id="cx-mv" value={amount} onChange={setAmount} />
+        <Field label="Valor" htmlFor="cx-mv" hint={type === "withdrawal" ? `Na gaveta agora: ${money(Math.max(0, drawerCents))}` : undefined}>
+          <CentsInput
+            id="cx-mv"
+            value={amount}
+            onChange={(v) => {
+              setAmount(v);
+              setError("");
+            }}
+          />
         </Field>
         <Field label="Motivo" htmlFor="cx-note">
           <Input id="cx-note" maxLength={80} value={note} onChange={(e) => setNote(e.target.value)} placeholder={type === "withdrawal" ? "Depósito no banco" : "Reforço de troco"} />
@@ -397,7 +406,7 @@ function CashInner() {
           <Callout tone="info" title="Toda venda recebida cai aqui sozinha">
             Venda cancelada ou que volta para “a receber” sai como estorno.{advanced ? " No fechamento você confere o dinheiro contado e vê a diferença." : " Para conferir o dinheiro contado e ver a diferença no fechamento, use o nível Avançado."}
           </Callout>
-          <MoveModal type={move} onClose={() => setMove(null)} />
+          <MoveModal type={move} drawerCents={s.expectedCashCents} onClose={() => setMove(null)} />
           <CloseModal open={closing} onClose={() => setClosing(false)} session={open} profit={profit} />
         </>
       )}
