@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildSalePayload,
   changeFor,
+  paidWithMethodCents,
   checkSale,
   customerIndicators,
   customerRow,
@@ -208,5 +209,20 @@ describe('limites de digitação do produto', () => {
   });
   it('o limite em si é aceito', () => {
     expect(productSchema.safeParse({ ...base, minStock: 9_999_999, initialStock: 9_999_999, priceCents: 9_999_999_999 }).success).toBe(true);
+  });
+});
+
+describe('filtro de vendas por forma de pagamento', () => {
+  const dividida = { totalCents: 10000, payments: [{ method: 'pix', amountCents: 4000 }, { method: 'cash', amountCents: 6000 }] };
+  it('soma só a parte paga na forma escolhida', () => {
+    expect(paidWithMethodCents(dividida, 'pix')).toBe(4000);
+    expect(paidWithMethodCents(dividida, 'cash')).toBe(6000);
+    expect(paidWithMethodCents(dividida, 'store_credit')).toBe(0);
+  });
+  it('sem filtro vale o total da venda', () => {
+    expect(paidWithMethodCents(dividida, 'todas')).toBe(10000);
+  });
+  it('venda no fiado entra pelo valor do fiado', () => {
+    expect(paidWithMethodCents({ totalCents: 5000, payments: [{ method: 'store_credit', amountCents: 5000 }] }, 'store_credit')).toBe(5000);
   });
 });
