@@ -2,7 +2,7 @@ import { FUNNEL_STAGES, formatBRL, whatsappLink, type FunnelStage } from '@evo/c
 import { useCustomerStats, useCustomers, useModules, useSetCustomerStage, useWritable, type Customer } from '@evo/data';
 import { useRouter } from 'expo-router';
 import { ArrowRightLeft, MessageCircle, Workflow } from 'lucide-react-native';
-import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
@@ -50,6 +50,20 @@ export default function Funil() {
     return ativos.filter((c) => c.stage === e && (!t || c.name.toLowerCase().includes(t))).sort((a, b) => b.stageSince.localeCompare(a.stageSince));
   };
 
+  const etapaEm = (px: number, py: number) => areas.current.find((a) => px >= a.x && px <= a.x + a.w && py >= a.y - 12 && py <= a.y + a.h + 12)?.etapa ?? null;
+  // O gesto não pode ser refeito no meio do arraste (a tela redesenha ao pegar o cartão): os cartões recebem
+  // sempre estas mesmas funções, que leem as ações do momento.
+  const acoes = useRef<AcoesArraste | null>(null);
+  const [arraste] = useState<AcoesArraste>(() => ({
+    comecar: (c) => acoes.current?.comecar(c),
+    passar: (px, py) => acoes.current?.passar(px, py),
+    soltar: (c, px, py) => acoes.current?.soltar(c, px, py),
+    cancelar: () => acoes.current?.cancelar(),
+  }));
+  useEffect(() => {
+    acoes.current = { comecar, passar: (px, py) => setSobre(etapaEm(px, py)), soltar, cancelar };
+  });
+
   if (!carregandoModulos && !has('funnel'))
     return (
       <Page titulo="Funil" voltar>
@@ -61,7 +75,7 @@ export default function Funil() {
     setAtual(i);
     trilho.current?.scrollTo({ x: i * coluna, animated: true });
   };
-  const trocar = async (c: Customer, para: FunnelStage) => {
+  async function trocar(c: Customer, para: FunnelStage) {
     if (c.stage === para) return;
     try {
       await mover.mutateAsync({ id: c.id, stage: para });
@@ -70,20 +84,22 @@ export default function Funil() {
     } catch (e) {
       avisar('Não deu para mover agora', { detalhe: textoErro(e), tom: 'erro' });
     }
-  };
-  const etapaEm = (px: number, py: number) => areas.current.find((a) => px >= a.x && px <= a.x + a.w && py >= a.y - 12 && py <= a.y + a.h + 12)?.etapa ?? null;
-  const comecar = (c: Customer) => {
+  }
+  function comecar(c: Customer) {
     toque();
     areas.current = [];
     for (const s of FUNNEL_STAGES) abas.current[s.value]?.measureInWindow((ax, ay, w, h) => areas.current.push({ etapa: s.value, x: ax, y: ay, w, h }));
     setArrastando(c);
-  };
-  const soltar = (c: Customer, px: number, py: number) => {
-    const e = etapaEm(px, py);
+  }
+  function cancelar() {
     setArrastando(null);
     setSobre(null);
+  }
+  function soltar(c: Customer, px: number, py: number) {
+    const e = etapaEm(px, py);
+    cancelar();
     if (e) void trocar(c, e);
-  };
+  }
 
   return (
     <>
@@ -157,7 +173,7 @@ export default function Funil() {
                       </View>
                     ) : (
                       lista.slice(0, quantos).map((c) => (
-                        <CartaoFunil key={c.id} c={c} totalCents={compras?.get(c.id)?.totalCents ?? 0} arrasta={escreve} apagado={arrastando?.id === c.id} x={x} y={y} onComecar={comecar} onPassar={(px, py) => setSobre(etapaEm(px, py))} onSoltar={soltar} onMover={() => setAlvo(c)} />
+                        <CartaoFunil key={c.id} c={c} totalCents={compras?.get(c.id)?.totalCents ?? 0} arrasta={escreve} apagado={arrastando?.id === c.id} x={x} y={y} arraste={arraste} onMover={() => setAlvo(c)} />
                       ))
                     )}
                     {lista.length > quantos ? <Botao titulo={`Ver mais ${Math.min(LOTE, lista.length - quantos)}`} variante="fantasma" onPress={() => setLotes({ ...lotes, [s.value]: quantos + LOTE })} /> : null}
@@ -170,7 +186,7 @@ export default function Funil() {
       </Page>
       {arrastando ? (
         <Portal>
-          <Fantasma x={x} y={y} largura={coluna} nome={arrastando.name} totalCents={compras?.get(arrastando.id)?.totalCents ?? 0} />
+          <Fantasma x={x} y={y} largura={Math.min(260, coluna)} nome={arrastando.name} totalCents={compras?.get(arrastando.id)?.totalCents ?? 0} />
         </Portal>
       ) : null}
       <Sheet aberta={!!alvo} aoFechar={() => setAlvo(null)} titulo="Mover para…" descricao={alvo?.name}>
@@ -207,14 +223,18 @@ export default function Funil() {
 }
 
 type Pos = SharedValue<number>;
+type AcoesArraste = { comecar: (c: Customer) => void; passar: (x: number, y: number) => void; soltar: (c: Customer, x: number, y: number) => void; cancelar: () => void };
 
-function CartaoFunil({ c, totalCents, arrasta, apagado, x, y, onComecar, onPassar, onSoltar, onMover }: { c: Customer; totalCents: number; arrasta: boolean; apagado: boolean; x: Pos; y: Pos; onComecar: (c: Customer) => void; onPassar: (x: number, y: number) => void; onSoltar: (c: Customer, x: number, y: number) => void; onMover: () => void }) {
+function CartaoFunil({ c, totalCents, arrasta, apagado, x, y, arraste, onMover }: { c: Customer; totalCents: number; arrasta: boolean; apagado: boolean; x: Pos; y: Pos; arraste: AcoesArraste; onMover: () => void }) {
   const router = useRouter();
   const wa = whatsappLink(c.phone, `Olá, ${c.name.split(' ')[0]}!`);
   const d = dias(c.stageSince);
-  const comecar = () => onComecar(c);
-  const soltar = (px: number, py: number) => onSoltar(c, px, py);
-  const gesto = Gesture.Pan()
+  const gesto = useMemo(() => {
+    const comecar = () => arraste.comecar(c);
+    const soltar = (px: number, py: number) => arraste.soltar(c, px, py);
+    const passar = arraste.passar;
+    const cancelar = arraste.cancelar;
+    return Gesture.Pan()
     .enabled(arrasta)
     .activateAfterLongPress(280)
     .onStart((e) => {
@@ -225,11 +245,13 @@ function CartaoFunil({ c, totalCents, arrasta, apagado, x, y, onComecar, onPassa
     .onUpdate((e) => {
       x.set(e.absoluteX);
       y.set(e.absoluteY);
-      scheduleOnRN(onPassar, e.absoluteX, e.absoluteY);
+      scheduleOnRN(passar, e.absoluteX, e.absoluteY);
     })
     .onFinalize((e, ok) => {
       if (ok) scheduleOnRN(soltar, e.absoluteX, e.absoluteY);
+      else scheduleOnRN(cancelar);
     });
+  }, [c, arrasta, arraste, x, y]);
   return (
     <Card className={`flex-row items-center p-0 ${apagado ? 'opacity-30' : ''}`}>
       <GestureDetector gesture={gesto}>
@@ -261,11 +283,11 @@ function Miolo({ nome, detalhe }: { nome: string; detalhe: string }) {
   );
 }
 
-/** Cópia do cartão que segue o dedo, por cima de tudo. */
+/** Cópia do cartão que segue o dedo, por cima de tudo e abaixo dele para não esconder a etapa. */
 function Fantasma({ x, y, largura, nome, totalCents }: { x: Pos; y: Pos; largura: number; nome: string; totalCents: number }) {
-  const estilo = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() - largura / 2 }, { translateY: y.get() - 36 }, { rotate: '1.5deg' }] }));
+  const estilo = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() - largura / 2 }, { translateY: y.get() + 14 }, { rotate: '1.5deg' }] }));
   return (
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: largura }, estilo]}>
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: largura, pointerEvents: 'none' }, estilo]}>
       <Card className="border-2 border-lav-deco p-3.5">
         <Miolo nome={nome} detalhe={formatBRL(totalCents)} />
       </Card>
