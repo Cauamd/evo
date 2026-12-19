@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, MapPin } from "lucide-react";
@@ -62,7 +62,8 @@ export function CustomerForm({ open, onClose, customer, onSaved, quick }: { open
   const docValue = useWatch({ control, name: "document" });
   const { data: dups = [] } = useDuplicateCustomers(open ? phoneValue : "", open ? docValue : "", customer?.id);
 
-  useEffect(() => {
+  // Antes da pintura: quem digita logo ao abrir não perde o que escreveu.
+  useLayoutEffect(() => {
     if (!open) return;
     setCepState("idle");
     reset(customer ? toValues(customer) : emptyCustomer);
