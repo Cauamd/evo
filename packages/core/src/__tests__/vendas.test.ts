@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildSalePayload,
   changeFor,
+  paidWithMethodCents,
   checkSale,
   customerIndicators,
   customerRow,
@@ -189,5 +190,20 @@ describe('datas', () => {
   it('data pura e no fuso de SP', () => {
     expect(formatDate('2026-12-07')).toBe('07/12/2026');
     expect(formatDate('2026-12-07T02:00:00Z')).toBe('06/12/2026');
+  });
+});
+
+describe('filtro de vendas por forma de pagamento', () => {
+  const dividida = { totalCents: 10000, payments: [{ method: 'pix', amountCents: 4000 }, { method: 'cash', amountCents: 6000 }] };
+  it('soma só a parte paga na forma escolhida', () => {
+    expect(paidWithMethodCents(dividida, 'pix')).toBe(4000);
+    expect(paidWithMethodCents(dividida, 'cash')).toBe(6000);
+    expect(paidWithMethodCents(dividida, 'store_credit')).toBe(0);
+  });
+  it('sem filtro vale o total da venda', () => {
+    expect(paidWithMethodCents(dividida, 'todas')).toBe(10000);
+  });
+  it('venda no fiado entra pelo valor do fiado', () => {
+    expect(paidWithMethodCents({ totalCents: 5000, payments: [{ method: 'store_credit', amountCents: 5000 }] }, 'store_credit')).toBe(5000);
   });
 });
