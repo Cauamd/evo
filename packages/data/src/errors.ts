@@ -47,6 +47,8 @@ export function dataMessage(
     case '22023':
     case 'P0001':
       return INGLES.test(msg) || !msg ? 'Confira os dados e tente de novo.' : msg;
+    case '22003':
+      return 'Um dos números é grande demais. Confira os valores e as quantidades.';
     case 'PGRST116':
       return 'Não encontrado.';
     default:

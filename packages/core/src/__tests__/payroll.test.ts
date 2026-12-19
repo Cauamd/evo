@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PAYROLL_SHOWN_LABEL, computePayroll, payrollDueDate, payrollShownStatus, periodLabel } from '../payroll';
+import { PAYROLL_SHOWN_LABEL, computePayroll, employeeProblems, payrollDueDate, payrollShownStatus, periodLabel } from '../payroll';
 
 describe('folha', () => {
   const base = { amountCents: 200000, commissionPct: 5, salesCents: 20000, advancesCents: 15000, discountsCents: 1000, payType: 'monthly' as const };
@@ -32,5 +32,26 @@ describe('situação da folha na tela', () => {
     expect(payrollShownStatus('paid', '2026-12-05', '2026-12-19')).toBe('paid');
     expect(payrollShownStatus('canceled', '2026-12-05', '2026-12-19')).toBe('canceled');
     expect(PAYROLL_SHOWN_LABEL.late).toBe('Atrasado');
+  });
+});
+
+describe('cadastro da pessoa da equipe', () => {
+  const ok = { name: 'Ana', payType: 'monthly' as const, amountCents: 150000, commissionPct: '5', payDay: '5' };
+  it('cadastro certo não tem problema', () => {
+    expect(employeeProblems(ok)).toEqual({});
+    expect(employeeProblems({ ...ok, commissionPct: '2,5' })).toEqual({});
+    expect(employeeProblems({ ...ok, payType: 'commission', amountCents: 0 })).toEqual({});
+  });
+  it('diz qual campo está errado', () => {
+    expect(employeeProblems({ ...ok, commissionPct: '150', payDay: '45', amountCents: 0 })).toEqual({
+      amount: 'Informe o salário.',
+      commissionPct: 'A comissão vai de 0 a 100%.',
+      payDay: 'O dia do pagamento vai de 1 a 31.',
+    });
+    expect(employeeProblems({ ...ok, name: '  ' }).name).toBe('Informe o nome.');
+    expect(employeeProblems({ ...ok, payType: 'daily', amountCents: 0 }).amount).toBe('Informe o valor da diária.');
+    expect(employeeProblems({ ...ok, payDay: '0' }).payDay).toBeDefined();
+    expect(employeeProblems({ ...ok, payDay: '5,5' }).payDay).toBeDefined();
+    expect(employeeProblems({ ...ok, commissionPct: 'abc' }).commissionPct).toBeDefined();
   });
 });
