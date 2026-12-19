@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { Texto } from './Texto';
 
-export type TomSelo = 'aviso' | 'erro' | 'sucesso' | 'neutro' | 'indigo';
+export type TomSelo = 'aviso' | 'erro' | 'sucesso' | 'neutro' | 'indigo' | 'info';
 
 const ESTILO: Record<TomSelo, { fundo: string; cor: ColorToken }> = {
   aviso: { fundo: 'bg-aviso/25', cor: 'avisoInk' },
@@ -11,6 +11,7 @@ const ESTILO: Record<TomSelo, { fundo: string; cor: ColorToken }> = {
   sucesso: { fundo: 'bg-sucesso/20', cor: 'sucessoInk' },
   neutro: { fundo: 'bg-indigo/10', cor: 'inkSoft' },
   indigo: { fundo: 'bg-indigo', cor: 'lavClara' },
+  info: { fundo: 'bg-info/10', cor: 'infoInk' },
 };
 
 /** Etiqueta pequena de estado (Cancelada, Quitado, Em estoque...). */
