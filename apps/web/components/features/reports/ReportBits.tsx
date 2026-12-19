@@ -3,10 +3,11 @@
 import type { ReactNode } from "react";
 import { Download, Printer } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { FeatureGate } from "@/components/layout/LockedModuleModal";
 import { Field, Input } from "@/components/ui/Field";
 import { Card, CountUp } from "@/components/ui/primitives";
 import { FilterChips } from "@/components/ui/Table";
-import { cn, dateBR, fromInputDate, toInputDate } from "@/lib/format";
+import { MONTHS_SHORT, cn, dateBR, fromInputDate, toInputDate } from "@/lib/format";
 
 export interface Range {
   from: string; // yyyy-mm-dd
@@ -22,11 +23,6 @@ export function presetRange(p: "mes" | "3m" | "ano" | "12m"): Range {
   if (p === "3m") return { from: iso(new Date(now.getFullYear(), now.getMonth() - 2, 1)), to };
   if (p === "ano") return { from: iso(new Date(now.getFullYear(), 0, 1)), to };
   return { from: iso(new Date(now.getFullYear() - 1, now.getMonth() + 1, 1)), to };
-}
-
-export function inRange(dateIso: string, r: Range) {
-  const t = +new Date(dateIso);
-  return t >= +new Date(fromInputDate(r.from)) - 12 * 3600_000 && t <= +new Date(fromInputDate(r.to)) + 12 * 3600_000;
 }
 
 export function RangePicker({ range, onChange, preset, onPreset }: { range: Range; onChange: (r: Range) => void; preset: string; onPreset: (p: "mes" | "3m" | "ano" | "12m" | "custom") => void }) {
@@ -58,12 +54,16 @@ export function RangePicker({ range, onChange, preset, onPreset }: { range: Rang
 export function ReportActions({ onCsv, disabled }: { onCsv: () => void; disabled?: boolean }) {
   return (
     <>
-      <Button variant="secondary" icon={<Printer className="h-4 w-4" strokeWidth={1.75} />} onClick={() => window.print()} disabled={disabled}>
-        Imprimir
-      </Button>
-      <Button variant="primary" icon={<Download className="h-4 w-4" strokeWidth={1.75} />} onClick={onCsv} disabled={disabled}>
-        Exportar CSV
-      </Button>
+      <FeatureGate feature="exportar-pdf" compact title="Imprimir / PDF">
+        <Button variant="secondary" icon={<Printer className="h-4 w-4" strokeWidth={1.75} />} onClick={() => window.print()} disabled={disabled}>
+          Imprimir / PDF
+        </Button>
+      </FeatureGate>
+      <FeatureGate feature="exportar-excel" compact title="Exportar para Excel">
+        <Button variant="primary" icon={<Download className="h-4 w-4" strokeWidth={1.75} />} onClick={onCsv} disabled={disabled}>
+          Exportar para Excel
+        </Button>
+      </FeatureGate>
     </>
   );
 }
@@ -92,26 +92,8 @@ export function PrintHeader({ title, range, filters }: { title: string; range: R
   );
 }
 
-/** Agrupa por dia (até ~2 meses) ou por mês */
-export function groupSeries<T>(items: T[], getDate: (t: T) => string, getValue: (t: T) => number, range: Range) {
-  const from = new Date(fromInputDate(range.from));
-  const to = new Date(fromInputDate(range.to));
-  const days = Math.round((+to - +from) / 86_400_000);
-  const byDay = days <= 62;
-  const buckets = new Map<string, { label: string; value: number }>();
-  const cur = new Date(from);
-  const MS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-  while (cur <= to) {
-    const k = byDay ? toInputDate(cur.toISOString()) : `${cur.getFullYear()}-${cur.getMonth()}`;
-    if (!buckets.has(k)) buckets.set(k, { label: byDay ? `${String(cur.getDate()).padStart(2, "0")}/${String(cur.getMonth() + 1).padStart(2, "0")}` : `${MS[cur.getMonth()]}${cur.getFullYear() !== to.getFullYear() ? `/${String(cur.getFullYear()).slice(2)}` : ""}`, value: 0 });
-    if (byDay) cur.setDate(cur.getDate() + 1);
-    else cur.setMonth(cur.getMonth() + 1, 1);
-  }
-  for (const it of items) {
-    const d = new Date(getDate(it));
-    const k = byDay ? toInputDate(d.toISOString()) : `${d.getFullYear()}-${d.getMonth()}`;
-    const b = buckets.get(k);
-    if (b) b.value = Math.round((b.value + getValue(it)) * 100) / 100;
-  }
-  return { data: [...buckets.values()], byDay };
+/** 'AAAA-MM-DD' -> '19/12' (por dia) ou 'dez/26' (por mês) */
+export function periodLabel(period: string, group: "day" | "month") {
+  const [y, m, d] = period.split("-");
+  return group === "day" ? `${d}/${m}` : `${MONTHS_SHORT[Number(m) - 1]}/${y.slice(2)}`;
 }

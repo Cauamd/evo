@@ -8,7 +8,7 @@ import { useUI, type OnboardingStep } from "@/lib/store/ui";
 import { ProgressBar } from "@/components/ui/primitives";
 import { confetti } from "@/components/ui/Confetti";
 import { cn } from "@/lib/format";
-import { useBusinessProfile, useFeature, useModules, usePermissions, useVocab } from "@evo/data";
+import { useBusinessProfile, useCashSessions, useCustomers, useEmployees, useFeature, useModules, usePermissions, useProducts, useSales, useSuppliers, useVocab } from "@evo/data";
 
 type Item = { id: OnboardingStep; label: string; href: string; time: string };
 
@@ -32,10 +32,21 @@ function useItems(): Item[] {
   }, [vocab, profile, modules]);
 }
 
+/** Marca pelo que já existe na conta, então vale em qualquer aparelho. */
+function useDone(): Record<OnboardingStep, boolean> {
+  const { data: products } = useProducts();
+  const { data: customers } = useCustomers();
+  const { data: sales } = useSales({ limit: 5 });
+  const { data: suppliers } = useSuppliers();
+  const { data: employees } = useEmployees();
+  const { data: cash } = useCashSessions();
+  return { produto: !!products?.length, cliente: !!customers?.length, venda: !!sales?.length, fornecedor: !!suppliers?.length, funcionario: !!employees?.length, caixa: !!cash?.length };
+}
+
 /** "Primeiros passos": recolhível, marca sozinho, comemora ao completar */
 export function Checklist() {
   const ITEMS = useItems();
-  const onboarding = useUI((s) => s.onboarding);
+  const onboarding = useDone();
   const collapsed = useUI((s) => s.checklistCollapsed);
   const hidden = useUI((s) => s.checklistHidden);
   const set = useUI((s) => s.set);
@@ -44,15 +55,18 @@ export function Checklist() {
   const done = ITEMS.filter((i) => onboarding[i.id]).length;
   const complete = done === ITEMS.length;
   const ref = useRef<HTMLDivElement>(null);
+  const started = useRef(false);
   const celebrated = useRef(complete);
 
   useEffect(() => {
+    if (done > 0 && !complete) started.current = true;
     if (complete && !celebrated.current) {
       celebrated.current = true;
+      if (!started.current) return;
       const r = ref.current?.getBoundingClientRect();
       if (r) confetti(r.left + r.width / 2, r.top + 40);
     }
-  }, [complete]);
+  }, [complete, done]);
 
   if (hidden) return null;
 
