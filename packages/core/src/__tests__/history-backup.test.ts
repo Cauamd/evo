@@ -17,6 +17,8 @@ import {
 describe('histórico', () => {
   it('mostra valores em português', () => {
     expect(historyValueText('price_cents', 2500)).toBe(formatBRL(2500));
+    expect(historyValueText('quantity', -2, 'loss · caixa amassada')).toBe('Perda · caixa amassada');
+    expect(historyValueText('quantity', 5, 'carga de teste')).toBe('carga de teste');
     expect(historyValueText('active', false)).toBe('Não');
     expect(historyValueText('status', 'canceled')).toBe('Cancelada');
     expect(historyValueText('quantity', 5)).toBe('+5');

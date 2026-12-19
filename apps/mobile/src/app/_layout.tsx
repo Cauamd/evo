@@ -1,6 +1,6 @@
 import '../../global.css';
 
-import { AuthProvider, CompanyProvider, limitKindOf, moduleLockedOf, useAuth, useCompany } from '@evo/data';
+import { AuthProvider, CompanyProvider, limitKindOf, moduleLockedOf, useAuth, useCompany, useSubscription } from '@evo/data';
 import { LIMIT_LABEL, isSessionError, moduleInfo } from '@evo/core';
 import { colors } from '@evo/ui-tokens';
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -96,7 +96,11 @@ export default function RootLayout() {
 function Navegacao() {
   const { ready, session } = useAuth();
   const { loading, companies } = useCompany();
-  if (!ready || (session && loading)) return <Carregando />;
+  // Espera o plano na primeira abertura: sem ele, a tela travada piscava como liberada e o banco recusava a consulta.
+  const { isLoading: semPlano } = useSubscription();
+  const [abriu, setAbriu] = useState(false);
+  if (!ready || (session && (loading || (semPlano && !abriu)))) return <Carregando />;
+  if (session && !abriu) setAbriu(true);
   const logado = !!session;
   const temEmpresa = logado && companies.length > 0;
 

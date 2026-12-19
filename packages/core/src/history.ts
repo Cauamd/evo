@@ -1,3 +1,4 @@
+import { ADJUSTMENT_REASONS } from './catalog';
 import { formatDate } from './dates';
 import { formatBRL } from './money';
 
@@ -52,7 +53,8 @@ const SALE_STATUS: Record<string, string> = { confirmed: 'Confirmada', canceled:
 
 /** Valor de um campo do histórico em texto para a tela. */
 export function historyValueText(field: string, value: unknown, text?: string | null): string {
-  if (text) return text;
+  // O banco guarda o código do motivo do ajuste ("loss · caixa amassada"); a tela mostra "Perda".
+  if (text) return text.replace(/^(\w+)(?= ·|$)/, (c) => ADJUSTMENT_REASONS.find((r) => r.value === c)?.label ?? c);
   if (value === null || value === undefined || value === '') return '—';
   if (field.endsWith('_cents')) return formatBRL(Number(value));
   if (field === 'active') return value ? 'Sim' : 'Não';

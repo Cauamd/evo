@@ -11,7 +11,7 @@ import { PageLista } from '@/ui/casca/PageLista';
 import { AReceberMes } from '@/ui/cobranca/AReceberMes';
 import { PainelLembretes } from '@/ui/cobranca/PainelLembretes';
 import { TOM_COBRANCA } from '@/ui/cobranca/tom';
-import { TravaRecurso } from '@/ui/casca/Liberar';
+import { TelaBloqueada, TravaRecurso } from '@/ui/casca/Liberar';
 import { Aviso, Botao, Busca, Chips, ErroTela, Estat, Linha, ListaSkeleton, Selo, Texto, Vazio } from '@/ui/evo';
 
 type Aba = 'lista' | 'receber' | 'lembretes';
@@ -43,13 +43,7 @@ export default function Cobrancas() {
   const pagasNoMes = data.filter((c) => c.status === 'paid' && c.paidAt && isoDay(new Date(c.paidAt)).slice(0, 7) === hoje.slice(0, 7));
   const soma = (l: Charge[]) => l.reduce((t, c) => t + c.amountCents, 0);
 
-  if (!permitido)
-    return (
-      <Page titulo="Cobranças" voltar>
-        <Vazio icone={QrCode} titulo="Faz parte do plano Deluxe" texto="Cobre por Pix, boleto ou cartão na sua conta Asaas e o fiado é baixado sozinho quando o cliente paga." />
-        <Botao titulo="Ver planos" cheio onPress={() => router.push(rota('/planos'))} />
-      </Page>
-    );
+  if (!permitido) return <TelaBloqueada titulo="Cobranças" recurso="cobranca" />;
 
   const abas = (
     <Chips

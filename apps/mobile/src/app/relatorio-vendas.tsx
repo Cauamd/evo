@@ -8,7 +8,7 @@ import { compartilharCsv, reais } from '@/lib/csv';
 import { SemAcesso } from '@/ui/casca/Liberar';
 import { PageLista } from '@/ui/casca/PageLista';
 import { BarrasH, Botao, Card, ErroTela, LinhaDado, ListaSkeleton, Lucro, PeriodoChips, Seletor, Sheet, Texto, TituloSecao, Vazio, periodoDe } from '@/ui/evo';
-import { CartaoVenda, fiadoAberto, resumoItens } from '@/ui/vendas/CartaoVenda';
+import { CartaoVenda, fiadoAberto } from '@/ui/vendas/CartaoVenda';
 
 function Cartao({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (

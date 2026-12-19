@@ -1,11 +1,10 @@
 import { PAYABLE_STATUS_LABEL, formatBRL, formatDate, isoDay, isoFromBR, mascararData, payableDueText, payableStatus, payableTotals, type PayableStatus } from '@evo/core';
 import { useAccountsPayable, useAddPayable, useFeature, useMarkAccountPaid, useModules, usePermissions, type Payable } from '@evo/data';
-import { useRouter } from 'expo-router';
 import { CheckCheck, Plus, WalletCards } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { rota } from '@/lib/ir';
+import { TelaBloqueada } from '@/ui/casca/Liberar';
 import { Page } from '@/ui/casca/Page';
 import { PageLista } from '@/ui/casca/PageLista';
 import { Aviso, Botao, Campo, CampoMoeda, Confirmar, Deslizavel, ErroTela, Linha, ListaSkeleton, Selo, Sheet, Texto, Vazio, type TomSelo } from '@/ui/evo';
@@ -14,7 +13,6 @@ const TOM: Record<PayableStatus, TomSelo> = { paid: 'sucesso', overdue: 'erro', 
 
 /** Contas a pagar: plano Completo, só o dono. */
 export default function Pagar() {
-  const router = useRouter();
   const permitido = useFeature('contas-pagar');
   const { isOwner } = usePermissions();
   // Contas lançadas e compras ainda não pagas, na mesma lista e nos mesmos totais (P2).
@@ -37,12 +35,7 @@ export default function Pagar() {
         <Vazio icone={WalletCards} titulo="Só o dono vê as contas" texto="Peça ao dono da empresa para lançar e acompanhar." />
       </Page>
     );
-  if (!permitido)
-    return (
-      <Page titulo="Contas a pagar" voltar>
-        <Vazio icone={WalletCards} titulo="Faz parte do plano Completo" texto="Lance aluguel, fornecedores e boletos e veja o que vence primeiro." acao={<Botao titulo="Ver planos" onPress={() => router.push(rota('/planos'))} />} />
-      </Page>
-    );
+  if (!permitido) return <TelaBloqueada titulo="Contas a pagar" recurso="contas-pagar" />;
 
   const t = payableTotals(data, hoje);
   const ordem = [...data].sort((a, b) => Number(!!a.paidAt) - Number(!!b.paidAt) || a.dueOn.localeCompare(b.dueOn));
