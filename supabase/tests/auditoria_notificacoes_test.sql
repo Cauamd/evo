@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(23);
+select plan(28);
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-0000000000b1', 'dona-aud@teste.dev', now(), '{"name": "Dona Aud"}'),
@@ -38,6 +38,17 @@ select is((select detail ->> 'reason' from public.audit_logs where action = 'sal
 select public.set_company_settings(:'empresa', '{"permissions": {"see_costs": true}}'::jsonb);
 select is((select count(*)::int from public.audit_logs where action = 'settings.permissions'), 1, 'mudança de permissões registrada');
 select is((select count(*)::int from public.audit_logs where action = 'module.toggle'), 0, 'configuração inicial de módulos não polui o registro');
+
+-- Regra de venda sem estoque (issue #116): só registra quando o valor efetivo muda
+select is((select count(*)::int from public.audit_logs where action = 'settings.stock_policy'), 0, 'mudar só permissões não registra a regra de estoque');
+select public.set_company_settings(:'empresa', '{"stock_policy": "warn"}'::jsonb);
+select is((select count(*)::int from public.audit_logs where action = 'settings.stock_policy'), 0, 'gravar o padrão (avisar) sem mudar não registra');
+select public.set_company_settings(:'empresa', '{"stock_policy": "block"}'::jsonb);
+select is((select (detail ->> 'before') || '>' || (detail ->> 'after') from public.audit_logs where action = 'settings.stock_policy'), 'warn>block', 'bloquear a venda registra antes e depois');
+select public.set_company_settings(:'empresa', '{"stock_policy": "block"}'::jsonb);
+select is((select count(*)::int from public.audit_logs where action = 'settings.stock_policy'), 1, 'repetir o mesmo valor não duplica');
+select public.set_company_settings(:'empresa', '{"stock_policy": "warn"}'::jsonb);
+select is((select count(*)::int from public.audit_logs where action = 'settings.stock_policy'), 2, 'voltar para avisar também registra');
 
 select is((select user_name from public.audit_entries(:'empresa') where action = 'sale.cancel'), 'Dona Aud', 'mostra o nome de quem fez');
 select ok((select id from public.audit_entries(:'empresa', 1)) is not null, 'limite da lista');
