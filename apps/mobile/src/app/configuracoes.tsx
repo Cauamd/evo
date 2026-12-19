@@ -1,4 +1,4 @@
-import { EXPORT_KINDS, SEGMENTS, companyProfileSchema, exportFileName, exportHeader, exportRows, formatDate, maskDocument, mascararTelefone, planDisplayName, subscriptionBanner, type CompanyProfileValues, type ExportKind } from '@evo/core';
+import { EVO_CONTACT, EXPORT_KINDS, SEGMENTS, companyProfileSchema, evoWhatsAppLink, exportFileName, exportHeader, exportRows, formatDate, maskDocument, mascararTelefone, planDisplayName, subscriptionBanner, type CompanyProfileValues, type ExportKind } from '@evo/core';
 import {
   useAuth,
   useCancelCompanyDeletion,
@@ -15,16 +15,23 @@ import {
   useWritable,
 } from '@evo/data';
 import { zodResolver } from '@hookform/resolvers/zod';
+import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
+import { AtSign, Building2, CirclePlay, Download, FileSpreadsheet, Gem, Info, Landmark, LifeBuoy, ListChecks, LogOut, MessageCircle, Palette, ShieldCheck, Sparkle, Tags, Trash2, Undo2, UserX, UsersRound } from 'lucide-react-native';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { compartilharCsv } from '@/lib/csv';
+import { mudarGuia } from '@/lib/guia';
 import { rota } from '@/lib/ir';
+import { INSTAGRAM_EVO } from '@/lib/vitrine';
 import { Page } from '@/ui/casca/Page';
-import { Aviso, Botao, Campo, Card, Chip, ErroTela, Sheet, Skeleton, Texto } from '@/ui/evo';
-import { SecaoAtalhos, SecaoMeuPerfil } from '@/ui/perfil/MeuPerfil';
+import { Aviso, Botao, Campo, Chip, ErroTela, Selo, Sheet, Skeleton, Texto, TituloSecao, avisar } from '@/ui/evo';
+import { FolhaCategorias } from '@/ui/perfil/Categorias';
+import { GrupoAjustes, LinhaAjuste } from '@/ui/perfil/LinhaAjuste';
+import { SecaoMeuPerfil } from '@/ui/perfil/MeuPerfil';
+import { SecaoSeguranca } from '@/ui/perfil/Seguranca';
 
 type TextoCampo = Exclude<keyof CompanyProfileValues, 'segment'>;
 type Apagar = 'empresa' | 'conta' | null;
@@ -38,23 +45,14 @@ const ESTADO: Record<string, string> = {
   canceled: 'Cancelada',
 };
 
-function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
-  return (
-    <View className="gap-2">
-      <Texto v="tag" cor="inkSoft" accessibilityRole="header" style={{ textTransform: 'uppercase' }}>
-        {titulo}
-      </Texto>
-      {children}
-    </View>
-  );
-}
+const abrirFora = (url: string) => void Linking.openURL(url).catch(() => avisar('Não deu para abrir', { tom: 'erro' }));
 
 /** Configurações: dados da empresa, regras do funcionário, assinatura, seus dados e exclusão (LGPD). */
 export default function Configuracoes() {
   const router = useRouter();
   const { active } = useCompany();
   const dono = active?.role === 'owner';
-  const marcaPropria = useFeature('marca-propria');
+  const cobranca = useFeature('cobranca');
   const { has } = useModules();
   const escreve = useWritable();
   const { signOut } = useAuth();
@@ -67,6 +65,7 @@ export default function Configuracoes() {
   const desfazerExclusao = useCancelCompanyDeletion();
   const apagarConta = useDeleteMyAccount();
 
+  const [categorias, setCategorias] = useState(false);
   const [editando, setEditando] = useState(false);
   const [apagar, setApagar] = useState<Apagar>(null);
   const [frase, setFrase] = useState('');
@@ -163,84 +162,88 @@ export default function Configuracoes() {
           {agendada ? <Aviso tom="erro" texto={`Esta empresa será excluída em ${formatDate(agendada)}. Até lá os dados só podem ser lidos e baixados.`} /> : null}
 
           <SecaoMeuPerfil />
+        </View>
 
-          <Secao titulo="Empresa">
-            <Card className="gap-1">
-              <Texto v="h4">{p.name}</Texto>
-              {p.document ? <Texto v="legenda" cor="inkSoft">{maskDocument(p.document)}</Texto> : null}
-              {p.phone ? <Texto v="legenda" cor="inkSoft">{mascararTelefone(p.phone)}</Texto> : null}
-              {p.email ? <Texto v="legenda" cor="inkSoft">{p.email}</Texto> : null}
-            </Card>
-            {dono ? (
-              <>
-                <Botao titulo="Editar dados da empresa" variante="secundario" cheio desabilitado={!escreve} onPress={() => setEditando(true)} />
-                <Botao titulo="Refazer o perfil do negócio" variante="fantasma" cheio onPress={() => router.push(rota('/bem-vindo'))} />
-              </>
-            ) : null}
-          </Secao>
+        <GrupoAjustes titulo="Empresa">
+          <LinhaAjuste
+            icone={Building2}
+            rotulo={p.name}
+            dica={[p.document ? maskDocument(p.document) : '', p.phone ? mascararTelefone(p.phone) : '', p.email ?? ''].filter(Boolean).join(' · ') || (dono ? 'Complete CPF ou CNPJ, telefone e e-mail' : undefined)}
+            {...(dono && escreve ? { onPress: () => setEditando(true) } : {})}
+          />
+          {dono ? <LinhaAjuste icone={Sparkle} rotulo="Perfil do negócio" dica="Tipo de trabalho, como vende e o que mais pesa" onPress={() => router.push(rota('/bem-vindo'))} /> : null}
+          {dono ? <LinhaAjuste icone={Palette} rotulo="Perfil e marca" dica="Logo, cores e cantos" onPress={() => router.push(rota('/marca'))} /> : null}
+          {dono ? <LinhaAjuste icone={UsersRound} rotulo="Usuários e convites" dica="Quem entra e o que cada pessoa pode fazer" onPress={() => router.push(rota('/equipe'))} /> : null}
+        </GrupoAjustes>
 
-          {dono ? (
-            <Secao titulo="Regras da empresa">
-              {has('stock') ? (
-                <View className="gap-2">
-                  <Texto v="corpo" peso={500}>
-                    Venda sem estoque
-                  </Texto>
-                  <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel="Venda sem estoque">
-                    <Chip rotulo="Avisar e deixar vender" ativo={p.settings.stockPolicy === 'warn'} onPress={() => void mudarRegra({ stockPolicy: 'warn' })} />
-                    <Chip rotulo="Bloquear a venda" ativo={p.settings.stockPolicy === 'block'} onPress={() => void mudarRegra({ stockPolicy: 'block' })} />
-                  </View>
-                </View>
-              ) : null}
-              <Texto v="corpo" peso={500}>
-                O que o funcionário pode fazer
-              </Texto>
-              <Texto v="legenda" cor="inkSoft">
-                Agora é por pessoa: em Usuários e convites, toque em Acesso e escolha o perfil (Gerente, Vendedor, Caixa, Estoquista) ou ajuste tela por tela.
-              </Texto>
-              <Botao titulo="Abrir Usuários e convites" variante="secundario" cheio onPress={() => router.push(rota('/equipe'))} />
-            </Secao>
-          ) : null}
+        <GrupoAjustes titulo="Plano" acao={assinatura.data ? <Selo texto={planDisplayName(assinatura.data)} tom="neutro" /> : undefined}>
+          <LinhaAjuste icone={Gem} rotulo="Ver planos" dica={banner?.title ?? (assinatura.data ? ESTADO[assinatura.data.state] : undefined)} onPress={() => router.push(rota('/planos'))} />
+        </GrupoAjustes>
 
-          {dono && marcaPropria ? (
-            <Secao titulo="Marca própria">
-              <Texto v="legenda" cor="inkSoft">
-                O app já usa o logo e a cor da sua empresa. Para mudar, use o computador.
-              </Texto>
-              <Botao titulo="Como mudar a marca" variante="fantasma" cheio onPress={() => router.push(rota('/marca'))} />
-            </Secao>
-          ) : null}
+        <SecaoSeguranca />
 
-          <SecaoAtalhos dono={dono} />
+        {dono && has('stock') ? (
+          <View>
+            <TituloSecao>Venda sem estoque</TituloSecao>
+            <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel="Venda sem estoque">
+              <Chip rotulo="Avisar e deixar vender" ativo={p.settings.stockPolicy === 'warn'} onPress={() => void mudarRegra({ stockPolicy: 'warn' })} />
+              <Chip rotulo="Bloquear a venda" ativo={p.settings.stockPolicy === 'block'} onPress={() => void mudarRegra({ stockPolicy: 'block' })} />
+            </View>
+          </View>
+        ) : null}
 
-          <Secao titulo="Assinatura">
-            <Card className="gap-1">
-              <Texto v="h4">{assinatura.data ? planDisplayName(assinatura.data) : 'Carregando…'}</Texto>
-              {/* Uma linha só: o aviso ("Teste grátis: faltam 14 dias") já diz o estado; sem aviso, mostra o estado. */}
-              {banner ? <Texto v="legenda" cor="inkSoft">{banner.title}</Texto> : assinatura.data ? <Texto v="legenda" cor="inkSoft">{ESTADO[assinatura.data.state] ?? ''}</Texto> : null}
-            </Card>
-            <Botao titulo="Ver planos" variante="secundario" cheio onPress={() => router.push(rota('/planos'))} />
-          </Secao>
+        <GrupoAjustes titulo="Cadastros">
+          {has('products') ? <LinhaAjuste icone={Tags} rotulo="Categorias de produto" onPress={() => setCategorias(true)} /> : null}
+          {dono && cobranca ? <LinhaAjuste icone={Landmark} rotulo="Conta de cobrança" dica="Sua conta Asaas para Pix e boleto" onPress={() => router.push(rota('/cobrancas/conta'))} /> : null}
+          {dono ? <LinhaAjuste icone={FileSpreadsheet} rotulo="Importar planilha" dica="Clientes, produtos e fornecedores" onPress={() => router.push(rota('/importar'))} /> : null}
+        </GrupoAjustes>
 
-          <Secao titulo="Seus dados e privacidade">
-            {dono ? (
-              <>
-                <Texto v="legenda" cor="inkSoft">
-                  Baixe suas planilhas antes de excluir qualquer coisa. Cada botão abre o Compartilhar do aparelho.
-                </Texto>
-                {EXPORT_KINDS.filter((k) => (k.value === 'customers' ? has('customers') : k.value === 'products' ? has('products') : k.value === 'sales' ? has('sales') : has('purchases'))).map((k) => (
-                  <Botao key={k.value} titulo={`Baixar ${k.label.toLowerCase()}`} variante="secundario" cheio carregando={baixando === k.value} onPress={() => void baixar(k.value)} />
-                ))}
-              </>
-            ) : null}
-            {dono && agendada ? (
-              <Botao titulo="Desfazer a exclusão da empresa" cheio carregando={desfazerExclusao.isPending} onPress={() => void desfazerExclusao.mutateAsync().catch((e: Error) => setErro(e.message))} />
-            ) : null}
-            {dono && !agendada ? <Botao titulo="Excluir esta empresa" variante="perigo" cheio onPress={() => (setErro(null), setApagar('empresa'))} /> : null}
-            <Botao titulo="Excluir minha conta" variante="fantasma" cheio onPress={() => (setErro(null), setApagar('conta'))} />
-          </Secao>
+        {dono ? (
+          <GrupoAjustes titulo="App">
+            <LinhaAjuste
+              icone={CirclePlay}
+              rotulo="Ver o tour de novo"
+              onPress={() => {
+                mudarGuia({ tourAberto: true });
+                router.dismissTo(rota('/'));
+              }}
+            />
+            <LinhaAjuste
+              icone={ListChecks}
+              rotulo="Mostrar primeiros passos"
+              onPress={() => {
+                mudarGuia({ passosEscondidos: false, passosRecolhidos: false });
+                avisar('Primeiros passos de volta no Início');
+              }}
+            />
+          </GrupoAjustes>
+        ) : null}
+
+        <GrupoAjustes titulo="Dados e privacidade">
+          {dono ? <LinhaAjuste icone={ShieldCheck} rotulo="Backup e histórico" dica="Cópias diárias e desfazer alterações" onPress={() => router.push(rota('/historico'))} /> : null}
+          {dono
+            ? EXPORT_KINDS.filter((k) => (k.value === 'customers' ? has('customers') : k.value === 'products' ? has('products') : k.value === 'sales' ? has('sales') : has('purchases'))).map((k) => (
+                <LinhaAjuste key={k.value} icone={Download} rotulo={`Baixar ${k.label.toLowerCase()}`} {...(baixando === k.value ? { dica: 'Preparando a planilha…' } : {})} desabilitado={baixando !== null} onPress={() => void baixar(k.value)} />
+              ))
+            : null}
+          {dono && agendada ? <LinhaAjuste icone={Undo2} rotulo="Desfazer a exclusão da empresa" desabilitado={desfazerExclusao.isPending} onPress={() => void desfazerExclusao.mutateAsync().catch((e: Error) => setErro(e.message))} /> : null}
+          {dono && !agendada ? <LinhaAjuste icone={Trash2} rotulo="Excluir esta empresa" dica="Agenda para daqui a 30 dias" perigo onPress={() => (setErro(null), setApagar('empresa'))} /> : null}
+          <LinhaAjuste icone={UserX} rotulo="Excluir minha conta" perigo onPress={() => (setErro(null), setApagar('conta'))} />
+        </GrupoAjustes>
+
+        <GrupoAjustes titulo="Sobre">
+          <LinhaAjuste icone={LifeBuoy} rotulo="Ajuda e suporte" onPress={() => router.push(rota('/suporte'))} />
+          <LinhaAjuste icone={MessageCircle} rotulo="Falar com a Evo" dica={EVO_CONTACT.whatsappLabel} onPress={() => abrirFora(evoWhatsAppLink('Olá! Quero saber mais sobre a Evo.'))} />
+          <LinhaAjuste icone={AtSign} rotulo="Instagram" dica={INSTAGRAM_EVO.rotulo} onPress={() => abrirFora(INSTAGRAM_EVO.url)} />
+          <LinhaAjuste icone={Info} rotulo={`Evo app ${Constants.expoConfig?.version ?? ''}`.trim()} dica="Seus dados ficam guardados na nuvem, iguais no app e no computador" />
+        </GrupoAjustes>
+
+        <View className="mt-6">
+          <Botao titulo="Sair da conta" variante="secundario" icone={LogOut} cheio onPress={() => void signOut()} />
         </View>
       </Page>
+
+      <FolhaCategorias aberta={categorias} aoFechar={() => setCategorias(false)} />
 
       <Sheet
         aberta={editando}

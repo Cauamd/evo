@@ -1,19 +1,21 @@
 import { deltaPercent, formatBRL, saudacao, vocabLabel } from '@evo/core';
-import { useAuth, useBusinessProfile, useCompany, useCompanyProfile, useDashboardMetrics, useFeature, useFirstSteps, useModules, useNotifications, usePermissions, useSalesBreakdown, useSalesSummary, useVocab } from '@evo/data';
+import { useAuth, useBusinessProfile, useCompany, useCompanyProfile, useDashboardMetrics, useFeature, useModules, useNotifications, usePermissions, useSalesBreakdown, useSalesSummary, useVocab } from '@evo/data';
 import { useRouter } from 'expo-router';
-import { Bell, CalendarDays, Check, CircleAlert, Circle, Fingerprint, TrendingUp, Users, Wallet } from 'lucide-react-native';
-import { useState } from 'react';
+import { Bell, CalendarDays, CircleAlert, TrendingUp, Users, Wallet } from 'lucide-react-native';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
-import { useBiometria } from '@/lib/biometria';
 import { useFilaVendas } from '@/lib/fila-vendas';
+import { alvoDoTour, medirAlvo, useGuia, type AlvoTour } from '@/lib/guia';
 import { rota } from '@/lib/ir';
-import { Page } from '@/ui/casca/Page';
+import { Page, type RolagemDaPage } from '@/ui/casca/Page';
 import { FaixaPlano } from '@/ui/casca/FaixaPlano';
 import { nomeDoUsuario } from '@/ui/casca/ContaSheet';
 import { AtalhosDoPerfil } from '@/ui/inicio/AtalhosDoPerfil';
 import { MeuPainel } from '@/ui/inicio/MeuPainel';
+import { PrimeirosPassos } from '@/ui/inicio/PrimeirosPassos';
 import { SeletorUnidade } from '@/ui/inicio/SeletorUnidade';
+import { Tour } from '@/ui/inicio/Tour';
 import { AtalhosRapidos, Carrossel, MaisVendidos, PorCategoria } from '@/ui/inicio/Painel';
 import { BarrasMensais, Botao, Card, Chips, Icone, Indicador, Roda, Sheet, Skeleton, Texto, TituloSecao, Vazio } from '@/ui/evo';
 import { MarcaEmpresa } from '@/ui/marca/Marca';
@@ -45,12 +47,9 @@ export default function Inicio() {
   const entrou = doMes.data?.receivedCents ?? null;
   const avisos = useNotifications();
   const { pendentes } = useFilaVendas();
-  const bio = useBiometria();
   const perfil = useCompanyProfile();
   const negocio = useBusinessProfile();
   const vocab = useVocab();
-  // Sem depender do Painel (D2): o banco só conta o que já existe (a web usa o mesmo hook).
-  const feitos = useFirstSteps().data;
   const { width } = useWindowDimensions();
   const largura = Math.round((width - 32) * 0.85);
   const dono = active?.role === 'owner';
@@ -67,18 +66,24 @@ export default function Inicio() {
   });
   const verLucro = metrica === 'lucro' && !!m && m.yearProfitCents !== null;
 
-  const passos = [
-    { rotulo: 'Cadastrar o primeiro produto', feito: !!feitos?.produto, rota: '/produtos/form', visivel: feitos?.produto != null },
-    { rotulo: 'Cadastrar o primeiro cliente', feito: !!feitos?.cliente, rota: '/clientes/form', visivel: feitos?.cliente != null },
-    { rotulo: 'Fazer a primeira venda', feito: !!feitos?.venda, rota: '/vendas/nova', visivel: feitos?.venda != null },
-  ].filter((p) => p.visivel);
-  const faltam = passos.filter((p) => !p.feito);
+  const guia = useGuia();
+  const rolagem = useRef<RolagemDaPage>(null);
+  // O tour começa sozinho na primeira vez do dono, depois que os números carregaram.
+  const pronto = !carregandoModulos && (!comPainel || !!m);
+  const tour = dono && pronto && guia.pronto && guia.tourAberto;
+  const rolarAte = useCallback(async (alvo: AlvoTour) => {
+    const a = alvo === 'criar' || alvo === 'busca' ? null : await medirAlvo(alvo);
+    if (alvo === 'busca') rolagem.current?.ate(0);
+    if (a) rolagem.current?.mover(a.y - 160);
+    await new Promise((ok) => setTimeout(ok, 420));
+  }, []);
   const faltaOnboarding = dono && !!perfil.data && !perfil.data.settings.onboardedAt;
   const faltaPerfil = dono && !!negocio.data && !negocio.data.done && !faltaOnboarding;
 
   return (
     <Page
       emAbas
+      rolagem={rolagem}
       titulo={`${saudacao(agora)}${primeiroNome ? `, ${primeiroNome}` : ''}`}
       hero={
         comPainel ? (
@@ -149,6 +154,7 @@ export default function Inicio() {
           <Skeleton className="h-[148px] rounded-kpi" />
         ) : (
           <>
+            <View ref={alvoDoTour('kpis')} collapsable={false}>
             <Carrossel largura={largura}>
               <Indicador escuro largura={largura} rotulo={`Vendido em ${MESES[mes - 1]!.toLowerCase()}`} valor={formatBRL(m.monthTotalCents)} icone={Wallet}>
                 <View className="flex-row flex-wrap items-center gap-x-3">
@@ -200,10 +206,13 @@ export default function Inicio() {
                 <Indicador largura={largura} rotulo={vocabLabel('Clientes', vocab)} valor={String(m.customersCount)} icone={Users} />
               ) : null}
             </Carrossel>
+            </View>
 
             <AtalhosRapidos acabando={has('stock') ? m.lowStockCount : null} funil={has('funnel') && canScreen('funnel')} />
 
             <AtalhosDoPerfil />
+
+            {dono ? <PrimeirosPassos /> : null}
 
             <View>
               <TituloSecao>Vendas por mês</TituloSecao>
@@ -243,6 +252,8 @@ export default function Inicio() {
           </>
         )}
 
+        {dono && !carregandoModulos && !comPainel ? <PrimeirosPassos /> : null}
+
         {novos.length ? (
           <Pressable accessibilityRole="button" onPress={() => router.push(rota('/avisos'))}>
             <Card className="flex-row items-center gap-3">
@@ -260,38 +271,9 @@ export default function Inicio() {
             </Card>
           </Pressable>
         ) : null}
-
-        {dono && faltam.length ? (
-          <Card className="gap-1">
-            <Texto v="h4" className="mb-1">
-              Primeiros passos
-            </Texto>
-            {passos.map((p) => (
-              <Pressable key={p.rotulo} accessibilityRole="button" accessibilityState={{ checked: p.feito }} onPress={() => !p.feito && router.push(rota(p.rota))} className="min-h-touch flex-row items-center gap-3">
-                <Icone icone={p.feito ? Check : Circle} tamanho={22} cor={p.feito ? 'sucessoInk' : 'inkSoft'} />
-                <Texto v="corpo" cor={p.feito ? 'inkSoft' : 'ink'} style={p.feito ? { textDecorationLine: 'line-through' } : undefined}>
-                  {p.rotulo}
-                </Texto>
-              </Pressable>
-            ))}
-          </Card>
-        ) : null}
-
-        {bio.disponivel ? (
-          <Card className="flex-row items-center gap-3">
-            <Icone icone={Fingerprint} cor="indigo" />
-            <View className="flex-1">
-              <Texto v="corpo" peso={500}>
-                Bloqueio por digital ou rosto
-              </Texto>
-              <Texto v="legenda" cor="inkSoft">
-                {bio.ativada ? 'Ligado. O app pede a digital ao abrir.' : 'Desligado.'}
-              </Texto>
-            </View>
-            <Botao titulo={bio.ativada ? 'Desligar' : 'Ligar'} variante="secundario" onPress={() => void bio.definir(!bio.ativada)} />
-          </Card>
-        ) : null}
       </View>
+
+      {tour ? <Tour nome={primeiroNome} rolarAte={rolarAte} /> : null}
 
       <Sheet aberta={escolhendo} aoFechar={() => setEscolhendo(false)} titulo="Escolher mês" descricao="Os números do painel seguem o mês e o ano escolhidos.">
         <View className="flex-row gap-3 pb-2">

@@ -4,6 +4,7 @@ import { House, LayoutGrid, Plus, ShoppingBag, Users, type LucideIcon } from 'lu
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { alvoDoTour } from '@/lib/guia';
 import { toque } from '@/lib/haptica';
 import { Icone, sombra, Texto } from '@/ui/evo';
 
@@ -90,6 +91,7 @@ export function BarraAbas({ state, navigateToTab }: PropsBarra) {
       </View>
       <View pointerEvents="box-none" className="absolute inset-x-0 top-0 items-center">
         <Pressable
+          ref={alvoDoTour('criar')}
           accessibilityRole="button"
           accessibilityLabel="Criar: nova venda, cliente, produto ou compra"
           onPress={() => {

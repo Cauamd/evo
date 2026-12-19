@@ -1,12 +1,13 @@
 import { useAuth, useNotifications } from '@evo/data';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, Bell, Search } from 'lucide-react-native';
-import { Children, type ReactNode } from 'react';
+import { Children, useImperativeHandle, type ReactNode, type Ref } from 'react';
 import { Pressable, View } from 'react-native';
-import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { interpolate, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { alvoDoTour } from '@/lib/guia';
 import { rota } from '@/lib/ir';
 import { voltar as voltarTela } from '@/lib/voltar';
 import { Icone, Texto, colors } from '@/ui/evo';
@@ -34,16 +35,29 @@ export type PageProps = {
   emAbas?: boolean;
   /** Esconde sino e avatar (telas de formulário). */
   semIcones?: boolean;
+  /** Para rolar a tela por código (tour). */
+  rolagem?: Ref<RolagemDaPage>;
   children: ReactNode;
 };
+
+export interface RolagemDaPage {
+  ate: (y: number) => void;
+  /** Rola a partir de onde está. */
+  mover: (dy: number) => void;
+}
 
 /**
  * Casca de tela do novo visual: topo escuro com título grande que encolhe ao rolar e, embaixo, a folha
  * lavanda de 28 px onde fica o conteúdo. A folha rola por cima do título e `sticky` gruda no alto dela.
  */
-export function Page({ titulo, sub, voltar, acoes, sticky, hero, rodapeFixo, rodape, emAbas, semIcones, children }: PageProps) {
+export function Page({ titulo, sub, voltar, acoes, sticky, hero, rodapeFixo, rodape, emAbas, semIcones, rolagem, children }: PageProps) {
   const insets = useSafeAreaInsets();
   const y = useSharedValue(0);
+  const lista = useAnimatedRef<Animated.ScrollView>();
+  useImperativeHandle(rolagem, () => ({
+    ate: (para) => lista.current?.scrollTo({ y: para, animated: true }),
+    mover: (dy) => lista.current?.scrollTo({ y: Math.max(0, y.get() + dy), animated: true }),
+  }));
   const aoRolar = useAnimatedScrollHandler((e) => {
     y.set(e.contentOffset.y);
   });
@@ -93,6 +107,7 @@ export function Page({ titulo, sub, voltar, acoes, sticky, hero, rodapeFixo, rod
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.base }}>
       <Topo titulo={titulo} voltar={voltar} acoes={acoes} semIcones={semIcones} estiloPequeno={estiloPequeno} />
       <Animated.ScrollView
+        ref={lista}
         onScroll={aoRolar}
         scrollEventThrottle={16}
         stickyHeaderIndices={indiceSticky === undefined ? undefined : [indiceSticky]}
@@ -156,7 +171,7 @@ function IconesDoTopo() {
   const novos = (avisos.data ?? []).filter((n) => !n.read).length;
   return (
     <View className="flex-row items-center">
-      <Pressable accessibilityRole="button" accessibilityLabel="Buscar" onPress={() => router.push(rota('/busca'))} className="h-12 w-12 items-center justify-center rounded-full active:bg-surface-1">
+      <Pressable ref={alvoDoTour('busca')} accessibilityRole="button" accessibilityLabel="Buscar" onPress={() => router.push(rota('/busca'))} className="h-12 w-12 items-center justify-center rounded-full active:bg-surface-1">
         <Icone icone={Search} tamanho={22} cor="lavClara" />
       </Pressable>
       <Pressable

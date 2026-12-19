@@ -1,19 +1,19 @@
 import { changePasswordSchema, mascararTelefone, profileSchema, type ChangePasswordValues } from '@evo/core';
-import { useAuth, useFeature } from '@evo/data';
+import { useAuth, useCompany } from '@evo/data';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'expo-router';
+import { KeyRound, Pencil } from 'lucide-react-native';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { rota } from '@/lib/ir';
-import { Aviso, Botao, Campo, Card, Sheet, Texto } from '@/ui/evo';
+import { Aviso, Avatar, Botao, Campo, Icone, MiniBotao, Sheet, Texto } from '@/ui/evo';
 
 const meta = (v: unknown) => (typeof v === 'string' ? v : '');
 
 /** Meu perfil no app (F4 T13): nome, WhatsApp e senha. O e-mail muda pelo computador (confirmação por link). */
 export function SecaoMeuPerfil() {
   const { user, updateProfile, changePassword } = useAuth();
+  const { active } = useCompany();
   const nome = meta(user?.user_metadata?.name) || (user?.email ?? '').split('@')[0] || '';
   const fone = meta(user?.user_metadata?.phone);
   const [editando, setEditando] = useState(false);
@@ -46,6 +46,15 @@ export function SecaoMeuPerfil() {
     }
   }
 
+  const abrirPerfil = () => {
+    setN(nome);
+    setF(fone ? mascararTelefone(fone) : '');
+    setErrosPerfil({});
+    setErro(null);
+    setOk(null);
+    setEditando(true);
+  };
+
   const trocarSenha = form.handleSubmit(async (v) => {
     setErro(null);
     try {
@@ -62,28 +71,23 @@ export function SecaoMeuPerfil() {
 
   return (
     <View className="gap-2">
-      <Texto v="tag" cor="inkSoft" accessibilityRole="header" style={{ textTransform: 'uppercase' }}>
-        Meu perfil
-      </Texto>
       {ok ? <Aviso tom="sucesso" texto={ok} /> : null}
-      <Card className="gap-1">
-        <Texto v="h4">{nome}</Texto>
-        {user?.email ? <Texto v="legenda" cor="inkSoft">{user.email}</Texto> : null}
-        {fone ? <Texto v="legenda" cor="inkSoft">{mascararTelefone(fone)}</Texto> : null}
-      </Card>
-      <Botao
-        titulo="Editar meus dados"
-        variante="secundario"
-        cheio
-        onPress={() => {
-          setN(nome);
-          setF(fone ? mascararTelefone(fone) : '');
-          setErrosPerfil({});
-          setOk(null);
-          setEditando(true);
-        }}
-      />
-      <Botao titulo="Trocar senha" variante="fantasma" cheio onPress={() => (setOk(null), setErro(null), setSenha(true))} />
+      <Pressable accessibilityRole="button" accessibilityLabel={`Editar meus dados: ${nome}`} onPress={abrirPerfil} className="flex-row items-center gap-3 rounded-card border border-line-light bg-white p-4 active:bg-lav-clara">
+        <Avatar nome={nome} tamanho={56} />
+        <View className="min-w-0 flex-1">
+          <Texto v="corpo" peso={500} numberOfLines={1} style={{ fontSize: 17 }}>
+            {nome}
+          </Texto>
+          <Texto v="legenda" cor="inkSoft" numberOfLines={1}>
+            {active?.name}
+          </Texto>
+          <Texto v="legenda" cor="inkSoft" numberOfLines={1}>
+            {user?.email}
+          </Texto>
+        </View>
+        <Icone icone={Pencil} tamanho={20} cor="indigo" />
+      </Pressable>
+      <MiniBotao titulo="Trocar senha" icone={KeyRound} onPress={() => (setOk(null), setErro(null), setSenha(true))} />
 
       <Sheet
         aberta={editando}
@@ -124,32 +128,6 @@ export function SecaoMeuPerfil() {
           ))}
         </View>
       </Sheet>
-    </View>
-  );
-}
-
-/** Mesmos atalhos da web (Perfil e marca, Cobrança, Segurança, Meu site, Implantação, Suporte). */
-export function SecaoAtalhos({ dono }: { dono: boolean }) {
-  const router = useRouter();
-  const cobranca = useFeature('cobranca');
-  const historico = useFeature('backup-diario');
-  const site = useFeature('landing-basica');
-  const implantacao = useFeature('implantacao');
-  const itens: { titulo: string; rota: string }[] = [
-    ...(dono && cobranca ? [{ titulo: 'Cobranças e lembretes', rota: '/cobrancas' }] : []),
-    ...(dono && historico ? [{ titulo: 'Histórico de alterações', rota: '/historico' }] : []),
-    ...(site ? [{ titulo: 'Meu site', rota: '/site' }] : []),
-    ...(dono && implantacao ? [{ titulo: 'Implantação', rota: '/implantacao' }] : []),
-    { titulo: 'Suporte', rota: '/suporte' },
-  ];
-  return (
-    <View className="gap-2">
-      <Texto v="tag" cor="inkSoft" accessibilityRole="header" style={{ textTransform: 'uppercase' }}>
-        Atalhos
-      </Texto>
-      {itens.map((i) => (
-        <Botao key={i.rota} titulo={i.titulo} variante="fantasma" cheio onPress={() => router.push(rota(i.rota))} />
-      ))}
     </View>
   );
 }

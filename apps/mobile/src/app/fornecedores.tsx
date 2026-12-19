@@ -20,11 +20,11 @@ function compartilhar(titulo: string, texto: string) {
 
 /** Fornecedores: contato, itens com o link de onde comprar, cadastro e edição. */
 export default function Fornecedores() {
-  const { novo } = useLocalSearchParams<{ novo?: string }>();
+  const { novo, busca } = useLocalSearchParams<{ novo?: string; busca?: string }>();
   const { can, loading } = usePermissions();
   const escreve = useWritable();
   const { data = [], isLoading, isError, refetch, isRefetching } = useSuppliers();
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(busca ?? '');
   const [aberto, setAberto] = useState<string | null>(null);
   // Inativos ficam fora até a pessoa pedir (F2); o cartão do inativo tem "Reativar".
   const [inativos, setInativos] = useState(false);
