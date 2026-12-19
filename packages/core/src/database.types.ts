@@ -2972,6 +2972,19 @@ export type Database = {
       public_payroll_receipt: { Args: { p_code: string }; Returns: Json };
       public_quote: { Args: { p_code: string }; Returns: Json };
       public_receipt: { Args: { p_token: string }; Returns: Json };
+      purchases_breakdown: {
+        Args: {
+          p_company: string;
+          p_from: string;
+          p_group?: string;
+          p_method?: string;
+          p_paid?: boolean;
+          p_rows?: number;
+          p_supplier?: string;
+          p_to: string;
+        };
+        Returns: Json;
+      };
       purchases_summary: {
         Args: { p_company: string; p_from: string; p_group?: string; p_to: string };
         Returns: Json;
@@ -3041,6 +3054,18 @@ export type Database = {
           cost_cents: number;
           sale_id: string;
         }[];
+      };
+      sales_breakdown: {
+        Args: {
+          p_company: string;
+          p_customer?: string;
+          p_from: string;
+          p_group?: string;
+          p_product?: string;
+          p_rows?: number;
+          p_to: string;
+        };
+        Returns: Json;
       };
       sales_in_period: {
         Args: { p_company: string; p_from: string; p_to: string };
