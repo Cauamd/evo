@@ -1,5 +1,5 @@
-import { FUNNEL_STAGES, mascararTelefone } from '@evo/core';
-import { useCompany, useCustomers, useDeleteCustomer, useModules, useSetCustomerActive, useWritable } from '@evo/data';
+import { FUNNEL_STAGES, formatBRL, mascararTelefone, type FunnelStage } from '@evo/core';
+import { useCompany, useCustomers, useCustomerStats, useDeleteCustomer, useModules, useSetCustomerActive, useWritable } from '@evo/data';
 import { useRouter } from 'expo-router';
 import { Plus, RotateCcw, ShoppingCart, Trash2, Users } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
@@ -8,7 +8,7 @@ import { View } from 'react-native';
 import { recado } from '@/lib/recado';
 import { rota } from '@/lib/ir';
 import { PageLista } from '@/ui/casca/PageLista';
-import { Aviso, Avatar, Botao, Busca, Confirmar, Deslizavel, ErroTela, Interruptor, Linha, ListaSkeleton, Selo, Vazio } from '@/ui/evo';
+import { Aviso, Avatar, Botao, BotaoIcone, Busca, Chips, Confirmar, Deslizavel, ErroTela, Interruptor, Linha, ListaSkeleton, Selo, Texto, Vazio } from '@/ui/evo';
 
 type Cliente = NonNullable<ReturnType<typeof useCustomers>['data']>[number];
 
@@ -21,7 +21,9 @@ export default function Clientes() {
   const { active } = useCompany();
   const excluir = useDeleteCustomer();
   const inativar = useSetCustomerActive();
+  const { data: compras } = useCustomerStats();
   const [q, setQ] = useState('');
+  const [etapa, setEtapa] = useState<'todos' | FunnelStage>('todos');
   const [alvo, setAlvo] = useState<Cliente | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [soInativar, setSoInativar] = useState(false);
@@ -29,6 +31,7 @@ export default function Clientes() {
   const [inativos, setInativos] = useState(false);
   const qtdInativos = data.filter((c) => !c.active).length;
   const temAtivo = data.some((c) => c.active);
+  const ativos = data.filter((c) => c.active);
   const pode = escreve;
   // Excluir é do dono: o funcionário cadastra e edita, mas não apaga.
   const dono = active?.role === 'owner';
@@ -38,9 +41,10 @@ export default function Clientes() {
     const dig = q.replace(/\D/g, '');
     return data
       .filter((c) => inativos || c.active)
-      .filter((c) => !q || c.name.toLowerCase().includes(t) || (dig && ((c.phone ?? '').includes(dig) || (c.document ?? '').includes(dig))))
+      .filter((c) => etapa === 'todos' || c.stage === etapa)
+      .filter((c) => !q || `${c.name} ${c.address.city}`.toLowerCase().includes(t) || (dig && ((c.phone ?? '').includes(dig) || (c.document ?? '').includes(dig))))
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [data, q, inativos]);
+  }, [data, q, inativos, etapa]);
 
   const vender = (c: Cliente) => {
     recado.deixarCliente({ id: c.id, name: c.name });
@@ -71,12 +75,28 @@ export default function Clientes() {
       <PageLista
         emAbas
         titulo="Clientes"
-        hero={pode ? <Botao titulo="Novo cliente" icone={Plus} onPress={() => router.push(rota('/clientes/form'))} /> : undefined}
+        acoes={pode ? <BotaoIcone rotulo="Novo cliente" icone={Plus} cor="lavClara" onPress={() => router.push(rota('/clientes/form'))} /> : undefined}
         sticky={
-          <View className="gap-1">
-            <Busca valor={q} onChange={setQ} dica="Buscar por nome, telefone ou documento" />
+          <View className="gap-3">
+            <Busca valor={q} onChange={setQ} dica="Buscar nome, telefone ou cidade" />
+            {has('funnel') ? (
+              <Chips
+                rotulo="Etapa"
+                valor={etapa}
+                onChange={setEtapa}
+                opcoes={[{ id: 'todos' as const, rotulo: 'Todos', contagem: ativos.length }, ...FUNNEL_STAGES.map((s) => ({ id: s.value, rotulo: s.label, contagem: ativos.filter((c) => c.stage === s.value).length }))]}
+              />
+            ) : null}
             {qtdInativos > 0 ? <Interruptor rotulo={`Mostrar inativos (${qtdInativos})`} valor={inativos} onChange={setInativos} /> : null}
           </View>
+        }
+        cabecalho={
+          lista.length && pode ? (
+            <Texto v="legenda" cor="inkSoft">
+              {has('sales') ? 'Deslize para a direita para vender' : 'Deslize para a esquerda para excluir'}
+              {has('sales') && dono ? ', para a esquerda para excluir.' : '.'}
+            </Texto>
+          ) : undefined
         }
         data={lista}
         keyExtractor={(c) => c.id}
@@ -98,9 +118,9 @@ export default function Clientes() {
           ) : (
             <Vazio
               icone={Users}
-              titulo={q ? 'Nenhum cliente encontrado' : 'Nenhum cliente ainda'}
-              texto={q ? 'Confira o que digitou.' : 'Cadastre o primeiro em 30 segundos. Só o nome já basta.'}
-              acao={q || !pode ? undefined : <Botao titulo="Cadastrar cliente" onPress={() => router.push(rota('/clientes/form'))} />}
+              titulo={q ? 'Ninguém com essa busca' : etapa !== 'todos' ? 'Ninguém nesta etapa' : 'Nenhum cliente ainda'}
+              texto={q ? 'Confira o nome ou o telefone.' : etapa !== 'todos' ? 'Escolha outra etapa ou mova alguém pelo funil.' : 'Cadastre o primeiro em 30 segundos. Só o nome já basta.'}
+              acao={q || etapa !== 'todos' || !pode ? undefined : <Botao titulo="Cadastrar cliente" onPress={() => router.push(rota('/clientes/form'))} />}
             />
           )
         }
@@ -124,14 +144,21 @@ export default function Clientes() {
           >
             <Linha
               titulo={c.name}
-              detalhe={c.phone ? mascararTelefone(c.phone) : c.address.city || 'Sem telefone'}
+              detalhe={c.phone ? mascararTelefone(c.phone) : c.address.city || 'Sem contato'}
               esquerda={<Avatar nome={c.name} />}
               direita={
-                !c.active ? (
+                <View className="items-end gap-1">
+                {!c.active ? (
                   <Selo texto="Inativo" tom="neutro" />
                 ) : has('funnel') ? (
                   <Selo texto={FUNNEL_STAGES.find((s) => s.value === c.stage)?.label ?? ''} tom={c.stage === 'done' ? 'sucesso' : 'neutro'} />
-                ) : null
+                ) : null}
+                {compras?.get(c.id)?.totalCents ? (
+                  <Texto v="dado" cor="inkSoft" style={{ fontSize: 12, lineHeight: 16 }}>
+                    {formatBRL(compras.get(c.id)!.totalCents)}
+                  </Texto>
+                ) : null}
+                </View>
               }
               onPress={() => router.push(rota(`/clientes/${c.id}`))}
             />
