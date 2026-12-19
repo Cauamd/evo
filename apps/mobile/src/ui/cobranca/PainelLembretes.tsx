@@ -1,5 +1,6 @@
 import { REMINDER_KIND_LABEL, TEMPLATE_VARS, checkReminderSettings, fillTemplate, formatBRL, formatDate, formatDateTime, isoDay, whatsappLink, type ReminderKind, type ReminderSettings } from '@evo/core';
 import {
+  useCharges,
   useCustomers,
   usePermissions,
   useReceivables,
@@ -142,12 +143,13 @@ function CartaoLembrete({ r, s, onMudar }: { r: ReminderItem; s: ReminderSetting
   );
 }
 
-/** Pausar por cliente: só quem tem fiado em aberto ou já está pausado. */
+/** Pausar por cliente: só quem tem fiado ou cobrança em aberto ou já está pausado. */
 function PausarPorCliente() {
   const { data: clientes = [] } = useCustomers();
   const { data: fiados = [] } = useReceivables();
+  const { data: cobrancas = [] } = useCharges();
   const pausar = useSetCustomerRemindersPaused();
-  const ids = new Set(fiados.map((r) => r.customerId));
+  const ids = new Set([...fiados.map((r) => r.customerId), ...cobrancas.filter((c) => c.status === 'pending').map((c) => c.customerId)]);
   const lista = clientes.filter((c) => ids.has(c.id) || c.remindersPaused);
   if (!lista.length) return null;
   return (

@@ -163,7 +163,8 @@ function Navegacao() {
         <Stack.Screen name="implantacao" />
         <Stack.Screen name="importar" />
         <Stack.Screen name="marca" />
-        <Stack.Screen name="site" />
+        <Stack.Screen name="site/index" />
+        <Stack.Screen name="site/pagina" />
         <Stack.Screen name="suporte/index" />
         <Stack.Screen name="suporte/[id]" />
         <Stack.Screen name="suporte/novo" />

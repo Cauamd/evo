@@ -8,7 +8,7 @@ import { Page } from '@/ui/casca/Page';
 import { PageLista } from '@/ui/casca/PageLista';
 import { Aviso, Botao, Card, ErroTela, ListaSkeleton, Selo, Texto, Vazio } from '@/ui/evo';
 
-/** Meu site no app (F4 T10): ver o link, compartilhar e ver os contatos. A edição é na web (ADR 0029). */
+/** Página criada antes pelo editor (F4 T10): link, compartilhar e contatos. O editor completo segue na web; páginas novas são pedidas em Meu site (ADR 0035). */
 export default function MeuSite() {
   const permitido = useFeature('landing-basica');
   const { isOwner } = usePermissions();
@@ -18,7 +18,7 @@ export default function MeuSite() {
 
   if (!permitido)
     return (
-      <Page titulo="Meu site" voltar>
+      <Page titulo="Página e mensagens" voltar>
         <Vazio icone={Globe} titulo="Faz parte dos planos Completo e Deluxe" texto="A página do seu negócio com botão de WhatsApp, seus produtos e o seu endereço." />
       </Page>
     );
@@ -32,7 +32,7 @@ export default function MeuSite() {
   const topo = (
     <View className="gap-3 pb-3">
       {site.isLoading ? null : !s ? (
-        <Aviso tom="info" texto={isOwner ? 'Seu site ainda não foi montado. Monte e publique pelo computador, em Minha empresa → Meu site.' : 'O site da empresa ainda não foi montado.'} />
+        <Aviso tom="info" texto={isOwner ? 'Você ainda não tem página criada aqui. Peça a sua em Meu site.' : 'O site da empresa ainda não foi montado.'} />
       ) : (
         <Card className="gap-2">
           <View className="flex-row items-center justify-between gap-2">
@@ -67,7 +67,7 @@ export default function MeuSite() {
 
   return (
     <PageLista
-      titulo="Meu site"
+      titulo="Página e mensagens"
       voltar
       cabecalho={topo}
       data={lista}
