@@ -206,6 +206,21 @@ export function useCustomerStats() {
   });
 }
 
+/** Custo do que cada cliente comprou (para o lucro). Vazio para quem não vê custo. Mapa id → centavos. */
+export function useCustomerCosts(enabled: boolean) {
+  const { client, active } = useCompany();
+  const companyId = active?.id ?? null;
+  return useQuery({
+    queryKey: ['customer-stats', companyId, 'costs'],
+    enabled: !!companyId && enabled,
+    queryFn: async (): Promise<Map<string, number>> => {
+      const { data, error } = await client.rpc('customer_costs', { p_company: companyId! });
+      if (error) fail(error);
+      return new Map((data ?? []).map((c) => [c.customer_id, Number(c.cost_cents)]));
+    },
+  });
+}
+
 /** Cliente que já usa o mesmo telefone ou documento. Só consulta quando há algo digitado. */
 export function useDuplicateCustomers(phone: string, document: string, excludeId?: string) {
   const { client, active } = useCompany();

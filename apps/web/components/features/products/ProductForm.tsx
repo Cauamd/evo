@@ -5,7 +5,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, ImagePlus, TrendingUp, X } from "lucide-react";
 import { toast } from "sonner";
-import { PRODUCT_KINDS, UNITS, productSchema, stockProfitPotential, unitAllowsFraction, type ProductValues, profitOf } from "@evo/core";
+import { PRODUCT_KINDS, UNITS, formatQuantity, productSchema, stockProfitPotential, unitAllowsFraction, type ProductValues, profitOf } from "@evo/core";
 import { useCategories, useModules, usePermissions, useRecipes, useSaveProduct, useUploadProductPhoto, type Product } from "@evo/data";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
@@ -34,7 +34,7 @@ const EMPTY: ProductValues = {
 };
 
 /** Lucro enquanto a pessoa digita os preços (só para quem vê custo). */
-function LiveProfit({ cost, price, stock }: { cost: number; price: number; stock: number }) {
+function LiveProfit({ cost, price, stock, unit }: { cost: number; price: number; stock: number; unit: string }) {
   const ready = cost > 0 && price > 0;
   const { profitCents, percent } = profitOf(price, cost);
   const loss = ready && profitCents <= 0;
@@ -47,7 +47,7 @@ function LiveProfit({ cost, price, stock }: { cost: number; price: number; stock
       {!ready ? (
         <p className="flex items-center gap-2 text-[14px] text-ink-soft">
           <TrendingUp className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
-          Digite o custo e o preço de venda para ver o lucro.
+          Digite o preço de compra e o de venda para ver o lucro.
         </p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -59,7 +59,7 @@ function LiveProfit({ cost, price, stock }: { cost: number; price: number; stock
           </div>
           {stock > 0 && (
             <div>
-              <p className="t-caption text-ink-soft">Lucro potencial do estoque</p>
+              <p className="t-caption text-ink-soft">Lucro potencial do estoque ({formatQuantity(stock, unit)})</p>
               <p className={cn("t-data mt-0.5 text-[18px]", loss ? "text-erro-ink" : "text-sucesso-ink")}>
                 <CountUp value={potential} format={brl} duration={0.35} />
               </p>
@@ -152,6 +152,8 @@ export function ProductForm({
     }
   };
 
+  const kindLabel = PRODUCT_KINDS.find((k) => k.value === kind)?.label.toLowerCase() ?? "produto";
+
   const onSubmit = async (v: ProductValues) => {
     try {
       const id = await save.mutateAsync({
@@ -160,7 +162,7 @@ export function ProductForm({
         photoUrl: photo,
         withCost: seeCost && !hasRecipe,
       });
-      toast.success(product ? "Salvo" : "Cadastrado", { description: v.name });
+      toast.success(`${kindLabel.charAt(0).toUpperCase()}${kindLabel.slice(1)} ${product ? "salvo" : "cadastrado"}`, { description: v.name });
       onSaved?.(id);
       onClose();
     } catch (e) {
@@ -168,7 +170,6 @@ export function ProductForm({
     }
   };
 
-  const kindLabel = PRODUCT_KINDS.find((k) => k.value === kind)?.label.toLowerCase() ?? "produto";
 
   return (
     <Modal
@@ -226,16 +227,16 @@ export function ProductForm({
           </Select>
         </Field>
         {seeCost && (
-          <Field label="Custo" htmlFor="p-cost" error={errors.costCents?.message} hint={hasRecipe ? "Calculado pela ficha técnica" : "Quanto você paga por unidade"} optional>
+          <Field label="Preço de compra (custo)" htmlFor="p-cost" error={errors.costCents?.message} hint={hasRecipe ? "Calculado pela ficha técnica" : "Quanto você paga por unidade"} optional>
             <Controller control={control} name="costCents" render={({ field }) => <CentsInput id="p-cost" value={field.value} onChange={field.onChange} invalid={!!errors.costCents} disabled={hasRecipe} />} />
           </Field>
         )}
         {kind !== "supply" && (
-          <Field label="Preço de venda" htmlFor="p-price" error={errors.priceCents?.message} hint="Quanto você cobra por unidade">
+          <Field label="Preço de venda (valor unitário)" htmlFor="p-price" error={errors.priceCents?.message} hint="Quanto você cobra por unidade">
             <Controller control={control} name="priceCents" render={({ field }) => <CentsInput id="p-price" value={field.value} onChange={field.onChange} invalid={!!errors.priceCents} />} />
           </Field>
         )}
-        {seeCost && kind !== "supply" && <LiveProfit cost={cost} price={price} stock={product ? product.stock : initialStock} />}
+        {seeCost && kind !== "supply" && <LiveProfit cost={cost} price={price} stock={product ? product.stock : initialStock} unit={unit} />}
 
         {kind !== "service" && (
           <div className="sm:col-span-2">

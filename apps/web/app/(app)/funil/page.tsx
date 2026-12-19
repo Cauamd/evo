@@ -21,8 +21,8 @@ import {
 } from "@dnd-kit/core";
 import { Clock, GripVertical, MapPin, Phone, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { mascararTelefone, type FunnelStage } from "@evo/core";
-import { useCustomerStats, useCustomers, useModules, useSetCustomerStage, type Customer } from "@evo/data";
+import { mascararTelefone, profitOf, type FunnelStage } from "@evo/core";
+import { useCustomerCosts, useCustomerStats, useCustomers, useModules, usePermissions, useSetCustomerStage, type Customer } from "@evo/data";
 import { brl, cn, daysBetween } from "@/lib/format";
 import { STAGE_COLUMNS as STAGES, stageLabel } from "@/lib/stages";
 import { Button } from "@/components/ui/Button";
@@ -30,6 +30,7 @@ import { Card, EmptyState, PageHeader, PageSkeleton, SectionTag } from "@/compon
 import { CustomerForm } from "@/components/features/customers/CustomerForm";
 import { LoadError, errorText } from "@/components/ui/LoadError";
 import { FilterChips, SearchInput, matches } from "@/components/ui/Table";
+import { ProfitLine } from "@/components/ui/Profit";
 import { confetti } from "@/components/ui/Confetti";
 
 /** Teclado: setas pulam direto para a coluna vizinha */
@@ -53,6 +54,9 @@ const stageName = (id: unknown) => STAGES.find((s) => s.id === id)?.label ?? "";
 
 function CardBody({ c, total, lifted }: { c: Customer; total: number | null; lifted?: boolean }) {
   const days = daysBetween(c.stageSince, new Date());
+  const { can } = usePermissions();
+  const { data: costs } = useCustomerCosts(total != null && can("see_costs"));
+  const profit = total && costs?.has(c.id) ? profitOf(total, costs.get(c.id)!) : null;
   const stale = c.stage === "talking" && days >= 5;
   return (
     <div
@@ -80,7 +84,10 @@ function CardBody({ c, total, lifted }: { c: Customer; total: number | null; lif
         )}
       </div>
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--line-light)] pt-2.5">
-        <span className="t-data text-[13px] text-ink">{total == null ? "" : brl(total)}</span>
+        <span className="flex min-w-0 flex-col">
+          <span className="t-data text-[13px] text-ink">{total == null ? "" : brl(total)}</span>
+          {profit && <ProfitLine profit={profit.profitCents / 100} percent={profit.percent} className="text-[11px]" />}
+        </span>
         <span className={cn("t-caption inline-flex items-center gap-1", stale ? "text-aviso-ink" : "text-ink-soft")}>
           <Clock className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
           {days === 0 ? "hoje" : `${days} d`}
@@ -299,7 +306,7 @@ export default function FunnelPage() {
             },
           }}
         >
-          <div className="scroll-thin -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+          <div className="scroll-thin relative -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
             {STAGES.map((s) => (
               <Column key={s.id} stage={s} items={visible.filter((c) => c.stage === s.id)} totals={totals} onMove={(c, to) => void move(c, to)} />
             ))}

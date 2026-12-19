@@ -2920,6 +2920,7 @@ export type Database = {
       my_access: { Args: { p_company: string }; Returns: Json };
       set_my_unit: { Args: { p_company: string; p_unit: string | null }; Returns: undefined };
       transfer_stock: { Args: { p_from: string; p_note?: string; p_product: string; p_quantity: number; p_to: string }; Returns: string };
+      customer_costs: { Args: { p_company: string }; Returns: { cost_cents: number; customer_id: string }[] };
       units_detail: {
         Args: { p_company: string; p_month?: string };
         Returns: { received_today_cents: number; staff_count: number | null; top_items: string[]; unit_id: string }[];

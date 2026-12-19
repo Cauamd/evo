@@ -15,7 +15,7 @@ import { CustomerReminders } from "@/components/features/charges/CustomerReminde
 import { CustomerForm } from "@/components/features/customers/CustomerForm";
 import { CustomerNotes } from "@/components/features/customers/CustomerNotes";
 import { CustomerPendencies } from "@/components/features/customers/CustomerPendencies";
-import { ProfitLine } from "@/components/ui/Profit";
+import { ProfitLine, profitPct } from "@/components/ui/Profit";
 import { LoadError } from "@/components/ui/LoadError";
 
 function Info({ icon, label, value, mono }: { icon: React.ReactNode; label: string; value?: string | null; mono?: boolean }) {
@@ -52,6 +52,7 @@ function SaleRow({ sale, defaultOpen, costCents }: { sale: Sale; defaultOpen: bo
   const [open, setOpen] = useState(defaultOpen);
   const canceled = sale.status === "canceled";
   const pr = costCents != null ? profitOf(sale.totalCents, costCents) : null;
+  const owing = sale.payments.some((p) => p.method === "store_credit" && !p.paidAt);
   const [dia, mes] = formatDate(sale.soldAt).split("/");
   return (
     <li className={cn("overflow-hidden rounded-[14px] border border-[var(--line-light)] transition-colors hover:border-[var(--line-light-hover)]", canceled && "opacity-70")}>
@@ -68,7 +69,13 @@ function SaleRow({ sale, defaultOpen, costCents }: { sale: Sale; defaultOpen: bo
             {formatDate(sale.soldAt)} · {sale.items.length} {sale.items.length === 1 ? "item" : "itens"} · {sale.payments.map((p) => paymentLabel(p.method)).join(" + ") || "sem pagamento"}
           </span>
         </span>
-        {canceled && <Badge tone="erro">Cancelada</Badge>}
+        {canceled ? (
+          <Badge tone="neutral">Cancelada</Badge>
+        ) : (
+          <Badge tone={owing ? "aviso" : "sucesso"} className="hidden sm:inline-flex">
+            {owing ? "A receber" : "Recebida"}
+          </Badge>
+        )}
         <span className="flex flex-col items-end">
           <span className={cn("t-data text-[14px] font-medium text-ink", canceled && "line-through")}>{brl(sale.totalCents)}</span>
           {pr && !canceled && <ProfitLine profit={pr.profitCents / 100} percent={pr.percent} label="" className="text-[11px]" />}
@@ -108,6 +115,14 @@ function SaleRow({ sale, defaultOpen, costCents }: { sale: Sale; defaultOpen: bo
                     </tr>
                   ))}
                 </tbody>
+                <tfoot>
+                  <tr className="border-t border-indigo/20">
+                    <td colSpan={3} className="pt-2.5 text-right text-[13px] text-ink-soft">
+                      Total
+                    </td>
+                    <td className="t-data pt-2.5 text-right text-[14px] font-medium text-ink">{brl(sale.totalCents)}</td>
+                  </tr>
+                </tfoot>
               </table>
               {canceled && <p className="t-caption pt-2 text-erro-ink">Cancelada: {sale.cancelReason}</p>}
             </div>
@@ -214,6 +229,11 @@ export default function CustomerPage() {
                 <p className="t-kpi mt-1">
                   <CountUp value={ind.purchases} />
                 </p>
+                {profit && ind.purchases > 0 && (
+                  <p className="t-caption mt-1 text-ink-soft">
+                    Ticket médio <span className="t-data text-ink">{brl(ind.avgTicketCents)}</span>
+                  </p>
+                )}
               </Card>
               <Card className="p-5">
                 <p className="text-[14px] text-ink-soft">Total gasto</p>
@@ -223,10 +243,11 @@ export default function CustomerPage() {
                 {profit && ind.purchases > 0 && <ProfitLine profit={profit.profitCents / 100} percent={profit.percent} className="mt-1 text-[13px]" />}
               </Card>
               <Card className="p-5">
-                <p className="text-[14px] text-ink-soft">Ticket médio</p>
+                <p className="text-[14px] text-ink-soft">{profit ? "Lucro gerado" : "Ticket médio"}</p>
                 <p className="t-kpi mt-1">
-                  <CountUp value={ind.avgTicketCents} format={brl} />
+                  <CountUp value={profit ? profit.profitCents : ind.avgTicketCents} format={brl} />
                 </p>
+                {profit && ind.purchases > 0 && <p className="t-data mt-1 text-[13px] text-ink-soft">{profitPct(profit.percent)} sobre o vendido</p>}
               </Card>
               <Card className="p-5">
                 <p className="text-[14px] text-ink-soft">Última compra</p>

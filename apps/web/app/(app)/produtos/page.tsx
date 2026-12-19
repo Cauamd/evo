@@ -6,12 +6,13 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Archive, ArchiveRestore, ClipboardList, FileSpreadsheet, Layers, Package, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { PRODUCT_KINDS, stockStatus, variantLabel, type ProductKind, profitOf } from "@evo/core";
+import { PRODUCT_KINDS, formatQuantity, stockStatus, variantLabel, type ProductKind, profitOf } from "@evo/core";
 import { useDeleteProduct, useModules, usePermissions, useProducts, useRecipes, useSetProductActive, type Product } from "@evo/data";
+import { useUI } from "@/lib/store/ui";
 import { useQueryParam } from "@/lib/useQuery";
 import { brl, cn } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
-import { Badge, Card, ConfirmDialog, EmptyState, PageHeader, PageSkeleton, SectionTag, Tabs } from "@/components/ui/primitives";
+import { Badge, Callout, Card, ConfirmDialog, EmptyState, PageHeader, PageSkeleton, SectionTag, Tabs } from "@/components/ui/primitives";
 import { FilterChips, SearchInput, SortHeader, TableShell, Th, matches, tdClass, trClass, useSort } from "@/components/ui/Table";
 import { ProductForm } from "@/components/features/products/ProductForm";
 import { StockBadge } from "@/components/features/products/StockBadge";
@@ -82,6 +83,11 @@ function ProductsInner() {
     profit: (p) => p.priceCents - (p.costCents ?? 0),
     stock: (p) => p.stock,
   });
+
+  const dismissed = useUI((s) => s.dismissedTips);
+  const dismissTip = useUI((s) => s.dismissTip);
+  const lowest = products.filter((p) => p.active && isLow(p)).sort((a, b) => a.stock - b.stock)[0];
+  const tipId = lowest ? `prod-low-${lowest.id}-${lowest.stock}` : "";
 
   if (isLoading) return <PageSkeleton />;
   if (isError) return <LoadError message="Não deu para carregar os produtos." onRetry={() => void refetch()} />;
@@ -158,7 +164,7 @@ function ProductsInner() {
         second="Preço e estoque sempre em dia."
         actions={
           canEdit && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 lg:flex-nowrap">
               <Button variant="secondary" icon={<FileSpreadsheet className="h-4 w-4" strokeWidth={1.75} />} onClick={() => router.push("/importar?tipo=produtos")}>
                 Importar planilha
               </Button>
@@ -171,6 +177,23 @@ function ProductsInner() {
       />
 
       <Tabs id="produtos-tipo" value={kind} onChange={(v) => (setKind(v), setCat(""), setFilter("todos"))} items={PRODUCT_KINDS.map((k) => ({ value: k.value, label: k.plural }))} />
+
+      <AnimatePresence>
+        {lowest && has("purchases") && seeCost && !dismissed.includes(tipId) && (
+          <Callout
+            tone="info"
+            title={`Faltam ${formatQuantity(lowest.stock, lowest.unit)} de ${lowest.name}.`}
+            onDismiss={() => dismissTip(tipId)}
+            action={
+              <Button size="sm" variant="secondary" href="/compras?nova=1">
+                Registrar compra
+              </Button>
+            }
+          >
+            Quer registrar uma compra para repor antes que acabe?
+          </Callout>
+        )}
+      </AnimatePresence>
 
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-3 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
@@ -244,7 +267,7 @@ function ProductsInner() {
                   <tr>
                     <SortHeader label="Nome" active={key === "name"} dir={dir} onClick={() => toggle("name")} className="pl-5" />
                     {seeCost && <SortHeader label="Custo" active={key === "cost"} dir={dir} onClick={() => toggle("cost")} align="right" />}
-                    {showPrice && <SortHeader label="Preço" active={key === "price"} dir={dir} onClick={() => toggle("price")} align="right" />}
+                    {showPrice && <SortHeader label="Valor unitário" active={key === "price"} dir={dir} onClick={() => toggle("price")} align="right" />}
                     {seeCost && showPrice && <SortHeader label="Lucro" active={key === "profit"} dir={dir} onClick={() => toggle("profit")} align="right" />}
                     {showStock && <SortHeader label="Estoque" active={key === "stock"} dir={dir} onClick={() => toggle("stock")} />}
                     <Th align="right" className="pr-5">
@@ -312,10 +335,16 @@ function ProductsInner() {
                         <p className="truncate text-ink">{p.name}</p>
                         <p className="t-caption text-ink-soft">
                           {p.categoryName || "Sem categoria"}
+                          {seeCost && (
+                            <>
+                              {" "}
+                              · custo <span className="t-data">{brl(p.costCents ?? 0)}</span>
+                            </>
+                          )}
                           {showPrice && (
                             <>
                               {" "}
-                              · <span className="t-data">{brl(p.priceCents)}</span>
+                              · venda <span className="t-data">{brl(p.priceCents)}</span>
                             </>
                           )}
                         </p>

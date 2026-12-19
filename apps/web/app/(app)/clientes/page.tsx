@@ -6,8 +6,8 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Archive, ArchiveRestore, ChevronRight, FileSpreadsheet, MessageCircle, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { FUNNEL_STAGES, formatDocument, mascararTelefone, whatsappLink, type FunnelStage } from "@evo/core";
-import { useCustomerStats, useCustomers, useDeleteCustomer, useModules, usePermissions, useSetCustomerActive, type Customer } from "@evo/data";
+import { FUNNEL_STAGES, formatDocument, mascararTelefone, profitOf, whatsappLink, type FunnelStage } from "@evo/core";
+import { useCustomerCosts, useCustomerStats, useCustomers, useDeleteCustomer, useModules, usePermissions, useSetCustomerActive, type Customer } from "@evo/data";
 import { useQueryParam } from "@/lib/useQuery";
 import { brl, cn } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
@@ -16,6 +16,7 @@ import { FilterChips, SearchInput, SortHeader, TableShell, Th, matches, tdClass,
 import { Checkbox, Select } from "@/components/ui/Field";
 import { CustomerForm } from "@/components/features/customers/CustomerForm";
 import { LoadError, errorText } from "@/components/ui/LoadError";
+import { ProfitLine } from "@/components/ui/Profit";
 import { stageLabel, stageTone } from "@/lib/stages";
 
 function ClientsInner() {
@@ -25,7 +26,8 @@ function ClientsInner() {
   const history = has("customer_history");
   const funnel = has("funnel");
   const { data: stats } = useCustomerStats();
-  const { isOwner } = usePermissions();
+  const { isOwner, can } = usePermissions();
+  const { data: costs } = useCustomerCosts(history && can("see_costs"));
   const setActive = useSetCustomerActive();
   const del = useDeleteCustomer();
   const [novo, clearNovo] = useQueryParam("novo");
@@ -55,6 +57,7 @@ function ClientsInner() {
     [visible, q, stage, tag],
   );
   const total = (id: string) => stats?.get(id)?.totalCents ?? 0;
+  const profitOfCustomer = (id: string) => (costs?.has(id) && total(id) > 0 ? profitOf(total(id), costs.get(id)!) : null);
   const { sorted, key, dir, toggle } = useSort(filtered, "name", {
     name: (c) => c.name,
     city: (c) => c.address.city ?? "",
@@ -114,7 +117,7 @@ function ClientsInner() {
         first="Meus clientes."
         second="Cada um com seu histórico."
         actions={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 lg:flex-nowrap">
             <Button variant="secondary" icon={<FileSpreadsheet className="h-4 w-4" strokeWidth={1.75} />} onClick={() => router.push("/importar?tipo=clientes")}>
               Importar planilha
             </Button>
@@ -127,7 +130,7 @@ function ClientsInner() {
 
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-3 p-4 sm:p-5 xl:flex-row xl:items-center xl:justify-between">
-          <SearchInput value={q} onChange={setQ} placeholder="Buscar por nome, telefone ou documento" className="sm:max-w-[420px]" />
+          <SearchInput value={q} onChange={setQ} placeholder="Buscar por nome, CPF, CNPJ, e-mail ou telefone" className="sm:max-w-[420px]" />
           <div className="flex flex-wrap items-center gap-3">
             {funnel && (
               <FilterChips
@@ -175,7 +178,7 @@ function ClientsInner() {
             title="Nenhum cliente encontrado"
             description="Confira o que digitou ou limpe os filtros."
             action={
-              <Button variant="secondary" onClick={() => (setQ(""), setStage("todos"))}>
+              <Button variant="secondary" onClick={() => (setQ(""), setStage("todos"), setTag(""))}>
                 Limpar filtros
               </Button>
             }
@@ -230,7 +233,15 @@ function ClientsInner() {
                             </Badge>
                           </td>
                         )}
-                        {history && <td className={cn(tdClass, "t-data whitespace-nowrap text-right text-[13px] text-ink")}>{brl(total(c.id))}</td>}
+                        {history && (
+                          <td className={cn(tdClass, "whitespace-nowrap text-right text-[13px] text-ink")}>
+                            <span className="t-data block">{brl(total(c.id))}</span>
+                            {(() => {
+                              const pr = profitOfCustomer(c.id);
+                              return pr && <ProfitLine profit={pr.profitCents / 100} percent={pr.percent} label="" className="justify-end text-[11px]" />;
+                            })()}
+                          </td>
+                        )}
                         <td className={cn(tdClass, "pr-5")}>{rowActions(c)}</td>
                       </motion.tr>
                     ))}
@@ -246,7 +257,7 @@ function ClientsInner() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-ink">{c.name}</span>
                       <span className="t-caption block truncate text-ink-soft">
-                        {c.phone ? mascararTelefone(c.phone) : c.address.city || "Sem telefone"}
+                        {c.address.city || "Sem cidade"}
                         {history && (
                           <>
                             {" "}
