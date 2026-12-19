@@ -3,11 +3,8 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-export type OnboardingStep = "produto" | "cliente" | "venda" | "fornecedor" | "caixa" | "funcionario";
-
 interface UIState {
   sidebarCollapsed: boolean;
-  onboarding: Record<OnboardingStep, boolean>;
   checklistCollapsed: boolean;
   checklistHidden: boolean;
   tourDone: boolean;
@@ -16,7 +13,6 @@ interface UIState {
   /** ids dos avisos do sininho que a pessoa excluiu */
   dismissedAlerts: string[];
   toggleSidebar: () => void;
-  markStep: (s: OnboardingStep) => void;
   set: (patch: Partial<UIState>) => void;
   dismissTip: (id: string) => void;
   dismissAlerts: (ids: string[]) => void;
@@ -27,7 +23,6 @@ export const useUI = create<UIState>()(
   persist(
     (set, get) => ({
       sidebarCollapsed: false,
-      onboarding: { produto: false, cliente: false, venda: false, fornecedor: false, caixa: false, funcionario: false },
       checklistCollapsed: false,
       checklistHidden: false,
       tourDone: false,
@@ -35,9 +30,6 @@ export const useUI = create<UIState>()(
       dismissedTips: [],
       dismissedAlerts: [],
       toggleSidebar: () => set({ sidebarCollapsed: !get().sidebarCollapsed }),
-      markStep: (s) => {
-        if (!get().onboarding[s]) set({ onboarding: { ...get().onboarding, [s]: true } });
-      },
       set: (patch) => set(patch),
       dismissTip: (id) => set({ dismissedTips: [...get().dismissedTips, id] }),
       // guarda só os 300 mais recentes para a lista não crescer sem fim

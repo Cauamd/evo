@@ -1,8 +1,9 @@
 import type { CustomerImportRow, ImportKind, ProductImportRow } from '@evo/core';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCompany } from './company';
 import { DataError, fail } from './errors';
+import { useModules } from './modules';
 
 /** Marca o fim do início guiado (só o dono). */
 export function useFinishOnboarding() {
@@ -75,6 +76,46 @@ export function useUploadCompanyLogo() {
       if (error)
         throw new DataError('Não deu para enviar o logo. Use JPG, PNG ou WEBP de até 2 MB.');
       return client.storage.from('company-logos').getPublicUrl(nome).data.publicUrl;
+    },
+  });
+}
+
+export interface FirstSteps {
+  /** `null` = o módulo está desligado, o passo não existe para esta empresa. */
+  produto: boolean | null;
+  cliente: boolean | null;
+  venda: boolean | null;
+  fornecedor: boolean | null;
+}
+
+/**
+ * "Primeiros passos": o que a empresa já tem cadastrado, lido do banco (vale na web e no app, em qualquer aparelho).
+ * Só conta linhas, sem trazer os dados.
+ */
+export function useFirstSteps() {
+  const { client, active } = useCompany();
+  const { has, modules, loading: carregandoModulos } = useModules();
+  const companyId = active?.id ?? null;
+  return useQuery({
+    queryKey: ['first-steps', companyId, modules],
+    enabled: !!companyId && !carregandoModulos,
+    queryFn: async (): Promise<FirstSteps> => {
+      const existe = async (tabela: 'products' | 'customers' | 'sales' | 'suppliers', ligado: boolean) => {
+        if (!ligado) return null;
+        const { count, error } = await client
+          .from(tabela)
+          .select('id', { count: 'exact', head: true })
+          .eq('company_id', companyId!);
+        if (error) fail(error);
+        return (count ?? 0) > 0;
+      };
+      const [produto, cliente, venda, fornecedor] = await Promise.all([
+        existe('products', has('products')),
+        existe('customers', has('customers')),
+        existe('sales', has('sales')),
+        existe('suppliers', has('purchases')),
+      ]);
+      return { produto, cliente, venda, fornecedor };
     },
   });
 }

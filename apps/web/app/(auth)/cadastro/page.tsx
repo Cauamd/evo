@@ -48,7 +48,6 @@ export default function SignupPage() {
       }
       // conta nova: tour e checklist zerados (o teste grátis vem do banco, não daqui)
       setUI({
-        onboarding: { produto: false, cliente: false, venda: false, fornecedor: false, caixa: false, funcionario: false },
         checklistCollapsed: false,
         checklistHidden: false,
         tourDone: false,

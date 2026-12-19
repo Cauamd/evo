@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Check, ChevronDown, X } from "lucide-react";
-import { useUI, type OnboardingStep } from "@/lib/store/ui";
+import { useUI } from "@/lib/store/ui";
 import { ProgressBar } from "@/components/ui/primitives";
 import { confetti } from "@/components/ui/Confetti";
 import { cn } from "@/lib/format";
-import { useBusinessProfile, useCashSessions, useCustomers, useEmployees, useFeature, useModules, usePermissions, useProducts, useSales, useSuppliers, useVocab } from "@evo/data";
+import { useBusinessProfile, useCashSessions, useEmployees, useFeature, useFirstSteps, useModules, usePermissions, useVocab, type FirstSteps } from "@evo/data";
 
-type Item = { id: OnboardingStep; label: string; href: string; time: string };
+type Step = keyof FirstSteps | "funcionario" | "caixa";
+type Item = { id: Step; label: string; href: string; time: string };
 
 /** Os 3 primeiros são iguais para todo mundo; o 4º depende do perfil do negócio e dos módulos ligados */
 function useItems(): Item[] {
@@ -32,28 +33,27 @@ function useItems(): Item[] {
   }, [vocab, profile, modules]);
 }
 
-/** Marca pelo que já existe na conta, então vale em qualquer aparelho. */
-function useDone(): Record<OnboardingStep, boolean> {
-  const { data: products } = useProducts();
-  const { data: customers } = useCustomers();
-  const { data: sales } = useSales({ limit: 5 });
-  const { data: suppliers } = useSuppliers();
+/** Marca pelo que já existe no banco, então vale em qualquer aparelho. `null` = módulo desligado. */
+function useDone(): Record<Step, boolean | null> | null {
+  const { data: first } = useFirstSteps();
   const { data: employees } = useEmployees();
   const { data: cash } = useCashSessions();
-  return { produto: !!products?.length, cliente: !!customers?.length, venda: !!sales?.length, fornecedor: !!suppliers?.length, funcionario: !!employees?.length, caixa: !!cash?.length };
+  return first ? { ...first, funcionario: !!employees?.length, caixa: !!cash?.length } : null;
 }
 
 /** "Primeiros passos": recolhível, marca sozinho, comemora ao completar */
 export function Checklist() {
-  const ITEMS = useItems();
-  const onboarding = useDone();
+  const all = useItems();
+  const passos = useDone();
   const collapsed = useUI((s) => s.checklistCollapsed);
   const hidden = useUI((s) => s.checklistHidden);
   const set = useUI((s) => s.set);
   const { isOwner } = usePermissions();
   const deluxe = useFeature("implantacao") && isOwner;
-  const done = ITEMS.filter((i) => onboarding[i.id]).length;
-  const complete = done === ITEMS.length;
+  // Só os passos dos módulos ligados; o que já existe no banco conta como feito.
+  const items = all.filter((i) => passos?.[i.id] != null);
+  const done = items.filter((i) => passos?.[i.id]).length;
+  const complete = items.length > 0 && done === items.length;
   const ref = useRef<HTMLDivElement>(null);
   const started = useRef(false);
   const celebrated = useRef(complete);
@@ -68,7 +68,7 @@ export function Checklist() {
     }
   }, [complete, done]);
 
-  if (hidden) return null;
+  if (hidden || !passos || items.length === 0) return null;
 
   return (
     <div ref={ref} data-tour="checklist" className="rounded-card border border-[var(--line-light)] bg-white shadow-[var(--shadow-soft-sm)]">
@@ -77,10 +77,10 @@ export function Checklist() {
           <div className="flex items-center gap-2">
             <h2 className="t-h5 text-ink">{complete ? "Tudo pronto. Seu negócio está no ar." : "Primeiros passos"}</h2>
             <span className="t-tag rounded-[4px] border border-indigo/20 px-1.5 py-0.5 text-indigo">
-              {done}/{ITEMS.length}
+              {done}/{items.length}
             </span>
           </div>
-          <ProgressBar value={done} max={ITEMS.length} className="mt-3 max-w-md" color={complete ? "#5FD3A0" : "var(--brand)"} />
+          <ProgressBar value={done} max={items.length} className="mt-3 max-w-md" color={complete ? "#5FD3A0" : "var(--brand)"} />
         </div>
         <button
           onClick={() => set({ checklistCollapsed: !collapsed })}
@@ -111,8 +111,8 @@ export function Checklist() {
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             className="grid gap-2 overflow-hidden px-5 pb-5 sm:grid-cols-2 xl:grid-cols-4"
           >
-            {ITEMS.map((it) => {
-              const ok = onboarding[it.id];
+            {items.map((it) => {
+              const ok = !!passos[it.id];
               return (
                 <li key={it.id}>
                   <Link

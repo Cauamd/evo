@@ -1,5 +1,5 @@
 import { deltaPercent, formatBRL, saudacao, vocabLabel } from '@evo/core';
-import { useAuth, useBusinessProfile, useCompany, useCompanyProfile, useCustomers, useDashboardMetrics, useFeature, useModules, useNotifications, usePermissions, useProducts, useSales, useSalesSummary, useVocab } from '@evo/data';
+import { useAuth, useBusinessProfile, useCompany, useCompanyProfile, useDashboardMetrics, useFeature, useFirstSteps, useModules, useNotifications, usePermissions, useSalesSummary, useVocab } from '@evo/data';
 import { useRouter } from 'expo-router';
 import { Bell, CalendarDays, Check, CircleAlert, Circle, Fingerprint, PackageOpen, TrendingUp, Users, Wallet } from 'lucide-react-native';
 import { useState } from 'react';
@@ -46,10 +46,8 @@ export default function Inicio() {
   const perfil = useCompanyProfile();
   const negocio = useBusinessProfile();
   const vocab = useVocab();
-  const produtos = useProducts();
-  const clientes = useCustomers();
-  // Sem depender do Painel (D2): basta existir uma venda.
-  const umaVenda = useSales({ limit: 1 });
+  // Sem depender do Painel (D2): o banco só conta o que já existe (a web usa o mesmo hook).
+  const feitos = useFirstSteps().data;
   const { width } = useWindowDimensions();
   const largura = Math.round((width - 32) * 0.85);
   const dono = active?.role === 'owner';
@@ -60,9 +58,9 @@ export default function Inicio() {
   const variacao = m ? deltaPercent(m.monthTotalCents, m.prevTotalCents) : null;
 
   const passos = [
-    { rotulo: 'Cadastrar o primeiro produto', feito: (produtos.data?.length ?? 0) > 0, rota: '/produtos/form', visivel: has('products') },
-    { rotulo: 'Cadastrar o primeiro cliente', feito: (clientes.data?.length ?? 0) > 0, rota: '/clientes/form', visivel: has('customers') },
-    { rotulo: 'Fazer a primeira venda', feito: (umaVenda.data?.length ?? 0) > 0, rota: '/vendas/nova', visivel: has('sales') },
+    { rotulo: 'Cadastrar o primeiro produto', feito: !!feitos?.produto, rota: '/produtos/form', visivel: feitos?.produto != null },
+    { rotulo: 'Cadastrar o primeiro cliente', feito: !!feitos?.cliente, rota: '/clientes/form', visivel: feitos?.cliente != null },
+    { rotulo: 'Fazer a primeira venda', feito: !!feitos?.venda, rota: '/vendas/nova', visivel: feitos?.venda != null },
   ].filter((p) => p.visivel);
   const faltam = passos.filter((p) => !p.feito);
   const faltaOnboarding = dono && !!perfil.data && !perfil.data.settings.onboardedAt;
