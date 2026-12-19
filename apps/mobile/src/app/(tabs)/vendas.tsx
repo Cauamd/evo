@@ -1,39 +1,60 @@
-import { addDays, formatBRL, formatDate, isoDay, paymentLabel, startOfDayISO } from '@evo/core';
-import { useSales, useWritable } from '@evo/data';
+import { addDays, formatBRL, startOfDayISO } from '@evo/core';
+import { usePermissions, useSaleCosts, useSales, useWritable } from '@evo/data';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { Plus, Receipt } from 'lucide-react-native';
-import { useCallback, useMemo, useState } from 'react';
+import { Receipt } from 'lucide-react-native';
+import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import { useFilaVendas } from '@/lib/fila-vendas';
 import { rota } from '@/lib/ir';
 import { PageLista } from '@/ui/casca/PageLista';
-import { Aviso, Botao, Busca, Chips, ErroTela, Linha, ListaSkeleton, Selo, Texto, Vazio } from '@/ui/evo';
+import { Aviso, Botao, Busca, Card, ErroTela, ListaSkeleton, Lucro, PeriodoChips, Texto, Vazio, periodoDe } from '@/ui/evo';
+import { CartaoVenda } from '@/ui/vendas/CartaoVenda';
 
-type Periodo = 'hoje' | '7' | '30';
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 /** Vendas: lista por período com busca, vendas esperando internet e o botão de nova venda. */
 export default function Vendas() {
   const router = useRouter();
   const params = useLocalSearchParams<{ feita?: string; troco?: string; avisos?: string }>();
   const writable = useWritable();
-  const [periodo, setPeriodo] = useState<Periodo>('hoje');
+  const [periodo, setPeriodo] = useState(() => periodoDe('mes'));
   const [busca, setBusca] = useState('');
-  const from = useMemo(() => startOfDayISO(periodo === 'hoje' ? isoDay() : addDays(isoDay(), periodo === '7' ? -6 : -29)), [periodo]);
-  const { data = [], isLoading, isError, refetch, isRefetching } = useSales({ from });
+  const { data = [], isLoading, isError, refetch, isRefetching } = useSales({ from: startOfDayISO(periodo.de), to: startOfDayISO(addDays(periodo.ate, 1)) });
   const { pendentes, enviando, sincronizar, descartar } = useFilaVendas();
-  const confirmadas = data.filter((s) => s.status === 'confirmed');
-  const total = confirmadas.reduce((s, x) => s + x.totalCents, 0);
   const troco = Number(params.troco ?? 0);
   const avisos = params.avisos ? params.avisos.split('|').filter(Boolean) : [];
-  const termo = busca.trim().toLowerCase();
+  const termo = norm(busca.trim());
   // O aviso "Venda #N registrada" é da volta da venda: some ao sair da aba e se a venda for cancelada (D8).
   useFocusEffect(useCallback(() => () => router.setParams({ feita: undefined, troco: undefined, avisos: undefined }), [router]));
   const feitaCancelada = !!params.feita && data.some((s) => String(s.number) === params.feita && s.status !== 'confirmed');
-  const lista = termo ? data.filter((s) => `${s.number} ${s.customerName ?? ''}`.toLowerCase().includes(termo)) : data;
+  const lista = termo ? data.filter((s) => norm(`${s.number} ${s.customerName ?? ''} ${s.items.map((i) => i.description).join(' ')}`).includes(termo)) : data;
+  const { can } = usePermissions();
+  const confirmadas = lista.filter((s) => s.status === 'confirmed');
+  const total = confirmadas.reduce((s, x) => s + x.totalCents, 0);
+  const custos = useSaleCosts(can('see_costs') ? confirmadas.map((s) => s.id) : []);
+  const custo = confirmadas.reduce((s, x) => s + (custos.data?.get(x.id) ?? 0), 0);
 
   const cabecalho = (
     <>
+      <View className="flex-row gap-3">
+        <Card className="flex-1 p-3.5">
+          <Texto v="legenda" cor="inkSoft">
+            {confirmadas.length} {confirmadas.length === 1 ? 'venda' : 'vendas'}
+          </Texto>
+          <Texto v="dado" peso={500} style={{ fontSize: 18 }} numberOfLines={1} adjustsFontSizeToFit>
+            {formatBRL(total)}
+          </Texto>
+        </Card>
+        {custos.data ? (
+          <Card className="flex-1 p-3.5">
+            <Texto v="legenda" cor="inkSoft">
+              Lucro
+            </Texto>
+            <Lucro vendidoCents={total} custoCents={custo} empilhado />
+          </Card>
+        ) : null}
+      </View>
       {params.feita && !feitaCancelada ? (
         <Aviso
           tom="sucesso"
@@ -72,35 +93,12 @@ export default function Vendas() {
     <PageLista
       emAbas
       titulo="Vendas"
-      hero={
-        <View className="gap-4">
-          <Chips
-            rotulo="Período"
-            valor={periodo}
-            onChange={setPeriodo}
-            opcoes={[
-              { id: 'hoje', rotulo: 'Hoje' },
-              { id: '7', rotulo: '7 dias' },
-              { id: '30', rotulo: '30 dias' },
-            ]}
-          />
-          <View className="flex-row items-end justify-between gap-3">
-            <View>
-              <Texto v="legenda" cor="lavSuave">
-                Total vendido
-              </Texto>
-              <Texto v="num" cor="lavClara" style={{ fontSize: 32, lineHeight: 36 }}>
-                {formatBRL(total)}
-              </Texto>
-              <Texto v="legenda" cor="lavSuave">
-                {confirmadas.length} {confirmadas.length === 1 ? 'venda' : 'vendas'}
-              </Texto>
-            </View>
-            {writable ? <Botao titulo="Nova venda" icone={Plus} onPress={() => router.push(rota('/vendas/nova'))} /> : null}
-          </View>
+      sticky={
+        <View className="gap-3">
+          <Busca valor={busca} onChange={setBusca} dica="Buscar cliente, produto ou nº" />
+          <PeriodoChips valor={periodo} onChange={setPeriodo} opcoes={['hoje', '7', 'mes']} />
         </View>
       }
-      sticky={<Busca valor={busca} onChange={setBusca} dica="Buscar por cliente ou número" />}
       cabecalho={cabecalho}
       data={lista}
       keyExtractor={(s) => s.id}
@@ -114,30 +112,13 @@ export default function Vendas() {
         ) : (
           <Vazio
             icone={Receipt}
-            titulo={termo ? 'Nenhuma venda encontrada' : 'Nenhuma venda no período'}
-            texto={termo ? 'Confira o nome do cliente ou o número.' : writable ? 'Toque em "Nova venda": produto, pagamento e pronto.' : 'Quando houver vendas, elas aparecem aqui.'}
+            titulo={termo ? 'Nada com essa busca' : 'Nenhuma venda no período'}
+            texto={termo ? 'Tente outro nome ou mude o período.' : 'Registre uma venda pelo botão + e o estoque baixa sozinho.'}
+            acao={!termo && writable ? <Botao titulo="Registrar venda" variante="secundario" onPress={() => router.push(rota('/vendas/nova'))} /> : undefined}
           />
         )
       }
-      renderItem={({ item: s }) => {
-        const cancelada = s.status === 'canceled';
-        return (
-          <Linha
-            titulo={`#${s.number} · ${s.customerName ?? 'Sem cliente'}`}
-            detalhe={`${formatDate(s.soldAt)} · ${[...new Set(s.payments.map((p) => paymentLabel(p.method)))].join(' + ')}`}
-            apagado={cancelada}
-            direita={
-              <View className="items-end gap-1">
-                <Texto v="dado" peso={500} style={cancelada ? { textDecorationLine: 'line-through' } : undefined}>
-                  {formatBRL(s.totalCents)}
-                </Texto>
-                {cancelada ? <Selo texto="Cancelada" tom="erro" /> : null}
-              </View>
-            }
-            onPress={() => router.push(rota(`/vendas/${s.id}`))}
-          />
-        );
-      }}
+      renderItem={({ item: s }) => <CartaoVenda venda={s} {...(custos.data && s.status === 'confirmed' ? { custoCents: custos.data.get(s.id) ?? 0 } : {})} />}
     />
   );
 }

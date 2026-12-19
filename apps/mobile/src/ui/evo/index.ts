@@ -29,3 +29,5 @@ export { Confirmar } from './Confirmar';
 export { BarraEstoque, SeloEstoque } from './SeloEstoque';
 export { BotaoIcone, Estat, LinhaDado, MiniBotao, Nota, Seletor, SeletorMes, TituloSecao, ultimosMeses, type OpcaoSeletor } from './Kit';
 export { avisar, RecadoHost } from './Recado';
+export { Lucro } from './Lucro';
+export { PeriodoChips, periodoDe, type Periodo } from './Periodo';

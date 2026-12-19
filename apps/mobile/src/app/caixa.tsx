@@ -1,194 +1,327 @@
-import { CASH_KIND_LABEL, cashDifferenceText, cashSign, cashSummary, formatBRL, withdrawalLimitMessage } from '@evo/core';
-import { useCashMove, useCashSessions, useCloseCash, useModuleLevel, useModules, useOpenCash } from '@evo/data';
-import { ArrowDownToLine, ArrowUpFromLine, Landmark, Lock, Unlock } from 'lucide-react-native';
+import { CASH_KIND_LABEL, cashDifferenceText, cashSign, cashSummary, formatBRL, formatDateTime, withdrawalLimitMessage, type CashEntryKind, type CashMethod, type CashSummary } from '@evo/core';
+import { useCashMove, useCashSessions, useCloseCash, useModuleLevel, useModules, useOpenCash, usePermissions, useSaleCosts, useSales, useWritable, type CashSession } from '@evo/data';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ArrowDownCircle, ArrowUpCircle, Landmark, Lock, LockOpen, Receipt } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { textoErro } from '@/lib/erro';
+import { concluido } from '@/lib/haptica';
+import { TravaNivel } from '@/ui/casca/Liberar';
 import { Page } from '@/ui/casca/Page';
-import { PageLista } from '@/ui/casca/PageLista';
-import { Aviso, Botao, Campo, CampoMoeda, Confirmar, ErroTela, Linha, ListaSkeleton, Sheet, Texto, Vazio } from '@/ui/evo';
+import { avisar, Aviso, Botao, Campo, CampoMoeda, Card, ErroTela, ListaSkeleton, Lucro, Nota, Selo, Sheet, Texto, TituloSecao, Vazio, type TomSelo } from '@/ui/evo';
+import { colors } from '@/ui/evo/tema';
 
-type Acao = 'withdrawal' | 'deposit' | 'close';
+const TOM: Record<CashEntryKind, TomSelo> = { sale: 'sucesso', refund: 'erro', withdrawal: 'aviso', deposit: 'info', receivable: 'sucesso' };
+const FORMA: Record<CashMethod, string> = { cash: 'Dinheiro', pix: 'Pix', card: 'Cartão' };
+const TEXTO = {
+  withdrawal: { titulo: 'Sangria (tirar dinheiro)', descricao: 'Ex.: levar o excesso para o banco.', exemplo: 'Depósito no banco' },
+  deposit: { titulo: 'Suprimento (colocar dinheiro)', descricao: 'Ex.: reforçar o troco no meio do dia.', exemplo: 'Reforço de troco' },
+} as const;
 
-const TITULO: Record<Acao, string> = { withdrawal: 'Sangria: tirar dinheiro', deposit: 'Suprimento: pôr dinheiro', close: 'Fechar caixa' };
-const ROTULO_VALOR: Record<Acao, string> = { withdrawal: 'Valor da sangria', deposit: 'Valor do suprimento', close: 'Quanto tem na gaveta' };
+function Diferenca({ centavos }: { centavos: number }) {
+  return (
+    <Texto v="dado" cor={centavos === 0 ? 'sucessoInk' : centavos > 0 ? 'infoInk' : 'erroInk'} style={{ fontSize: 14 }}>
+      {cashDifferenceText(centavos)}
+    </Texto>
+  );
+}
 
-/** Caixa do dia: abre com o troco, registra sangria e suprimento, fecha e confere. */
-export default function Caixa() {
-  const { modules } = useModules();
-  // A contagem do dinheiro só vale no nível Avançado do Caixa (o banco descarta nos outros planos, como na web).
-  const avancado = useModuleLevel('cash', 'avancado');
-  const { data = [], isLoading, isError, refetch, isRefetching } = useCashSessions();
-  const abrir = useOpenCash();
+/** Vendido e custo das vendas que caíram neste caixa. Cancelada não conta. Só para quem vê custo. */
+function useLucroDoCaixa(sessao: CashSession | undefined) {
+  const { can } = usePermissions();
+  const veCusto = can('see_costs');
+  const ids = new Set(sessao?.entries.filter((e) => e.kind === 'sale' && e.saleId).map((e) => e.saleId));
+  const { data: vendas = [] } = useSales({ from: sessao?.openedAt ?? null });
+  const doCaixa = vendas.filter((s) => s.status === 'confirmed' && ids.has(s.id));
+  const custos = useSaleCosts(veCusto ? doCaixa.map((s) => s.id) : []);
+  if (!veCusto || !custos.data) return null;
+  return { vendidoCents: doCaixa.reduce((t, s) => t + s.totalCents, 0), custoCents: doCaixa.reduce((t, s) => t + (custos.data.get(s.id) ?? 0), 0) };
+}
+
+function Resumo({ resumo: r, lucro }: { resumo: CashSummary; lucro: ReturnType<typeof useLucroDoCaixa> }) {
+  const formas = (Object.keys(FORMA) as CashMethod[]).filter((m) => r.byMethod[m] !== 0);
+  const max = Math.max(1, ...formas.map((m) => Math.abs(r.byMethod[m])));
+  const dados: [string, number][] = [
+    ['Abertura', r.openingCents],
+    ['Vendas recebidas', r.salesCents - r.refundsCents],
+    ...(r.receivablesCents ? ([['Fiado recebido', r.receivablesCents]] as [string, number][]) : []),
+    ['Suprimentos', r.depositsCents],
+    ['Sangrias', -r.withdrawalsCents],
+  ];
+  return (
+    <View className="gap-3">
+      <View className="flex-row flex-wrap gap-2">
+        {dados.map(([rotulo, v]) => (
+          <View key={rotulo} style={{ flexBasis: '47%', flexGrow: 1 }} className="rounded-[12px] bg-white/70 px-3 py-2.5">
+            <Texto v="legenda" cor="inkSoft">
+              {rotulo}
+            </Texto>
+            <Texto v="dado" style={{ fontSize: 15 }}>
+              {formatBRL(v || 0)}
+            </Texto>
+          </View>
+        ))}
+      </View>
+      {formas.map((m) => (
+        <View key={m} className="flex-row items-center gap-3">
+          <Texto v="corpo" numberOfLines={1} style={{ width: 72, fontSize: 14 }}>
+            {FORMA[m]}
+          </Texto>
+          <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-indigo/10">
+            <View style={{ width: `${(Math.abs(r.byMethod[m]) / max) * 100}%`, height: '100%', backgroundColor: colors.brand, borderRadius: 99 }} />
+          </View>
+          <Texto v="dado" style={{ fontSize: 14, minWidth: 92, textAlign: 'right' }}>
+            {formatBRL(r.byMethod[m])}
+          </Texto>
+        </View>
+      ))}
+      {lucro ? (
+        <View className="flex-row items-center justify-between gap-2 rounded-[12px] border border-line-light bg-white px-3 py-2.5">
+          <Texto v="legenda" cor="inkSoft" style={{ fontSize: 14 }}>
+            Lucro das vendas
+          </Texto>
+          <Lucro {...lucro} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Sangria ou suprimento. O banco exige o motivo. */
+function FolhaMover({ tipo, aberta, aoFechar, gaveta }: { tipo: 'withdrawal' | 'deposit'; aberta: boolean; aoFechar: () => void; gaveta: number }) {
   const mover = useCashMove();
-  const fechar = useCloseCash();
   const [valor, setValor] = useState(0);
   const [nota, setNota] = useState('');
   const [erro, setErro] = useState('');
-  // Cada ação tem a sua folha, com o seu campo (antes um só "Valor" servia para tudo).
-  const [acao, setAcao] = useState<Acao | null>(null);
-  const [fechando, setFechando] = useState(false);
-  const [resultado, setResultado] = useState('');
-  const sessao = data.find((s) => !s.closedAt);
+  const t = TEXTO[tipo];
+  const registrar = () => {
+    // Sangria não passa do que tem na gaveta (o banco também recusa).
+    const passou = tipo === 'withdrawal' ? withdrawalLimitMessage(gaveta, valor) : null;
+    if (passou) return setErro(passou);
+    if (nota.trim().length < 3) return setErro('Explique o motivo.');
+    mover.mutate(
+      { kind: tipo, amountCents: valor, note: nota.trim() },
+      {
+        onSuccess: () => {
+          concluido();
+          avisar(tipo === 'withdrawal' ? `Sangria de ${formatBRL(valor)} registrada` : `Suprimento de ${formatBRL(valor)} registrado`);
+          aoFechar();
+        },
+        onError: (e) => setErro(textoErro(e)),
+      },
+    );
+  };
+  return (
+    <Sheet aberta={aberta} aoFechar={aoFechar} titulo={t.titulo} descricao={t.descricao} rodape={<Botao titulo="Registrar" tamanho="lg" cheio carregando={mover.isPending} desabilitado={valor <= 0} onPress={registrar} />}>
+      <View className="gap-4">
+        <CampoMoeda rotulo="Valor" valor={valor} onChange={(v) => (setValor(v), setErro(''))} />
+        {tipo === 'withdrawal' ? (
+          <Texto v="legenda" cor="inkSoft">
+            Na gaveta agora: {formatBRL(Math.max(0, gaveta))}
+          </Texto>
+        ) : null}
+        <Campo rotulo="Motivo" maxLength={80} value={nota} onChangeText={(x) => (setNota(x), setErro(''))} placeholder={t.exemplo} />
+        {erro ? <Aviso tom="erro" texto={erro} /> : null}
+      </View>
+    </Sheet>
+  );
+}
 
-  if (!modules.includes('cash'))
+/** Conferência e fechamento. Contar o dinheiro é do nível Avançado; nos outros o Evo registra o esperado. */
+function FolhaFechar({ aberta, aoFechar, resumo, lucro }: { aberta: boolean; aoFechar: () => void; resumo: CashSummary; lucro: ReturnType<typeof useLucroDoCaixa> }) {
+  const fechar = useCloseCash();
+  const avancado = useModuleLevel('cash', 'avancado');
+  const [contado, setContado] = useState<number | null>(null);
+  const [erro, setErro] = useState('');
+  const enviar = () =>
+    fechar.mutate(avancado ? contado : null, {
+      onSuccess: (r) => {
+        concluido();
+        avisar('Caixa fechado', { detalhe: r.differenceCents == null ? `Esperado na gaveta: ${formatBRL(r.expectedCents)}.` : `${cashDifferenceText(r.differenceCents)}.` });
+        aoFechar();
+      },
+      onError: (e) => setErro(textoErro(e)),
+    });
+  return (
+    <Sheet aberta={aberta} aoFechar={aoFechar} cheia titulo="Fechar o caixa" descricao="Confira o resumo do dia antes de fechar." rodape={<Botao titulo="Fechar caixa" tamanho="lg" cheio icone={Lock} carregando={fechar.isPending} onPress={enviar} />}>
+      <View className="gap-4">
+        <Resumo resumo={resumo} lucro={lucro} />
+        <TravaNivel modulo="cash" nivel="avancado" titulo="Conferir o dinheiro contado (esperado x contado)">
+          <Card className="gap-3">
+            <CampoMoeda rotulo="Quanto tem na gaveta agora?" valor={contado ?? 0} onChange={setContado} />
+            <Texto v="legenda" cor="inkSoft">
+              Esperado em dinheiro: {formatBRL(resumo.expectedCashCents)}
+            </Texto>
+            {contado !== null ? (
+              <View accessibilityLiveRegion="polite">
+                <Diferenca centavos={contado - resumo.expectedCashCents} />
+              </View>
+            ) : null}
+          </Card>
+        </TravaNivel>
+        {erro ? <Aviso tom="erro" texto={erro} /> : null}
+      </View>
+    </Sheet>
+  );
+}
+
+/** Caixa do dia: abre com o troco, registra sangria e suprimento, fecha, confere e mostra os anteriores. */
+export default function Caixa() {
+  const { has } = useModules();
+  const { can } = usePermissions();
+  const escreve = useWritable();
+  const caixas = useCashSessions();
+  const abrir = useOpenCash();
+  const [troco, setTroco] = useState(0);
+  const [mov, setMov] = useState<{ chave: number; aberta: boolean; tipo: 'withdrawal' | 'deposit' }>({ chave: 0, aberta: false, tipo: 'withdrawal' });
+  const [fechamento, setFechamento] = useState({ chave: 0, aberta: false });
+  const sessao = caixas.data?.find((s) => !s.closedAt);
+  const lucro = useLucroDoCaixa(sessao);
+  const resumo = sessao ? cashSummary(sessao.openingCents, sessao.entries) : null;
+  const anteriores = (caixas.data ?? []).filter((s) => s.closedAt).slice(0, 10);
+
+  if (!has('cash'))
     return (
       <Page titulo="Caixa" voltar>
         <Vazio icone={Landmark} titulo="Caixa desligado" texto="O dono liga o módulo Caixa em Mais, Módulos." />
       </Page>
     );
 
-  const tentar = async (fn: () => Promise<unknown>) => {
-    setErro('');
-    try {
-      await fn();
-      setValor(0);
-      setNota('');
-      setAcao(null);
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não deu para fazer isso agora.');
-    }
-  };
-
-  const resumo = sessao ? cashSummary(sessao.openingCents, sessao.entries) : null;
-  const esperado = resumo?.expectedCashCents ?? 0;
-
-  const abrirAcao = (a: Acao) => {
-    setErro('');
-    setResultado('');
-    setValor(0);
-    setNota('');
-    setAcao(a);
-  };
-
-  const registrar = (kind: 'withdrawal' | 'deposit') => {
-    // O banco exige o motivo (3 letras ou mais) na sangria e no suprimento.
-    if (valor <= 0) return setErro('Informe um valor maior que zero.');
-    if (nota.trim().length < 3) return setErro('Explique o motivo.');
-    // Sangria não passa do que tem na gaveta (o banco também recusa).
-    const passou = kind === 'withdrawal' && resumo ? withdrawalLimitMessage(resumo.expectedCashCents, valor) : null;
-    if (passou) return setErro(passou);
-    void tentar(async () => {
-      await mover.mutateAsync({ kind, amountCents: valor, note: nota });
-      setResultado(kind === 'withdrawal' ? `Sangria de ${formatBRL(valor)} registrada.` : `Suprimento de ${formatBRL(valor)} registrado.`);
+  const abrirCaixa = () =>
+    abrir.mutate(troco, {
+      onSuccess: () => {
+        concluido();
+        avisar('Caixa aberto. Boas vendas!', { detalhe: `Troco inicial: ${formatBRL(troco)}` });
+        setTroco(0);
+      },
+      onError: (e) => avisar('Não deu para abrir', { tom: 'erro', detalhe: textoErro(e) }),
     });
-  };
+  const mover = (tipo: 'withdrawal' | 'deposit') => setMov((m) => ({ chave: m.chave + 1, aberta: true, tipo }));
 
   return (
-    <>
-      <PageLista
-        titulo="Caixa"
-        voltar
-        hero={
-          sessao && resumo ? (
-            <View>
-              <Texto v="legenda" cor="lavSuave">
-                Dinheiro esperado na gaveta
-              </Texto>
-              <Texto v="num" cor="lavClara" style={{ fontSize: 32, lineHeight: 36 }}>
-                {formatBRL(resumo.expectedCashCents)}
-              </Texto>
-              <Texto v="legenda" cor="lavSuave">
-                Vendas {formatBRL(resumo.salesCents)} · Fiado recebido {formatBRL(resumo.receivablesCents)} · Sangrias {formatBRL(resumo.withdrawalsCents)}
-              </Texto>
-            </View>
+    <Page
+      titulo="Caixa"
+      voltar
+      rodapeFixo={
+        !escreve || caixas.isLoading || caixas.isError ? undefined : !sessao ? (
+          <Botao titulo="Abrir caixa" tamanho="lg" cheio icone={LockOpen} carregando={abrir.isPending} onPress={abrirCaixa} />
+        ) : can('close_cash') ? (
+          <Botao titulo="Fechar caixa" tamanho="lg" cheio icone={Lock} onPress={() => setFechamento((f) => ({ chave: f.chave + 1, aberta: true }))} />
+        ) : undefined
+      }>
+      {caixas.isLoading ? (
+        <ListaSkeleton />
+      ) : caixas.isError ? (
+        <ErroTela texto="Não deu para carregar o caixa." onTentar={() => void caixas.refetch()} />
+      ) : (
+        <View>
+          {!sessao || !resumo ? (
+            <Card className="gap-4">
+              <View>
+                <Texto v="h4">O caixa está fechado</Texto>
+                <Texto v="corpo" cor="inkSoft" className="mt-1" style={{ fontSize: 15 }}>
+                  Abra com o troco que tem na gaveta. Toda venda recebida cai aqui sozinha.
+                </Texto>
+              </View>
+              <View className="gap-1.5">
+                <CampoMoeda rotulo="Troco inicial" valor={troco} onChange={setTroco} />
+                <Texto v="legenda" cor="inkSoft">
+                  Pode ser zero
+                </Texto>
+              </View>
+            </Card>
           ) : (
-            <Texto v="corpo" cor="lavSuave">
-              Caixa fechado. Informe o troco inicial para abrir.
-            </Texto>
-          )
-        }
-        cabecalho={
-          <View className="gap-3 rounded-card bg-white p-4">
-            {!sessao ? <CampoMoeda rotulo="Troco inicial" valor={valor} onChange={setValor} /> : null}
-            {erro && !acao ? <Aviso tom="erro" texto={erro} /> : null}
-            {resultado ? <Aviso tom="sucesso" texto={resultado} /> : null}
-            {sessao ? (
-              <>
-                <View className="flex-row gap-3">
+            <>
+              <Texto v="legenda" cor="inkSoft" style={{ fontSize: 14 }}>
+                Aberto desde {formatDateTime(sessao.openedAt)}
+              </Texto>
+              <LinearGradient colors={[colors.base, colors.surface1]} style={{ borderRadius: 20, padding: 20, marginTop: 12 }}>
+                <Texto v="legenda" cor="lavSuave" style={{ fontSize: 14 }}>
+                  Dinheiro esperado na gaveta
+                </Texto>
+                <Texto v="dado" cor="lavClara" className="mt-1" style={{ fontSize: 28, lineHeight: 36 }}>
+                  {formatBRL(resumo.expectedCashCents)}
+                </Texto>
+                <Texto v="legenda" cor="lavSuave" className="mt-1">
+                  Saldo em todas as formas: {formatBRL(resumo.netTotalCents)}
+                </Texto>
+              </LinearGradient>
+              {escreve ? (
+                <View className="mt-3 flex-row gap-2">
                   <View className="flex-1">
-                    <Botao titulo="Sangria" icone={ArrowUpFromLine} variante="secundario" cheio onPress={() => abrirAcao('withdrawal')} />
+                    <Botao titulo="Sangria" icone={ArrowUpCircle} variante="secundario" cheio onPress={() => mover('withdrawal')} />
                   </View>
                   <View className="flex-1">
-                    <Botao titulo="Suprimento" icone={ArrowDownToLine} variante="secundario" cheio onPress={() => abrirAcao('deposit')} />
+                    <Botao titulo="Suprimento" icone={ArrowDownCircle} variante="secundario" cheio onPress={() => mover('deposit')} />
                   </View>
                 </View>
-                <Botao titulo="Fechar caixa" icone={Lock} cheio onPress={() => abrirAcao('close')} />
-              </>
-            ) : (
-              <Botao titulo="Abrir caixa" icone={Unlock} cheio carregando={abrir.isPending} onPress={() => void tentar(() => abrir.mutateAsync(valor))} />
-            )}
-          </View>
-        }
-        data={sessao ? [...sessao.entries].reverse() : []}
-        keyExtractor={(e) => e.id}
-        onRefresh={() => void refetch()}
-        refreshing={isRefetching}
-        vazio={isLoading ? <ListaSkeleton /> : isError ? <ErroTela texto="Não deu para carregar o caixa." onTentar={() => void refetch()} /> : <Vazio icone={Landmark} titulo={sessao ? 'Nenhum movimento ainda' : 'Nada aqui por enquanto'} texto="Vendas em dinheiro, sangrias e suprimentos aparecem aqui." />}
-        renderItem={({ item: e }) => (
-          <Linha
-            titulo={CASH_KIND_LABEL[e.kind]}
-            detalhe={e.note ?? ''}
-            direita={
-              <Texto v="num" cor={cashSign(e.kind) > 0 ? 'sucessoInk' : 'erroInk'}>
-                {cashSign(e.kind) > 0 ? '+' : '−'}
-                {formatBRL(e.amountCents)}
-              </Texto>
-            }
-          />
-        )}
-      />
-      <Sheet
-        aberta={!!acao && !fechando}
-        aoFechar={() => setAcao(null)}
-        titulo={acao ? TITULO[acao] : ''}
-        descricao={acao === 'close' ? `Pelas contas, devem estar ${formatBRL(esperado)} em dinheiro na gaveta.` : undefined}>
-        <View className="gap-3 pb-2">
-          {acao === 'close' && !avancado ? (
-            <Texto v="corpo" cor="inkSoft">
-              A conferência do dinheiro contado faz parte do nível Avançado (plano Deluxe).
-            </Texto>
-          ) : (
-            <CampoMoeda rotulo={acao ? ROTULO_VALOR[acao] : 'Valor'} valor={valor} onChange={setValor} />
+              ) : null}
+              <TituloSecao>Resumo</TituloSecao>
+              <Resumo resumo={resumo} lucro={lucro} />
+              <TituloSecao>Lançamentos</TituloSecao>
+              {sessao.entries.length === 0 ? (
+                <Vazio icone={Receipt} titulo="Nada lançado ainda" texto="As vendas recebidas entram aqui sozinhas." />
+              ) : (
+                <View className="gap-2">
+                  {[...sessao.entries].reverse().map((e) => (
+                    <View key={e.id} className="flex-row items-center gap-3 rounded-[14px] bg-white px-3 py-2.5">
+                      <Selo texto={CASH_KIND_LABEL[e.kind]} tom={TOM[e.kind]} />
+                      <View className="min-w-0 flex-1">
+                        {e.note ? (
+                          <Texto v="corpo" numberOfLines={1} style={{ fontSize: 14 }}>
+                            {e.note}
+                          </Texto>
+                        ) : null}
+                        <Texto v="legenda" cor="inkSoft" numberOfLines={1}>
+                          {FORMA[e.method]} · {formatDateTime(e.createdAt)}
+                        </Texto>
+                      </View>
+                      <Texto v="dado" cor={cashSign(e.kind) > 0 ? 'sucessoInk' : 'erroInk'} style={{ fontSize: 14 }}>
+                        {cashSign(e.kind) > 0 ? '+' : '−'}
+                        {formatBRL(e.amountCents)}
+                      </Texto>
+                    </View>
+                  ))}
+                </View>
+              )}
+              <View className="mt-4">
+                <Nota texto="Venda cancelada sai como estorno." />
+              </View>
+              <FolhaMover key={`m${mov.chave}`} tipo={mov.tipo} aberta={mov.aberta} gaveta={resumo.expectedCashCents} aoFechar={() => setMov((m) => ({ ...m, aberta: false }))} />
+              <FolhaFechar key={`f${fechamento.chave}`} aberta={fechamento.aberta} resumo={resumo} lucro={lucro} aoFechar={() => setFechamento((f) => ({ ...f, aberta: false }))} />
+            </>
           )}
-          {acao === 'withdrawal' && resumo ? (
-            <Texto v="legenda" cor="inkSoft">
-              Na gaveta agora: {formatBRL(Math.max(0, resumo.expectedCashCents))}
-            </Texto>
+          {anteriores.length ? (
+            <>
+              <TituloSecao>Caixas anteriores</TituloSecao>
+              <View className="gap-2">
+                {anteriores.map((c) => {
+                  const r = cashSummary(c.openingCents, c.entries);
+                  return (
+                    <Card key={c.id} className="p-3.5">
+                      <View className="flex-row items-center justify-between gap-2">
+                        <Texto v="corpo" style={{ fontSize: 14 }}>
+                          {formatDateTime(c.openedAt)}
+                        </Texto>
+                        <Texto v="dado" style={{ fontSize: 14 }}>
+                          {formatBRL(r.salesCents - r.refundsCents)}
+                        </Texto>
+                      </View>
+                      <View className="mt-1 flex-row items-center justify-between gap-2">
+                        <Texto v="legenda" cor="inkSoft">
+                          fechado {formatDateTime(c.closedAt)}
+                        </Texto>
+                        {c.countedCents !== null && c.expectedCents !== null ? <Diferenca centavos={c.countedCents - c.expectedCents} /> : null}
+                      </View>
+                    </Card>
+                  );
+                })}
+              </View>
+            </>
           ) : null}
-          {acao === 'withdrawal' || acao === 'deposit' ? (
-            <Campo rotulo="Motivo" value={nota} onChangeText={setNota} placeholder={acao === 'withdrawal' ? 'Ex.: levei para o banco' : 'Ex.: troco extra'} />
-          ) : null}
-          {erro ? <Aviso tom="erro" texto={erro} /> : null}
-          {acao === 'close' ? (
-            <Botao titulo={avancado ? 'Conferir e fechar' : 'Fechar caixa'} icone={Lock} cheio tamanho="lg" onPress={() => setFechando(true)} />
-          ) : (
-            <Botao titulo={acao === 'withdrawal' ? 'Registrar sangria' : 'Registrar suprimento'} cheio tamanho="lg" carregando={mover.isPending} onPress={() => acao && registrar(acao)} />
-          )}
         </View>
-      </Sheet>
-      <Confirmar
-        aberta={fechando}
-        aoFechar={() => setFechando(false)}
-        titulo="Fechar o caixa?"
-        texto={
-          avancado && valor > 0
-            ? `Contado ${formatBRL(valor)} · esperado ${formatBRL(esperado)}. ${cashDifferenceText(valor - esperado)}.`
-            : `Nenhuma contagem informada: o Evo só registra o esperado (${formatBRL(esperado)}).`
-        }
-        rotuloConfirmar="Fechar caixa"
-        perigo={false}
-        carregando={fechar.isPending}
-        onConfirmar={() => {
-          setFechando(false);
-          setAcao(null);
-          void tentar(async () => {
-            const r = await fechar.mutateAsync(avancado && valor > 0 ? valor : null);
-            // Uma mensagem só: o resto da tela já diz que o caixa está fechado.
-            setResultado(r.differenceCents == null ? `Fechamento registrado. Esperado: ${formatBRL(r.expectedCents)}.` : `Fechamento registrado. ${cashDifferenceText(r.differenceCents)}.`);
-          });
-        }}
-      />
-    </>
+      )}
+    </Page>
   );
 }
