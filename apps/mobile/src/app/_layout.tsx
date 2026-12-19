@@ -154,6 +154,7 @@ function Navegacao() {
         <Stack.Screen name="cobrancas/index" />
         <Stack.Screen name="cobrancas/[id]" />
         <Stack.Screen name="cobrancas/nova" />
+        <Stack.Screen name="cobrancas/conta" />
         <Stack.Screen name="cobrancas/lembretes" />
         <Stack.Screen name="conciliacao" />
         <Stack.Screen name="configuracoes" />

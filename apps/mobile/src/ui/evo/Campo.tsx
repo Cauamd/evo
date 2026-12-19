@@ -50,7 +50,7 @@ export function Campo({ rotulo, erro, dica, tom = 'claro', esquerda, direita, mo
           }}
           {...props}
           // Altura mínima (não fixa): com a fonte do sistema grande, o texto cortava no alto (D17).
-          style={{ flex: 1, minHeight: 48, paddingVertical: 10, fontSize: 16, fontFamily: familia(400, !!mono), color: claro ? colors.ink : colors.lavClara }}
+          style={{ flex: 1, minHeight: props.multiline ? 104 : 48, textAlignVertical: props.multiline ? 'top' : 'center', paddingVertical: 10, fontSize: 16, fontFamily: familia(400, !!mono), color: claro ? colors.ink : colors.lavClara }}
         />
         {direita}
       </View>

@@ -75,7 +75,9 @@ export function PageLista<T>({ titulo, sub, voltar, acoes, hero, sticky, cabecal
         </View>
         {hero ? <View className="px-4 pb-5">{hero}</View> : null}
       </View>
-      <View style={{ height: sticky ? alturaSticky : 20 }} className="rounded-t-panel bg-lav-clara" />
+      <View className="bg-base">
+        <View style={{ height: sticky ? alturaSticky : 20 }} className="rounded-t-panel bg-lav-clara" />
+      </View>
       {cabecalho ? <View className="gap-3 bg-lav-clara px-4 pb-3">{cabecalho}</View> : null}
     </View>
   );
