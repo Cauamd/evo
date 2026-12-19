@@ -27,3 +27,5 @@ export { Linha } from './Linha';
 export { Selo, type TomSelo } from './Selo';
 export { Confirmar } from './Confirmar';
 export { BarraEstoque, SeloEstoque } from './SeloEstoque';
+export { BotaoIcone, Estat, LinhaDado, MiniBotao, Nota, Seletor, SeletorMes, TituloSecao, ultimosMeses, type OpcaoSeletor } from './Kit';
+export { avisar, RecadoHost } from './Recado';

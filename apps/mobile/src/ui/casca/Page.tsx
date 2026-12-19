@@ -56,12 +56,14 @@ export function Page({ titulo, sub, voltar, acoes, sticky, hero, rodapeFixo, rod
 
   const baixo = emAbas ? 0 : insets.bottom;
   const blocos: ReactNode[] = [
-    <Animated.View key="titulo" style={estiloGrande} className="px-4 pb-4 pt-1">
-      <Texto v="h1" cor="lavClara" accessibilityRole="header">
-        {titulo}
-        {sub ? <Texto v="h1" cor="lavSuave" style={{ opacity: 0.6 }}>{` ${sub}`}</Texto> : null}
-      </Texto>
-    </Animated.View>,
+    <View key="titulo" className="px-4 pb-4 pt-1">
+      <Animated.View style={estiloGrande}>
+        <Texto v="h1" cor="lavClara" accessibilityRole="header">
+          {titulo}
+          {sub ? <Texto v="h1" cor="lavSuave" style={{ opacity: 0.6 }}>{` ${sub}`}</Texto> : null}
+        </Texto>
+      </Animated.View>
+    </View>,
   ];
   if (hero) {
     blocos.push(
@@ -131,11 +133,13 @@ export function Topo({ titulo, voltar, acoes, semIcones, estiloPequeno }: { titu
         ) : (
           <View className="w-3" />
         )}
-        <Animated.View style={estiloPequeno} className="min-w-0 flex-1" importantForAccessibility="no-hide-descendants">
-          <Texto v="h4" cor="lavClara" peso={500} numberOfLines={1}>
-            {titulo}
-          </Texto>
-        </Animated.View>
+        <View className="min-w-0 flex-1" importantForAccessibility="no-hide-descendants">
+          <Animated.View style={estiloPequeno}>
+            <Texto v="h4" cor="lavClara" peso={500} numberOfLines={1}>
+              {titulo}
+            </Texto>
+          </Animated.View>
+        </View>
         {acoes}
         {semIcones ? null : <IconesDoTopo />}
       </View>

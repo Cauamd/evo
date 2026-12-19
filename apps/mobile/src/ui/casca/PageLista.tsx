@@ -61,14 +61,16 @@ export function PageLista<T>({ titulo, sub, voltar, acoes, hero, sticky, cabecal
   const cabecalhoLista = (
     <View>
       <View className="bg-base" onLayout={(e) => setAlturaTopo(e.nativeEvent.layout.height)}>
-        <Animated.View style={estiloGrande} className="px-4 pb-4 pt-1">
-          <Texto v="h1" cor="lavClara" accessibilityRole="header">
-            {titulo}
-            {sub ? (
-              <Texto v="h1" cor="lavSuave" style={{ opacity: 0.6 }}>{` ${sub}`}</Texto>
-            ) : null}
-          </Texto>
-        </Animated.View>
+        <View className="px-4 pb-4 pt-1">
+          <Animated.View style={estiloGrande}>
+            <Texto v="h1" cor="lavClara" accessibilityRole="header">
+              {titulo}
+              {sub ? (
+                <Texto v="h1" cor="lavSuave" style={{ opacity: 0.6 }}>{` ${sub}`}</Texto>
+              ) : null}
+            </Texto>
+          </Animated.View>
+        </View>
         {hero ? <View className="px-4 pb-5">{hero}</View> : null}
       </View>
       <View style={{ height: sticky ? alturaSticky : 20 }} className="rounded-t-panel bg-lav-clara" />
@@ -99,8 +101,8 @@ export function PageLista<T>({ titulo, sub, voltar, acoes, hero, sticky, cabecal
           contentContainerStyle={{ flexGrow: 1, paddingBottom: baixo + (rodapeFixo ? 140 : 32) }}
         />
         {sticky ? (
-          <Animated.View style={estiloSticky} className="absolute inset-x-0 top-0 rounded-t-panel bg-lav-clara px-4 pb-3 pt-4" onLayout={(e) => setAlturaSticky(e.nativeEvent.layout.height)}>
-            {sticky}
+          <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0 }, estiloSticky]} onLayout={(e) => setAlturaSticky(e.nativeEvent.layout.height)}>
+            <View className="rounded-t-panel bg-lav-clara px-4 pb-3 pt-4">{sticky}</View>
           </Animated.View>
         ) : null}
         {rodapeFixo ? (
