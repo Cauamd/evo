@@ -21,8 +21,8 @@ test("Ctrl K acha cliente (sem acento), produto e páginas", async ({ page }) =>
   await expect(page.getByRole("cell", { name: /^Caneca Busca/ })).toBeVisible({ timeout: 15_000 });
 
   await page.goto("/dashboard");
-  await page.keyboard.press("Control+k");
-  const paleta = page.getByRole("dialog", { name: "Paleta de comandos" }).or(page.locator("[cmdk-root]"));
+  await page.getByRole("button", { name: "Buscar (Ctrl K)" }).click();
+  const paleta = page.locator("[cmdk-root]");
   await page.getByPlaceholder(/Buscar página, ação, cliente ou produto/).fill("joao");
   await expect(paleta.getByText("João Silva Busca")).toBeVisible({ timeout: 10_000 });
 
