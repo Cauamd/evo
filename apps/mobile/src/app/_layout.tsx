@@ -19,7 +19,7 @@ import { FilaVendasProvider } from '@/lib/fila-vendas';
 import { rota } from '@/lib/ir';
 import { supabase } from '@/lib/supabase';
 import { fontesEvo } from '@/ui/evo/fontes';
-import { CascaProvider } from '@/ui/casca/CascaContext';
+import { CascaFolhas, CascaProvider } from '@/ui/casca/CascaContext';
 import { Carregando, PortalProvider, RecadoHost } from '@/ui/evo';
 import { MarcaProvider } from '@/ui/marca/Marca';
 
@@ -74,13 +74,14 @@ export default function RootLayout() {
               <FilaVendasProvider>
                 <StatusBar style="light" />
                 <KeyboardProvider>
-                  <PortalProvider>
-                    <CascaProvider>
+                  <CascaProvider>
+                    <PortalProvider>
                       <BiometriaProvider>
                         <Navegacao />
                       </BiometriaProvider>
-                    </CascaProvider>
-                  </PortalProvider>
+                      <CascaFolhas />
+                    </PortalProvider>
+                  </CascaProvider>
                   <RecadoHost />
                 </KeyboardProvider>
               </FilaVendasProvider>
