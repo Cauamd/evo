@@ -11,6 +11,9 @@ test("dono novo passa pelo início guiado, importa planilhas e cai na primeira v
   await cadastrar(page, unique());
   await page.getByLabel("Nome da empresa").fill("Loja Guiada");
   await page.getByRole("button", { name: /criar empresa/i }).click();
+  // As perguntas sobre o negócio vêm antes; dá para pular
+  await expect(page).toHaveURL(/\/bem-vindo/, { timeout: 20_000 });
+  await page.getByRole("button", { name: "Pular por agora" }).click();
   await expect(page).toHaveURL(/\/comecar/, { timeout: 20_000 });
 
   // 1. Dados da empresa

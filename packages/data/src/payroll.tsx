@@ -160,6 +160,56 @@ export function usePayrollPayments(period: string) {
   });
 }
 
+/** Agenda de pagamentos: todos os meses, os mais novos primeiro (inclui cancelados). */
+export function usePayrollHistory() {
+  const { client, active } = useCompany();
+  const companyId = active?.id ?? null;
+  return useQuery({
+    queryKey: ['payroll', companyId, 'all'],
+    enabled: !!companyId && active?.role === 'owner',
+    queryFn: async (): Promise<PayrollPayment[]> => {
+      const { data, error } = await client
+        .from('payroll_payments')
+        .select('id, employee_id, period, status, base_cents, days, sales_cents, commission_cents, advances_cents, discounts_cents, total_cents, due_date, paid_at, public_code')
+        .eq('company_id', companyId!)
+        .order('due_date', { ascending: false })
+        .limit(300);
+      if (error) fail(error);
+      return (data ?? []).map((p) => ({
+        id: p.id,
+        employeeId: p.employee_id,
+        period: p.period,
+        status: p.status as PayrollStatus,
+        baseCents: p.base_cents,
+        days: p.days,
+        salesCents: p.sales_cents,
+        commissionCents: p.commission_cents,
+        advancesCents: p.advances_cents,
+        discountsCents: p.discounts_cents,
+        totalCents: p.total_cents,
+        dueDate: p.due_date,
+        paidAt: p.paid_at,
+        publicCode: p.public_code,
+      }));
+    },
+  });
+}
+
+/** Quanto cada pessoa vendeu no mês (só o dono): base da comissão. */
+export function useSellerSales(period: string) {
+  const { client, active } = useCompany();
+  const companyId = active?.id ?? null;
+  return useQuery({
+    queryKey: ['sales', companyId, 'by-seller', period],
+    enabled: !!companyId && active?.role === 'owner',
+    queryFn: async (): Promise<Map<string, number>> => {
+      const { data, error } = await client.rpc('seller_sales', { p_company: companyId!, p_period: period });
+      if (error) fail(error);
+      return new Map((data ?? []).map((r) => [r.employee_id, Number(r.total_cents)]));
+    },
+  });
+}
+
 export function usePayrollAdvances() {
   const { client, active } = useCompany();
   const companyId = active?.id ?? null;

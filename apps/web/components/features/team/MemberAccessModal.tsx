@@ -23,14 +23,13 @@ import { DataError, useFeature, useSetMemberAccess, type TeamMember } from "@evo
 import { Button } from "@/components/ui/Button";
 import { Field, Select } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
-import { Switch } from "@/components/ui/Switch";
 import { Callout } from "@/components/ui/primitives";
 
 /** Matriz de permissões por tela (ver, criar, editar, excluir). Tirar "ver" tira a tela inteira. */
 export function PermMatrix({ value, onChange }: { value: MemberPermissions; onChange: (p: MemberPermissions) => void }) {
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto rounded-[14px] border border-indigo/10">
+      <div className="overflow-x-auto rounded-[14px] border border-[var(--line-light)]">
         <table className="w-full min-w-[460px] text-[14px]">
           <caption className="sr-only">Permissões por tela</caption>
           <thead className="bg-lav-clara/60 text-ink-soft">
@@ -47,7 +46,7 @@ export function PermMatrix({ value, onChange }: { value: MemberPermissions; onCh
           </thead>
           <tbody>
             {ACCESS_SCREENS.map((s) => (
-              <tr key={s} className="border-t border-indigo/10">
+              <tr key={s} className="border-t border-[var(--line-light)]">
                 <th scope="row" className="px-3 py-1.5 text-left font-normal text-ink">
                   {SCREEN_LABEL[s]}
                 </th>
@@ -70,17 +69,21 @@ export function PermMatrix({ value, onChange }: { value: MemberPermissions; onCh
           </tbody>
         </table>
       </div>
-      <fieldset className="space-y-2">
+      <fieldset className="grid gap-2 sm:grid-cols-2">
         <legend className="t-h6 mb-2 text-ink">Permissões especiais</legend>
         {SPECIAL_PERMS.map((p) => (
-          <Switch
-            key={p}
-            id={`perm-${p}`}
-            checked={value.special[p]}
-            onChange={(on) => onChange({ screens: value.screens, special: { ...value.special, [p]: on } })}
-            label={SPECIAL_LABEL[p].label}
-            description={SPECIAL_LABEL[p].hint}
-          />
+          <label key={p} className="flex cursor-pointer items-start gap-2.5 rounded-[12px] border border-[var(--line-light)] bg-white p-3">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-[18px] w-[18px] accent-[var(--brand)]"
+              checked={value.special[p]}
+              onChange={(e) => onChange({ screens: value.screens, special: { ...value.special, [p]: e.target.checked } })}
+            />
+            <span>
+              <span className="block text-[14px] font-medium text-ink">{SPECIAL_LABEL[p].label}</span>
+              <span className="t-caption block text-ink-soft">{SPECIAL_LABEL[p].hint}</span>
+            </span>
+          </label>
         ))}
       </fieldset>
     </div>

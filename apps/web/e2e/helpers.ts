@@ -46,8 +46,10 @@ export async function criarEmpresa(page: Page, nome: string) {
   await fecharTour(page);
 }
 
-/** Dono de empresa nova cai no início guiado; pula para cair na primeira tela dos módulos. */
+/** Dono de empresa nova cai nas perguntas sobre o negócio e depois no início guiado; pula os dois. */
 export async function pularInicioGuiado(page: Page) {
+  await expect(page).toHaveURL(/\/bem-vindo/, { timeout: 20_000 });
+  await page.getByRole("button", { name: /pular por agora/i }).click();
   await expect(page).toHaveURL(/\/comecar/, { timeout: 20_000 });
   await page.getByRole("button", { name: /pular por agora/i }).click();
   await expect(page).toHaveURL(APP_URL, { timeout: 20_000 });

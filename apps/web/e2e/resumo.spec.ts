@@ -36,15 +36,14 @@ test("resumo de vendas e dashboard mostram o total vendido", async ({ page }) =>
 
   // Resumo
   await page.goto("/relatorio-vendas");
-  await expect(page.getByText("Vendido", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Total vendido", { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/R\$\s?120,00/).first()).toBeVisible();
-  await expect(page.getByText("2 vendas")).toBeVisible();
-  await expect(page.getByText("Mais vendidos")).toBeVisible();
-  await expect(page.getByText("Caneca rosa").first()).toBeVisible();
+  await expect(page.getByText("2 linhas", { exact: false })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Caneca rosa" }).first()).toBeVisible();
 
   // Dashboard com o mesmo total
   await page.goto("/dashboard");
-  await expect(page.getByText("Vendido no mês")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Arrecadado no mês").first()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/R\$\s?120,00/).first()).toBeVisible();
 
   // Resumo de compras abre (compras desligado: sem permissão, mostra erro claro em vez de números errados)

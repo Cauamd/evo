@@ -3081,6 +3081,10 @@ export type Database = {
         Returns: Json;
       };
       save_quote: { Args: { p_company: string; p_quote: Json }; Returns: Json };
+      seller_sales: {
+        Args: { p_company: string; p_period: string };
+        Returns: { employee_id: string; total_cents: number }[];
+      };
       set_company_module: {
         Args: { p_company: string; p_enabled: boolean; p_key: string };
         Returns: undefined;

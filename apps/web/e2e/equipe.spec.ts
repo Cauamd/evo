@@ -9,17 +9,18 @@ test("equipe: folha do mês e recibo público", async ({ page, browser }) => {
   await ligarModulo(page, "Equipe e folha");
 
   await page.goto("/equipe");
-  await page.getByRole("button", { name: "Nova pessoa" }).first().click();
+  await page.getByRole("button", { name: "Novo funcionário" }).click();
   const form = page.getByRole("dialog");
   await form.getByLabel("Nome").fill("João da Silva");
   await form.getByLabel("Função").fill("Atendente");
-  await form.getByLabel("Salário").fill("2000");
-  await form.getByRole("button", { name: "Salvar" }).click();
-  await expect(page.getByText("Pessoa salva")).toBeVisible({ timeout: 15_000 });
+  await form.getByLabel("Salário do mês").fill("2000");
+  await form.getByRole("button", { name: "Cadastrar" }).click();
+  await expect(page.getByText("Funcionário cadastrado")).toBeVisible({ timeout: 15_000 });
 
-  await page.getByRole("tab", { name: "Folha" }).click();
-  await expect(page.getByRole("cell", { name: "João da Silva" })).toBeVisible();
-  await page.getByRole("button", { name: "Calcular" }).click();
+  await page.getByRole("button", { name: "Preparar pagamento" }).first().click();
+  const pagar = page.getByRole("dialog");
+  await expect(pagar.getByText(/R\$\s?2\.000,00/).last()).toBeVisible();
+  await pagar.getByRole("button", { name: "Colocar na agenda" }).click();
   await page.getByRole("button", { name: "Marcar como pago" }).click({ timeout: 15_000 });
   await expect(page.getByText("Marcado como pago")).toBeVisible({ timeout: 15_000 });
 
