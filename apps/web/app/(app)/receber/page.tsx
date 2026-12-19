@@ -3,6 +3,7 @@
 import { Suspense, useMemo, useState } from "react";
 import { HandCoins, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
+import { useSubmitError } from "@/lib/useSubmitError";
 import { RECEIVE_METHODS, checkReceive, dueText, formatDate, isoDay, receivableState, totalRemaining, whatsappLink, type ReceiveMethod } from "@evo/core";
 import { useReceivables, useReceivePayment, type Receivable } from "@evo/data";
 import { brl, cn } from "@/lib/format";
@@ -32,7 +33,7 @@ function ReceiveModal({ item, onClose }: { item: Receivable | null; onClose: () 
   const receive = useReceivePayment();
   const [amount, setAmount] = useState(0);
   const [method, setMethod] = useState<ReceiveMethod>("pix");
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useSubmitError<string | null>({ amount, method }, null);
 
   // Ao abrir outro fiado, começa pelo valor que falta (padrão do React para reiniciar estado quando a prop muda).
   const [aberto, setAberto] = useState<string | null>(null);

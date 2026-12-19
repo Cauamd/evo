@@ -1,5 +1,6 @@
 "use client";
 
+import { useSubmitError } from "@/lib/useSubmitError";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -78,7 +79,7 @@ function ExpenseModal({ expense, units, onClose }: { expense: Expense | null; un
     paid: expense?.paid ?? false,
     active: expense?.active ?? true,
   });
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useSubmitError<string | null>(v, null);
   const set = <K extends keyof ExpenseValues>(k: K, val: ExpenseValues[K]) => setV((x) => ({ ...x, [k]: val }));
   const gravar = async () => {
     if (v.description.trim().length < 2) return setErr("Descreva a despesa.");
