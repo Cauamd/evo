@@ -51,8 +51,11 @@ test("fiado: recebe em duas vezes e o comprovante abre sem login", async ({ page
   await receber.getByRole("button", { name: "Registrar recebimento" }).click();
   await expect(receber.getByText("O valor passa do que falta receber")).toBeVisible();
 
-  // Receber o resto quita e o fiado some da lista
+  // Corrigir o valor faz o aviso sumir na hora (teste da web REC-08)
   await receber.getByLabel("Quanto o cliente pagou").fill("20");
+  await expect(receber.getByText("O valor passa do que falta receber")).toHaveCount(0);
+
+  // Receber o resto quita e o fiado some da lista
   await receber.getByRole("button", { name: "Registrar recebimento" }).click();
   await expect(page.getByText("Fiado quitado")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("Nada a receber")).toBeVisible({ timeout: 15_000 });
