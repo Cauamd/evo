@@ -13,6 +13,16 @@ test("equipe: folha do mês e recibo público", async ({ page, browser }) => {
   const form = page.getByRole("dialog");
   await form.getByLabel("Nome").fill("João da Silva");
   await form.getByLabel("Função").fill("Atendente");
+  // Dados errados: o aviso aponta o campo (teste da web, EQP-04) e some quando o campo é corrigido
+  await form.getByLabel("Comissão (%)").fill("150");
+  await form.getByLabel("Dia do pagamento").fill("45");
+  await form.getByRole("button", { name: "Salvar" }).click();
+  await expect(form.getByText("Informe o salário.")).toBeVisible();
+  await expect(form.getByText("A comissão vai de 0 a 100%.")).toBeVisible();
+  await expect(form.getByText("O dia do pagamento vai de 1 a 31.")).toBeVisible();
+  await form.getByLabel("Comissão (%)").fill("0");
+  await form.getByLabel("Dia do pagamento").fill("5");
+  await expect(form.getByText("A comissão vai de 0 a 100%.")).toHaveCount(0);
   await form.getByLabel("Salário").fill("2000");
   await form.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Pessoa salva")).toBeVisible({ timeout: 15_000 });
