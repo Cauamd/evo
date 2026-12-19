@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -50,19 +50,23 @@ export function Deslizavel({ aEsquerda, aDireita, children }: { aEsquerda?: Acao
   return (
     <View>
       {aEsquerda ? (
-        <Animated.View pointerEvents="none" style={fundoEsq} className={`absolute inset-0 flex-row items-center gap-2 rounded-card px-5 ${aEsquerda.tom === 'sucesso' ? 'bg-sucesso/25' : 'bg-erro/20'}`}>
-          <Icone icone={aEsquerda.icone} cor={aEsquerda.tom === 'sucesso' ? 'sucessoInk' : 'erroInk'} />
-          <Texto v="corpo" peso={600} cor={aEsquerda.tom === 'sucesso' ? 'sucessoInk' : 'erroInk'}>
-            {aEsquerda.rotulo}
-          </Texto>
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, fundoEsq]}>
+          <View className={`flex-1 flex-row items-center gap-2 rounded-card px-5 ${aEsquerda.tom === 'sucesso' ? 'bg-sucesso/25' : 'bg-erro/20'}`}>
+            <Icone icone={aEsquerda.icone} cor={aEsquerda.tom === 'sucesso' ? 'sucessoInk' : 'erroInk'} />
+            <Texto v="corpo" peso={600} cor={aEsquerda.tom === 'sucesso' ? 'sucessoInk' : 'erroInk'}>
+              {aEsquerda.rotulo}
+            </Texto>
+          </View>
         </Animated.View>
       ) : null}
       {aDireita ? (
-        <Animated.View pointerEvents="none" style={fundoDir} className={`absolute inset-0 flex-row items-center justify-end gap-2 rounded-card px-5 ${aDireita.tom === 'sucesso' ? 'bg-sucesso/25' : 'bg-erro/20'}`}>
-          <Texto v="corpo" peso={600} cor={aDireita.tom === 'sucesso' ? 'sucessoInk' : 'erroInk'}>
-            {aDireita.rotulo}
-          </Texto>
-          <Icone icone={aDireita.icone} cor={aDireita.tom === 'sucesso' ? 'sucessoInk' : 'erroInk'} />
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, fundoDir]}>
+          <View className={`flex-1 flex-row items-center justify-end gap-2 rounded-card px-5 ${aDireita.tom === 'sucesso' ? 'bg-sucesso/25' : 'bg-erro/20'}`}>
+            <Texto v="corpo" peso={600} cor={aDireita.tom === 'sucesso' ? 'sucessoInk' : 'erroInk'}>
+              {aDireita.rotulo}
+            </Texto>
+            <Icone icone={aDireita.icone} cor={aDireita.tom === 'sucesso' ? 'sucessoInk' : 'erroInk'} />
+          </View>
         </Animated.View>
       ) : null}
       <GestureDetector gesture={arrastar}>
