@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-export type OnboardingStep = "produto" | "cliente" | "venda" | "fornecedor";
+export type OnboardingStep = "produto" | "cliente" | "venda" | "fornecedor" | "caixa" | "funcionario";
 
 interface UIState {
   sidebarCollapsed: boolean;
@@ -27,7 +27,7 @@ export const useUI = create<UIState>()(
   persist(
     (set, get) => ({
       sidebarCollapsed: false,
-      onboarding: { produto: false, cliente: false, venda: false, fornecedor: false },
+      onboarding: { produto: false, cliente: false, venda: false, fornecedor: false, caixa: false, funcionario: false },
       checklistCollapsed: false,
       checklistHidden: false,
       tourDone: false,

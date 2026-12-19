@@ -10,7 +10,7 @@ import { useUI } from "@/lib/store/ui";
 import { useAuth } from "@/lib/store/auth";
 import { firstName } from "@/lib/format";
 import { Cube } from "@/components/brand/Logo";
-import { useFeature, usePermissions } from "@evo/data";
+import { useBusinessProfile, useFeature, useModules, usePermissions, useVocab } from "@evo/data";
 
 interface Step {
   target?: string;
@@ -18,30 +18,35 @@ interface Step {
   body: string;
 }
 
-const BASE: Step[] = [
-  { title: "Boas-vindas à Evo", body: "Em 1 minuto eu te mostro onde fica cada coisa. Você pode pular quando quiser." },
-  { target: "kpis", title: "Seu caixa num relance", body: "Quanto entrou no mês e no ano, sua base de clientes e o que falta pagar. Atualiza sozinho a cada venda." },
-  { target: "search", title: "Ache qualquer coisa", body: "Busque cliente, produto ou página. Atalho: Ctrl + K." },
-  { target: "nav-vendas", title: "Registre uma venda", body: "Escolha o cliente e os produtos. O estoque baixa sozinho e o preço fica no histórico." },
-];
-const LAST: Step = { target: "checklist", title: "Seus primeiros passos", body: "Siga essa lista para deixar o sistema com a cara do seu negócio. Cada item marca sozinho." };
-
-/** Passos do Deluxe só aparecem para quem tem o recurso no plano (o teste grátis tem todos). */
+/** Passos montados pelo perfil do negócio e pelo que está ligado: mostra primeiro o que a pessoa disse que quer resolver. */
 function useSteps(): Step[] {
   const { isOwner } = usePermissions();
+  const vocab = useVocab();
+  const { data: profile } = useBusinessProfile();
+  const { modules } = useModules();
   const cobranca = useFeature("cobranca");
   const dre = useFeature("dre-fluxo") && isOwner;
   const filiais = useFeature("filiais") && isOwner;
   const marca = useFeature("marca-propria") && isOwner;
   return useMemo(() => {
-    const steps = [...BASE];
+    const pains = profile?.pains ?? [];
+    const on = (m: string) => (modules as readonly string[]).includes(m);
+    const steps: Step[] = [
+      { target: "kpis", title: "Seu caixa num relance", body: `Quanto entrou no mês e no ano, seus ${vocab.customers} e o que falta pagar. Atualiza sozinho a cada venda.` },
+      { target: "search", title: "Ache qualquer coisa", body: `Busque ${vocab.customer}, ${vocab.product} ou página. Atalho: Ctrl + K.` },
+      { target: "nav-vendas", title: "Registre uma venda", body: `Escolha o ${vocab.customer} e os ${vocab.products}. O estoque baixa sozinho e o dinheiro cai no caixa aberto.` },
+    ];
+    if (pains.includes("stock") && on("stock")) steps.push({ target: "nav-estoque", title: "Estoque sob controle", body: "Entradas, saídas, perdas e o aviso quando algo está acabando." });
+    if (pains.includes("profit") && on("cash")) steps.push({ target: "nav-caixa", title: "Caixa e lucro do dia", body: "Abra o caixa de manhã e feche à noite: você vê quanto vendeu e quanto lucrou." });
+    if ((pains.includes("team") || (!!profile?.teamSize && profile.teamSize !== "solo")) && on("payroll")) steps.push({ target: "nav-equipe", title: "Equipe e pagamentos", body: "Cadastre quem trabalha com você, a comissão e o dia de pagar. Eu te lembro na véspera." });
+    if ((pains.includes("contacts") || pains.includes("collect")) && on("customers")) steps.push({ target: "nav-clientes", title: `Seus ${vocab.customers}`, body: "Contato, histórico de compras e quem ainda está devendo." });
     if (cobranca) steps.push({ target: "nav-cobrancas", title: "Cobre sem correr atrás", body: "Gere Pix ou boleto pela sua conta Asaas. Quando o cliente paga, a venda dá baixa sozinha e a fila de lembretes avisa quem esqueceu." });
     if (dre) steps.push({ target: "nav-financeiro", title: "O mês fechou no azul?", body: "O DRE mostra o lucro de verdade e o fluxo de caixa avisa antes do saldo ficar negativo." });
     if (filiais) steps.push({ target: "nav-unidades", title: "Duas lojas, um painel", body: "Troque a unidade no topo da tela ou veja todas juntas." });
     if (marca) steps.push({ target: "nav-perfil", title: "Com a sua cara", body: "Logo e cores no sistema, nos recibos e no seu site." });
-    steps.push(LAST);
+    steps.push({ target: "checklist", title: "Seus primeiros passos", body: "Siga essa lista para deixar o sistema com a cara do seu negócio. Cada item marca sozinho." });
     return steps;
-  }, [cobranca, dre, filiais, marca]);
+  }, [cobranca, dre, filiais, marca, vocab, profile, modules]);
 }
 
 const PAD = 8;
