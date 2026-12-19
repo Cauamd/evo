@@ -1,5 +1,7 @@
 # 0029 — Telas Deluxe: uso no app, ajuste na web
 
+> Substituído pelo ADR 0036: essas telas agora funcionam completas no app.
+
 Data: 13/12/2026
 
 ## Contexto

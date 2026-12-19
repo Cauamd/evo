@@ -13,7 +13,7 @@ Fonte da verdade (leia antes de decidir qualquer coisa de produto):
 2. Uma tarefa por vez: termine, teste e faça commit antes da próxima. Um branch por tarefa, commits pequenos em Conventional Commits (`feat(vendas): ...`), CI verde para concluir PR.
 3. Em dúvida de produto, regra, tela, prioridade ou conflito entre o reaproveitado e o PDF: pare e entreviste (perguntas curtas, até 3 por vez, com opções A/B/C, recomendação e impacto). Não adivinhe, não invente regra de negócio, preço, texto jurídico ou integração.
 4. Não saia do escopo: nada de funções, bibliotecas ou serviços pagos fora do PDF sem perguntar. Não construa funções de fases futuras, mas deixe banco e código prontos para recebê-las.
-5. Web e app andam juntos: função pronta funciona nas duas pontas (exceto `/admin`, só web, e as telas de ajuste do Deluxe: Conciliação, editor do site, editor da marca e Implantação, que no app mostram "Abra no computador"; ADR 0029).
+5. Web e app andam juntos: função pronta funciona nas duas pontas (exceto `/admin`, o editor antigo de página e o backup cifrado com senha, só web; ADR 0036).
 6. Registre decisões técnicas relevantes em `docs/decisoes/`. Proponha alterações neste arquivo quando uma decisão mudar algo aqui.
 7. Relatório no fim de cada fase: o que foi entregue, como testar passo a passo (web e app), pendências e riscos.
 
