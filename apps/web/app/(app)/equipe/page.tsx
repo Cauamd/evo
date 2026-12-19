@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, MessageCircle, Plus, Receipt, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import {
-  PAYROLL_STATUS_LABEL, PAY_TYPE_LABEL, formatDate, isoDay, payrollDueDate, periodLabel, receiptPayrollUrl, whatsappLink,
+  PAYROLL_SHOWN_LABEL, PAY_TYPE_LABEL, formatDate, isoDay, payrollDueDate, payrollShownStatus, periodLabel, receiptPayrollUrl, whatsappLink,
   type PayType,
 } from "@evo/core";
 import {
@@ -181,7 +181,10 @@ export default function TeamPage() {
                     <td className={`${tdClass} text-right`}>{p ? brl(p.commissionCents) : "—"}</td>
                     <td className={`${tdClass} text-right`}>{p ? brl(p.advancesCents + p.discountsCents) : "—"}</td>
                     <td className={`${tdClass} text-right`}>{p ? brl(p.totalCents) : "—"}</td>
-                    <td className={tdClass}>{p ? <Badge tone={p.status === "paid" ? "sucesso" : "indigo"}>{PAYROLL_STATUS_LABEL[p.status]}</Badge> : <Badge tone="neutral">Não preparado</Badge>}</td>
+                    <td className={tdClass}>{p ? (() => {
+                      const s = payrollShownStatus(p.status, p.dueDate, isoDay());
+                      return <Badge tone={s === "paid" ? "sucesso" : s === "late" ? "erro" : "indigo"}>{PAYROLL_SHOWN_LABEL[s]}</Badge>;
+                    })() : <Badge tone="neutral">Não preparado</Badge>}</td>
                     <td className={`${tdClass} flex flex-wrap justify-end gap-2`}>
                       {(!p || p.status === "scheduled") && (
                         <>
