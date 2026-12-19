@@ -54,6 +54,28 @@ export function payrollDueDate(period: string, payDay: number): string {
   return `${period}-${String(d).padStart(2, '0')}`;
 }
 
+export interface EmployeeProblems {
+  name?: string;
+  amount?: string;
+  commissionPct?: string;
+  payDay?: string;
+}
+
+/**
+ * Confere o cadastro da pessoa da equipe e diz qual campo está errado (teste da web, EQP-04: antes só aparecia
+ * "Confira os dados"). Comissão em texto (aceita vírgula) e dia em texto, como vêm do formulário.
+ */
+export function employeeProblems(v: { name: string; payType: PayType; amountCents: number; commissionPct: string; payDay: string }): EmployeeProblems {
+  const p: EmployeeProblems = {};
+  if (!v.name.trim()) p.name = 'Informe o nome.';
+  if (v.payType !== 'commission' && !(v.amountCents > 0)) p.amount = v.payType === 'daily' ? 'Informe o valor da diária.' : 'Informe o salário.';
+  const com = v.commissionPct.trim() === '' ? 0 : Number(v.commissionPct.replace(',', '.'));
+  if (!Number.isFinite(com) || com < 0 || com > 100) p.commissionPct = 'A comissão vai de 0 a 100%.';
+  const dia = Number(v.payDay);
+  if (!Number.isInteger(dia) || dia < 1 || dia > 31) p.payDay = 'O dia do pagamento vai de 1 a 31.';
+  return p;
+}
+
 export type PayrollStatus = 'scheduled' | 'paid' | 'canceled';
 export const PAYROLL_STATUS_LABEL: Record<PayrollStatus, string> = { scheduled: 'Agendado', paid: 'Pago', canceled: 'Cancelado' };
 

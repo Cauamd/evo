@@ -207,3 +207,22 @@ describe('filtro de vendas por forma de pagamento', () => {
     expect(paidWithMethodCents({ totalCents: 5000, payments: [{ method: 'store_credit', amountCents: 5000 }] }, 'store_credit')).toBe(5000);
   });
 });
+
+describe('limites de digitação do produto', () => {
+  const base = {
+    kind: 'product' as const, name: 'Caneca', sku: '', categoryName: '', unit: 'un' as const,
+    priceCents: 1000, costCents: 500, minStock: 1, initialStock: 1, trackStock: true, description: '',
+  };
+  it('valores gigantes viram mensagem no campo, não erro do servidor', () => {
+    const r = productSchema.safeParse({ ...base, minStock: 999_999_999_999_999, priceCents: 99_999_999_999_999 });
+    expect(r.success).toBe(false);
+    if (!r.success) {
+      const por = Object.fromEntries(r.error.issues.map((i) => [String(i.path[0]), i.message]));
+      expect(por.minStock).toBe('No máximo 9.999.999');
+      expect(por.priceCents).toBe('No máximo R$ 99.999.999,99');
+    }
+  });
+  it('o limite em si é aceito', () => {
+    expect(productSchema.safeParse({ ...base, minStock: 9_999_999, initialStock: 9_999_999, priceCents: 9_999_999_999 }).success).toBe(true);
+  });
+});

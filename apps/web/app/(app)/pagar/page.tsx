@@ -13,6 +13,7 @@ import { CentsInput } from "@/components/ui/CentsInput";
 import { Field, Input } from "@/components/ui/Field";
 import { Badge, Callout, Card, EmptyState, PageHeader, PageSkeleton, SectionTag } from "@/components/ui/primitives";
 import { TableShell, Th, tdClass, trClass } from "@/components/ui/Table";
+import { useSubmitError } from "@/lib/useSubmitError";
 import { LoadError, errorText } from "@/components/ui/LoadError";
 
 const TONE: Record<PayableStatus, "sucesso" | "erro" | "aviso" | "neutral"> = { paid: "sucesso", overdue: "erro", due_soon: "aviso", open: "neutral" };
@@ -20,7 +21,7 @@ const TONE: Record<PayableStatus, "sucesso" | "erro" | "aviso" | "neutral"> = { 
 function NewModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const add = useAddPayable();
   const [v, setV] = useState({ description: "", supplier: "", amountCents: 0, dueOn: isoDay(), note: "" });
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useSubmitError<string | null>(v, null);
   const gravar = async () => {
     if (v.description.trim().length < 2) return setErr("Digite o que é a conta.");
     if (v.amountCents <= 0) return setErr("Informe o valor.");

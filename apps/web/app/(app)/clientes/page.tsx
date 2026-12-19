@@ -78,6 +78,8 @@ function ClientsInner() {
       toast.success("Cliente excluído", { description: c.name });
     } catch (e) {
       toast.error(errorText(e), {
+        // Fica mais tempo na tela: é o único aviso de por que o cliente não saiu da lista.
+        duration: 10_000,
         action: c.active ? { label: "Inativar", onClick: () => void toggleActive(c) } : undefined,
       });
     }

@@ -126,8 +126,14 @@ export function movementLabel(kind: string, reason?: string | null): string {
   return base;
 }
 
+/** Limites de digitação: bem abaixo do que o banco aguenta, para o erro aparecer no campo e nenhum dígito se perder. */
+export const MAX_QUANTITY = 9_999_999;
+export const MAX_QUANTITY_MESSAGE = 'No máximo 9.999.999';
+export const MAX_CENTS = 9_999_999_999;
+export const MAX_CENTS_MESSAGE = 'No máximo R$ 99.999.999,99';
+
 const centsRule = (msg: string) =>
-  z.number({ message: msg }).int().min(0, 'O valor não pode ser negativo');
+  z.number({ message: msg }).int().min(0, 'O valor não pode ser negativo').max(MAX_CENTS, MAX_CENTS_MESSAGE);
 
 export const productSchema = z
   .object({
@@ -143,10 +149,11 @@ export const productSchema = z
     unit: z.enum(['un', 'kg', 'g', 'l', 'ml', 'm', 'cx', 'pct']),
     priceCents: centsRule('Digite o preço de venda'),
     costCents: centsRule('Digite o custo'),
-    minStock: z.number({ message: 'Digite o mínimo' }).min(0, 'O mínimo não pode ser negativo'),
+    minStock: z.number({ message: 'Digite o mínimo' }).min(0, 'O mínimo não pode ser negativo').max(MAX_QUANTITY, MAX_QUANTITY_MESSAGE),
     initialStock: z
       .number({ message: 'Digite a quantidade' })
-      .min(0, 'O estoque não pode ser negativo'),
+      .min(0, 'O estoque não pode ser negativo')
+      .max(MAX_QUANTITY, MAX_QUANTITY_MESSAGE),
     trackStock: z.boolean(),
     description: z.string().trim().max(1000, 'Use até 1000 letras'),
   })
@@ -174,7 +181,8 @@ export const adjustStockSchema = z
     /** Entrada: quantidade que chegou. Ajuste: quanto somar (+) ou tirar (−). */
     quantity: z
       .number({ message: 'Digite a quantidade' })
-      .refine((n) => n !== 0, 'A quantidade não pode ser zero'),
+      .refine((n) => n !== 0, 'A quantidade não pode ser zero')
+      .refine((n) => Math.abs(n) <= MAX_QUANTITY, MAX_QUANTITY_MESSAGE),
     reason: z.enum(['loss', 'breakage', 'count', 'other']).optional(),
     note: z.string().trim().max(300, 'Use até 300 letras'),
   })

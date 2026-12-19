@@ -1,5 +1,6 @@
 "use client";
 
+import { useSubmitError } from "@/lib/useSubmitError";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Crown, LifeBuoy, Mail, MessageCircle, Paperclip, Timer } from "lucide-react";
@@ -49,7 +50,7 @@ function NewTicket({ open, onClose, hours }: { open: boolean; onClose: () => voi
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [errors, setErrors] = useState<{ subject?: string; description?: string; file?: string }>({});
+  const [errors, setErrors] = useSubmitError<{ subject?: string; description?: string; file?: string }>({ subject, description, file: file?.name ?? null }, {});
   const create = useOpenTicket();
   const close = () => {
     setSubject("");
@@ -120,11 +121,10 @@ function NewTicket({ open, onClose, hours }: { open: boolean; onClose: () => voi
                 const f = e.target.files?.[0] ?? null;
                 e.target.value = "";
                 if (f && (f.size > SUPPORT_LIMITS.attachmentBytes || !(SUPPORT_ATTACHMENT_TYPES as readonly string[]).includes(f.type))) {
-                  setErrors((x) => ({ ...x, file: "Use imagem, PDF ou texto de até 5 MB." }));
+                  setErrors({ ...errors, file: "Use imagem, PDF ou texto de até 5 MB." });
                   return;
                 }
-                setErrors((x) => ({ ...x, file: undefined }));
-                setFile(f);
+                                setFile(f);
               }}
             />
           </label>

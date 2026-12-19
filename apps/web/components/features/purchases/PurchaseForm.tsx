@@ -1,5 +1,6 @@
 "use client";
 
+import { useSubmitError } from "@/lib/useSubmitError";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus, Trash2 } from "lucide-react";
@@ -63,7 +64,7 @@ export function PurchaseForm({ open, onClose, prefill }: { open: boolean; onClos
   const [updateCost, setUpdateCost] = useState(true);
   const [payment, setPayment] = useState("Pix");
   const [installments, setInstallments] = useState(1);
-  const [err, setErr] = useState<ReturnType<typeof checkPurchase>>({});
+  const [err, setErr] = useSubmitError<ReturnType<typeof checkPurchase>>({ supplierId, lines, date, due, payment, installments }, {});
 
   // Ao abrir, começa uma compra nova (padrão do React para reiniciar estado quando a prop muda).
   const [aberto, setAberto] = useState<{ open: boolean; prefill?: PurchasePrefill | null }>({ open: false });

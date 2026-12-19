@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useSubmitError } from "@/lib/useSubmitError";
 import { Check, MessageCircle, Plus, Receipt, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import {
-  PAYROLL_SHOWN_LABEL, PAY_TYPE_LABEL, formatDate, isoDay, payrollDueDate, payrollShownStatus, periodLabel, receiptPayrollUrl, whatsappLink,
+  PAYROLL_SHOWN_LABEL, PAY_TYPE_LABEL, employeeProblems, type EmployeeProblems, formatDate, isoDay, payrollDueDate, payrollShownStatus, periodLabel, receiptPayrollUrl, whatsappLink,
   type PayType,
 } from "@evo/core";
 import {
@@ -30,12 +31,15 @@ function EmployeeModal({ emp, open, onClose }: { emp: Employee | null; open: boo
     name: emp?.name ?? "", role: emp?.role ?? "", cpf: emp?.cpf ?? "", phone: emp?.phone ?? "", pixKey: emp?.pixKey ?? "",
     payType: (emp?.payType ?? "monthly") as PayType, amountCents: emp?.amountCents ?? 0, commissionPct: String(emp?.commissionPct ?? 0), payDay: String(emp?.payDay ?? 5), active: emp?.active ?? true,
   });
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useSubmitError<string | null>(v, null);
+  const [campos, setCampos] = useSubmitError<EmployeeProblems>(v, {});
   const set = <K extends keyof typeof v>(k: K, val: (typeof v)[K]) => setV((x) => ({ ...x, [k]: val }));
   const gravar = async () => {
-    if (!v.name.trim()) return setErr("Informe o nome.");
+    const problemas = employeeProblems(v);
+    setCampos(problemas);
+    if (Object.keys(problemas).length) return;
     try {
-      await save.mutateAsync({ id: emp?.id, values: { ...v, userId: v.userId || null, commissionPct: Number(v.commissionPct.replace(",", ".")) || 0, payDay: Math.min(31, Math.max(1, Number(v.payDay) || 5)) } });
+      await save.mutateAsync({ id: emp?.id, values: { ...v, userId: v.userId || null, commissionPct: Number(v.commissionPct.replace(",", ".")) || 0, payDay: Number(v.payDay) } });
       toast.success("Pessoa salva");
       onClose();
     } catch (e) {
@@ -46,7 +50,7 @@ function EmployeeModal({ emp, open, onClose }: { emp: Employee | null; open: boo
     <Modal open={open} onClose={onClose} size="lg" title={emp ? "Editar pessoa" : "Nova pessoa"}
       footer={<><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button variant="primary" loading={save.isPending} onClick={() => void gravar()}>Salvar</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Nome" htmlFor="eq-nome"><Input id="eq-nome" value={v.name} onChange={(e) => set("name", e.target.value)} /></Field>
+        <Field label="Nome" htmlFor="eq-nome" error={campos.name}><Input id="eq-nome" invalid={!!campos.name} value={v.name} onChange={(e) => set("name", e.target.value)} /></Field>
         <Field label="Função" htmlFor="eq-funcao" optional><Input id="eq-funcao" value={v.role} onChange={(e) => set("role", e.target.value)} /></Field>
         <Field label="CPF" htmlFor="eq-cpf" optional hint="Só você vê"><Input id="eq-cpf" inputMode="numeric" value={v.cpf} onChange={(e) => set("cpf", e.target.value)} /></Field>
         <Field label="Telefone" htmlFor="eq-tel" optional><Input id="eq-tel" value={v.phone} onChange={(e) => set("phone", e.target.value)} /></Field>
@@ -56,9 +60,9 @@ function EmployeeModal({ emp, open, onClose }: { emp: Employee | null; open: boo
             {(Object.keys(PAY_TYPE_LABEL) as PayType[]).map((k) => <option key={k} value={k}>{PAY_TYPE_LABEL[k]}</option>)}
           </Select>
         </Field>
-        {v.payType !== "commission" && <Field label={v.payType === "daily" ? "Valor da diária" : "Salário"} htmlFor="eq-valor"><CentsInput id="eq-valor" value={v.amountCents} onChange={(c) => set("amountCents", c)} /></Field>}
-        <Field label="Comissão (%)" htmlFor="eq-com" optional><Input id="eq-com" inputMode="decimal" value={v.commissionPct} onChange={(e) => set("commissionPct", e.target.value)} /></Field>
-        <Field label="Dia do pagamento" htmlFor="eq-dia"><Input id="eq-dia" inputMode="numeric" value={v.payDay} onChange={(e) => set("payDay", e.target.value)} /></Field>
+        {v.payType !== "commission" && <Field label={v.payType === "daily" ? "Valor da diária" : "Salário"} htmlFor="eq-valor" error={campos.amount}><CentsInput id="eq-valor" invalid={!!campos.amount} value={v.amountCents} onChange={(c) => set("amountCents", c)} /></Field>}
+        <Field label="Comissão (%)" htmlFor="eq-com" optional error={campos.commissionPct}><Input id="eq-com" invalid={!!campos.commissionPct} inputMode="decimal" value={v.commissionPct} onChange={(e) => set("commissionPct", e.target.value)} /></Field>
+        <Field label="Dia do pagamento" htmlFor="eq-dia" error={campos.payDay}><Input id="eq-dia" invalid={!!campos.payDay} inputMode="numeric" value={v.payDay} onChange={(e) => set("payDay", e.target.value)} /></Field>
         <Field label="Meta de vendas do mês" htmlFor="eq-meta" optional hint="Aparece no painel da pessoa"><CentsInput id="eq-meta" value={v.goalCents} onChange={(c) => set("goalCents", c)} /></Field>
         <Field label="Entra no sistema como" htmlFor="eq-user" optional hint="Liga a ficha ao login: as vendas dela entram na comissão e no painel">
           <Select id="eq-user" value={v.userId} onChange={(e) => set("userId", e.target.value)}>
