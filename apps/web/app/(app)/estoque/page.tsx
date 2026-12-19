@@ -20,6 +20,9 @@ import { RestockPanel } from "@/components/features/stock/RestockPanel";
 
 type Filter = "todos" | "acabando" | "sem";
 
+/** Campo de quantidade que começa vazio (não "0"): digitar 123 não vira "0123". */
+const VAZIO = undefined as unknown as number;
+
 function AdjustModal({ product, mode, onClose }: { product: Product | null; mode: "entry" | "adjustment"; onClose: () => void }) {
   const adjust = useAdjustStock();
   const [confirming, setConfirming] = useState<AdjustStockValues | null>(null);
@@ -29,9 +32,9 @@ function AdjustModal({ product, mode, onClose }: { product: Product | null; mode
     control,
     reset,
     formState: { errors },
-  } = useForm<AdjustStockValues>({ resolver: zodResolver(adjustStockSchema), defaultValues: { mode, quantity: 0, note: "" } });
+  } = useForm<AdjustStockValues>({ resolver: zodResolver(adjustStockSchema), defaultValues: { mode, quantity: VAZIO, note: "" } });
   useEffect(() => {
-    if (product) reset({ mode, quantity: 0, note: "", reason: mode === "adjustment" ? "loss" : undefined });
+    if (product) reset({ mode, quantity: VAZIO, note: "", reason: mode === "adjustment" ? "loss" : undefined });
     setConfirming(null);
   }, [product, mode, reset]);
   const [direction, setDirection] = useState<"minus" | "plus">("minus");
@@ -107,7 +110,7 @@ function AdjustModal({ product, mode, onClose }: { product: Product | null; mode
             />
           )}
           <Field label={mode === "entry" ? "Quantidade que chegou" : "Quantidade"} htmlFor="adj-qty" error={errors.quantity?.message}>
-            <Input id="adj-qty" data-autofocus type="number" inputMode="decimal" min={0} step={step} className="t-data" invalid={!!errors.quantity} {...register("quantity", { valueAsNumber: true })} />
+            <Input id="adj-qty" data-autofocus type="number" inputMode="decimal" min={0} step={step} className="t-data" invalid={!!errors.quantity} onFocus={(e) => e.target.select()} {...register("quantity", { valueAsNumber: true })} />
           </Field>
           {mode === "adjustment" && (
             <Field label="Motivo" htmlFor="adj-reason" error={errors.reason?.message}>

@@ -20,6 +20,11 @@ test("venda mostra o saldo real do estoque, acima de 10 e depois de uma entrada"
   await page.goto("/estoque");
   await page.getByRole("row", { name: /Camiseta saldo/ }).getByRole("button", { name: /Entrada/ }).click();
   const entrada = page.getByRole("dialog", { name: "Entrada de estoque" });
+  // O campo começa vazio (não "0") e número gigante vira aviso no campo (teste da web, EST-09/10)
+  await expect(entrada.getByLabel("Quantidade que chegou")).toHaveValue("");
+  await entrada.getByLabel("Quantidade que chegou").fill("99999999999999");
+  await entrada.getByRole("button", { name: "Registrar entrada" }).click();
+  await expect(entrada.getByText("No máximo 9.999.999")).toBeVisible();
   await entrada.getByLabel("Quantidade que chegou").fill("5");
   await entrada.getByRole("button", { name: "Registrar entrada" }).click();
   await expect(page.getByText("Entrada registrada")).toBeVisible({ timeout: 15_000 });

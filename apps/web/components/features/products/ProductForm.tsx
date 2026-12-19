@@ -246,11 +246,11 @@ export function ProductForm({
           <>
             {!product && (
               <Field label="Quantidade em estoque hoje" htmlFor="p-stock" error={errors.initialStock?.message} optional>
-                <Input id="p-stock" type="number" inputMode="decimal" min={0} step={step} className="t-data" invalid={!!errors.initialStock} {...register("initialStock", { valueAsNumber: true })} />
+                <Input id="p-stock" type="number" inputMode="decimal" min={0} step={step} className="t-data" invalid={!!errors.initialStock} onFocus={(e) => e.target.select()} {...register("initialStock", { valueAsNumber: true })} />
               </Field>
             )}
             <Field label="Avisar quando chegar a" htmlFor="p-min" error={errors.minStock?.message} hint="Entra em “Está acabando”" optional>
-              <Input id="p-min" type="number" inputMode="decimal" min={0} step={step} className="t-data" invalid={!!errors.minStock} {...register("minStock", { valueAsNumber: true })} />
+              <Input id="p-min" type="number" inputMode="decimal" min={0} step={step} className="t-data" invalid={!!errors.minStock} onFocus={(e) => e.target.select()} {...register("minStock", { valueAsNumber: true })} />
             </Field>
           </>
         )}
