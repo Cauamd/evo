@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(28);
+select plan(30);
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-0000000000b1', 'dona-aud@teste.dev', now(), '{"name": "Dona Aud"}'),
@@ -89,6 +89,11 @@ select id as fiado from public.sale_payments where sale_id = :'v2' \gset
 select public.receive_payment(:'fiado', 4000, 'pix');
 select public.refresh_notifications(:'empresa');
 select is((select count(*)::int from public.notifications where kind = 'receivable_due'), 0, 'fiado quitado: o aviso some');
+
+-- Entrada manual de estoque também é auditada (D4); a compra recebida continua de fora
+select public.adjust_stock(:'caneca', 5, 'entry', null, 'nota 1234');
+select is((select count(*)::int from public.audit_logs where action = 'stock.adjust' and detail ->> 'kind' = 'entry'), 1, 'entrada manual auditada');
+select is((select (detail ->> 'quantity')::numeric from public.audit_logs where action = 'stock.adjust' and detail ->> 'kind' = 'entry'), 5::numeric, 'entrada guarda a quantidade');
 
 -- Outra empresa não vê nada
 set local request.jwt.claims = '{"sub": "aaaaaaaa-0000-0000-0000-0000000000b3", "role": "authenticated"}';
