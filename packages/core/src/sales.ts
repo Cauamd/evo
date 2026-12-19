@@ -118,6 +118,17 @@ export function checkSale(input: {
   return problems;
 }
 
+/**
+ * Aviso enquanto a pessoa monta a venda (antes de confirmar): desconto maior que o item ou que o total.
+ * A frase é a mesma que a conferência final mostra; "item N" ajuda a achar a linha.
+ */
+export function saleDiscountWarning(input: { lines: SaleLineInput[]; discountCents?: Cents; surchargeCents?: Cents }): string | null {
+  const index = input.lines.findIndex((l) => l.quantity > 0 && (l.discountCents ?? 0) > lineGross(l) + (l.surchargeCents ?? 0));
+  if (index >= 0) return `Item ${index + 1}: ${saleProblemMessage({ kind: 'discount_too_big', index })}`;
+  const { totalCents } = saleTotals(input.lines, input.discountCents, input.surchargeCents);
+  return totalCents < 0 ? saleProblemMessage({ kind: 'total_negative' }) : null;
+}
+
 /** Mensagem em português para o primeiro problema. */
 export function saleProblemMessage(p: SaleProblem): string {
   switch (p.kind) {

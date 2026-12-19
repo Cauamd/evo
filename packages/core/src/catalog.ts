@@ -188,7 +188,7 @@ export const adjustStockSchema = z
   });
 export type AdjustStockValues = z.input<typeof adjustStockSchema>;
 
-/** Lucro potencial do estoque de um item. */
+/** Lucro potencial do estoque de um item. Vendendo abaixo do custo dá negativo (prejuízo), não zero. */
 export function stockProfitPotential(quantity: number, priceCents: Cents, costCents: Cents): Cents {
-  return Math.max(0, Math.round(Math.max(0, quantity) * (priceCents - costCents)));
+  return Math.round(Math.max(0, quantity) * (priceCents - costCents));
 }

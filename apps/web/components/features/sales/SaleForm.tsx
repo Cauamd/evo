@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Plus, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
-import { PAYMENT_METHODS, addDays, changeFor, checkSale, formatQuantity, isoDay, lineTotal, mascararTelefone, remainingToPay, quantityUnitError, saleProblemMessage, saleTotals, unitAllowsFraction, type PaymentMethod } from "@evo/core";
+import { PAYMENT_METHODS, addDays, changeFor, checkSale, formatQuantity, isoDay, lineTotal, mascararTelefone, remainingToPay, quantityUnitError, saleDiscountWarning, saleProblemMessage, saleTotals, unitAllowsFraction, type PaymentMethod } from "@evo/core";
 import { useCompanyProfile, useCreateSale, useCustomers, useModules, usePermissions, useProducts, sellableProducts, type Product } from "@evo/data";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
@@ -84,6 +84,9 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
   }, [open, initialCustomerId]);
 
   const totals = useMemo(() => saleTotals(lines, discountCents, surchargeCents), [lines, discountCents, surchargeCents]);
+  // Desconto maior que o item ou que o total: avisa na hora e o total mostrado nunca fica negativo.
+  const discountWarning = useMemo(() => saleDiscountWarning({ lines, discountCents, surchargeCents }), [lines, discountCents, surchargeCents]);
+  const shownTotal = Math.max(0, totals.totalCents);
 
   // Pagamento único acompanha o total sozinho.
   const effectivePays = useMemo(() => (split ? pays : pays.slice(0, 1).map((p) => ({ ...p, amountCents: Math.max(0, totals.totalCents) }))), [split, pays, totals.totalCents]);
@@ -209,8 +212,8 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
             <Button variant="secondary" onClick={onClose}>
               Cancelar
             </Button>
-            <Button variant="primary" onClick={() => void submit()} loading={create.isPending} disabled={lines.length === 0}>
-              Confirmar {totals.totalCents > 0 ? brl(totals.totalCents) : "venda"}
+            <Button variant="primary" onClick={() => void submit()} loading={create.isPending} disabled={lines.length === 0 || !!discountWarning}>
+              Confirmar {shownTotal > 0 ? brl(shownTotal) : "venda"}
             </Button>
           </div>
         }
@@ -270,7 +273,7 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
                         <Field label="Desconto" htmlFor={`d-${l.key}`} optional>
                           <CentsInput id={`d-${l.key}`} disabled={!livre} value={l.discountCents} onChange={(v) => update(l.key, { discountCents: v })} />
                         </Field>
-                        <p className="t-data self-center text-right text-[15px] text-ink sm:self-end sm:pb-2.5">{brl(lineTotal(l))}</p>
+                        <p className="t-data self-center text-right text-[15px] text-ink sm:self-end sm:pb-2.5">{brl(Math.max(0, lineTotal(l)))}</p>
                       </div>
                     </motion.li>
                   );
@@ -410,10 +413,17 @@ export function SaleForm({ open, onClose, initialCustomerId }: { open: boolean; 
             )}
           </AnimatePresence>
 
+          {discountWarning && (
+            <p role="alert" className="flex items-start gap-2 rounded-[14px] border border-erro/40 bg-erro/[0.08] px-4 py-3 text-[14px] text-erro-ink">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden />
+              {discountWarning}
+            </p>
+          )}
+
           <div className="flex items-center justify-between gap-4 rounded-[14px] bg-lav-clara px-4 py-3.5">
             <span className="text-[15px] text-ink-soft">Total da venda</span>
             <span className="t-data text-[22px] font-medium text-ink">
-              <CountUp value={totals.totalCents} format={brl} duration={0.4} />
+              <CountUp value={shownTotal} format={brl} duration={0.4} />
             </span>
           </div>
         </div>
