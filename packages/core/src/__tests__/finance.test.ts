@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildDre, cashFlowDays, firstNegativeDay, monthBounds, occurrences } from '../finance';
+import { buildDre, cashFlowDays, firstNegativeDay, monthBounds, negativeCashAlert, occurrences } from '../finance';
 
 describe('recorrência das despesas', () => {
   it('mensal no dia 31 cai no último dia e volta para o 31', () => {
@@ -52,5 +52,22 @@ describe('fluxo de caixa', () => {
   });
   it('limites do mês', () => {
     expect(monthBounds('2026-02')).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+  });
+});
+
+describe('aviso de caixa negativo', () => {
+  const eventos = [{ date: '2026-03-02', amountCents: -5000, label: 'Aluguel', projected: false }];
+  it('negativo que já começou antes de hoje diz o dia do começo', () => {
+    const dias = cashFlowDays(eventos, '2026-03-01', '2026-03-05', 2000, '2026-03-04');
+    const a = negativeCashAlert(dias, '2026-03-04');
+    expect(a).toMatchObject({ date: '2026-03-02', kind: 'started', balanceCents: -3000, todayBalanceCents: -3000 });
+  });
+  it('negativo futuro é previsão', () => {
+    const dias = cashFlowDays(eventos, '2026-03-01', '2026-03-05', 2000, '2026-03-01');
+    expect(negativeCashAlert(dias, '2026-03-01')).toMatchObject({ date: '2026-03-02', kind: 'coming', todayBalanceCents: 2000 });
+  });
+  it('sem saldo negativo não avisa', () => {
+    const dias = cashFlowDays(eventos, '2026-03-01', '2026-03-05', 9000, '2026-03-01');
+    expect(negativeCashAlert(dias, '2026-03-01')).toBeNull();
   });
 });

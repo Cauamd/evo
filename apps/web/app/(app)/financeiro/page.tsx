@@ -169,15 +169,17 @@ function Fluxo({ from, to }: { from: string; to: string }) {
   return (
     <div className="space-y-5">
       {f.firstNegative && (
-        <Callout tone="erro" title={`Atenção: no dia ${formatDate(f.firstNegative.date)} o caixa fica negativo`}>
-          Pela previsão, o saldo chega a {brl(f.firstNegative.balanceCents)}. Antecipe recebimentos ou reveja os pagamentos dessa semana.
+        <Callout tone="erro" title={f.firstNegative.kind === "started" ? `Atenção: o caixa ficou negativo no dia ${formatDate(f.firstNegative.date)}` : `Atenção: no dia ${formatDate(f.firstNegative.date)} o caixa fica negativo`}>
+          {f.firstNegative.kind === "started"
+            ? `Nesse dia o saldo foi a ${brl(f.firstNegative.balanceCents)}${f.firstNegative.todayBalanceCents != null ? (f.firstNegative.todayBalanceCents < 0 ? ` e hoje está em ${brl(f.firstNegative.todayBalanceCents)}` : ", mas hoje já voltou ao positivo") : ""}. Antecipe recebimentos ou reveja os pagamentos dessa semana.`
+            : `Pela previsão, o saldo chega a ${brl(f.firstNegative.balanceCents)}. Antecipe recebimentos ou reveja os pagamentos dessa semana.`}
         </Callout>
       )}
       <div className="grid gap-4 sm:grid-cols-3">
         <Card className="p-5">
           <p className="text-[14px] text-ink-soft">Saldo inicial</p>
           <div className="mt-2 flex items-center gap-2">
-            <CentsInput aria-label="Saldo inicial" value={abertura ?? f.openingCents} onChange={setAbertura} />
+            <CentsInput aria-label="Saldo inicial" showZero value={abertura ?? f.openingCents} onChange={setAbertura} />
             {abertura !== null && abertura !== f.openingCents && (
               <Button size="sm" variant="primary" loading={saldo.isPending} onClick={() => saldo.mutate(abertura, { onSuccess: () => setAbertura(null), onError: (e) => toast.error(e.message) })}>
                 Salvar

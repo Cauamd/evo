@@ -16,6 +16,8 @@ export const CentsInput = forwardRef<
     className?: string;
     "aria-label"?: string;
     placeholder?: string;
+    /** Mostra "0,00" em vez de campo vazio quando o valor é zero (ex.: saldo inicial). */
+    showZero?: boolean;
   }
 >(function CentsInput({ value, onChange, ...rest }, ref) {
   return <MoneyInput ref={ref} value={value / 100} onChange={(v) => onChange(toCents(v))} {...rest} />;

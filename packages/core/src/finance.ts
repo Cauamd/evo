@@ -107,6 +107,26 @@ export function cashFlowDays(events: FlowEvent[], from: string, to: string, open
 /** Primeiro dia projetado com saldo negativo ("dia 18 o caixa fica negativo"). */
 export const firstNegativeDay = (days: FlowDay[]): FlowDay | undefined => days.find((d) => d.projected && d.balanceCents < 0);
 
+/**
+ * Aviso de caixa negativo (teste da web, FIN-03): mostra o dia em que o saldo COMEÇOU a ficar negativo, não só o primeiro
+ * dia de previsão. "started": já aconteceu (antes de hoje); "coming": ainda vai acontecer. `todayBalanceCents` é o saldo de hoje
+ * (ou do último dia do período, se o período já acabou), para dizer se continua negativo.
+ */
+export interface NegativeCashAlert {
+  date: string;
+  balanceCents: number;
+  kind: 'started' | 'coming';
+  todayBalanceCents: number | null;
+}
+
+export function negativeCashAlert(days: FlowDay[], today: string): NegativeCashAlert | null {
+  const first = days.find((d) => d.balanceCents < 0);
+  if (!first) return null;
+  const upToToday = days.filter((d) => d.date <= today);
+  const ref = upToToday.length ? upToToday[upToToday.length - 1]! : null;
+  return { date: first.date, balanceCents: first.balanceCents, kind: first.date < today ? 'started' : 'coming', todayBalanceCents: ref ? ref.balanceCents : null };
+}
+
 /** Primeiro e último dia do mês 'aaaa-mm'. */
 export function monthBounds(month: string): { from: string; to: string } {
   const [a, m] = month.split('-').map(Number) as [number, number];
