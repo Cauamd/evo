@@ -57,6 +57,17 @@ export function payrollDueDate(period: string, payDay: number): string {
 export type PayrollStatus = 'scheduled' | 'paid' | 'canceled';
 export const PAYROLL_STATUS_LABEL: Record<PayrollStatus, string> = { scheduled: 'Agendado', paid: 'Pago', canceled: 'Cancelado' };
 
+/**
+ * Situação mostrada na folha: "Agendado" passa a "Atrasado" quando o dia do pagamento já passou (teste da web, FOL-07).
+ * É só texto da tela: no banco continua "scheduled" até alguém marcar como pago.
+ */
+export type PayrollShownStatus = PayrollStatus | 'late';
+export const PAYROLL_SHOWN_LABEL: Record<PayrollShownStatus, string> = { ...PAYROLL_STATUS_LABEL, late: 'Atrasado' };
+
+export function payrollShownStatus(status: PayrollStatus, dueDate: string, today: string): PayrollShownStatus {
+  return status === 'scheduled' && dueDate < today ? 'late' : status;
+}
+
 export function receiptPayrollUrl(baseUrl: string, code: string): string {
   return `${baseUrl.replace(/\/+$/, '')}/recibo/${code}`;
 }

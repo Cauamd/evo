@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computePayroll, payrollDueDate, periodLabel } from '../payroll';
+import { PAYROLL_SHOWN_LABEL, computePayroll, payrollDueDate, payrollShownStatus, periodLabel } from '../payroll';
 
 describe('folha', () => {
   const base = { amountCents: 200000, commissionPct: 5, salesCents: 20000, advancesCents: 15000, discountsCents: 1000, payType: 'monthly' as const };
@@ -21,5 +21,16 @@ describe('folha', () => {
   });
   it('rótulo do período', () => {
     expect(periodLabel('2026-12')).toBe('dezembro de 2026');
+  });
+});
+
+describe('situação da folha na tela', () => {
+  it('agendado com o dia já passado vira Atrasado; no dia ou depois do pagamento não', () => {
+    expect(payrollShownStatus('scheduled', '2026-12-05', '2026-12-19')).toBe('late');
+    expect(payrollShownStatus('scheduled', '2026-12-19', '2026-12-19')).toBe('scheduled');
+    expect(payrollShownStatus('scheduled', '2026-12-25', '2026-12-19')).toBe('scheduled');
+    expect(payrollShownStatus('paid', '2026-12-05', '2026-12-19')).toBe('paid');
+    expect(payrollShownStatus('canceled', '2026-12-05', '2026-12-19')).toBe('canceled');
+    expect(PAYROLL_SHOWN_LABEL.late).toBe('Atrasado');
   });
 });
