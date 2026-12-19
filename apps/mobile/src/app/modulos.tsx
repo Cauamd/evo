@@ -4,10 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Page } from '@/ui/casca/Page';
-import { Aviso, Botao, Card, ErroTela, Interruptor, Skeleton, Texto } from '@/ui/evo';
-
-/** Módulos que ainda não têm tela no app: ligam e desligam aqui, mas são usados na web (F3). */
-const SO_NA_WEB = new Set<ModuleKey>(['payroll']);
+import { Aviso, Card, ErroTela, Interruptor, Skeleton, Texto } from '@/ui/evo';
 
 /** Liga e desliga módulos. Só o dono muda; desligar não apaga dados. */
 export default function Modulos() {
@@ -38,7 +35,7 @@ export default function Modulos() {
               const falta = ligado ? [] : missingDependencies(m.key, modules);
               const dependentes = ligado ? activeDependents(m.key, modules) : [];
               const bloqueado = falta.length > 0 || dependentes.length > 0;
-              const dica = falta.length ? `Ligue antes: ${falta.map((f) => f.label).join(', ')}` : dependentes.length ? `Em uso por: ${dependentes.map((d) => d.label).join(', ')}` : SO_NA_WEB.has(m.key) ? `${m.description} Por enquanto, só no Evo pelo computador.` : m.description;
+              const dica = falta.length ? `Ligue antes: ${falta.map((f) => f.label).join(', ')}` : dependentes.length ? `Em uso por: ${dependentes.map((d) => d.label).join(', ')}` : m.description;
               return (
                 <View key={m.key} className={i > 0 ? 'border-t border-line-light' : ''}>
                   <Interruptor rotulo={m.label} dica={dica} valor={ligado} desabilitado={!dono || bloqueado || mudar.isPending} onChange={(v) => alternar(m.key, v)} />
@@ -47,7 +44,6 @@ export default function Modulos() {
             })}
           </Card>
         ) : null}
-        {!dono ? <Botao titulo="Entendi" variante="fantasma" onPress={() => undefined} /> : null}
       </View>
     </Page>
   );
