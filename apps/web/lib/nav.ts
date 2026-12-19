@@ -45,10 +45,10 @@ export const NAV: NavItem[] = [
   { href: "/funil", label: "Funil de clientes", icon: KanbanSquare, module: "funnel", tour: "nav-funil" },
   { href: "/vendas", label: "Vendas", icon: ShoppingBag, module: "sales", tour: "nav-vendas" },
   { href: "/orcamentos", label: "Orçamentos", icon: FilePlus2, module: "quotes" },
-  { href: "/caixa", label: "Caixa", icon: Wallet, module: "cash" },
-  { href: "/clientes", label: "Clientes", icon: Users, module: "customers" },
-  { href: "/produtos", label: "Produtos", icon: Package, module: "products" },
-  { href: "/estoque", label: "Estoque", icon: Boxes, module: "stock" },
+  { href: "/caixa", label: "Caixa", icon: Wallet, module: "cash", tour: "nav-caixa" },
+  { href: "/clientes", label: "Clientes", icon: Users, module: "customers", tour: "nav-clientes" },
+  { href: "/produtos", label: "Produtos", icon: Package, module: "products", tour: "nav-produtos" },
+  { href: "/estoque", label: "Estoque", icon: Boxes, module: "stock", tour: "nav-estoque" },
   { href: "/fornecedores", label: "Fornecedores", icon: Truck, module: "purchases" },
   { href: "/compras", label: "Compras", icon: Receipt, module: "purchases" },
 
@@ -61,9 +61,9 @@ export const NAV: NavItem[] = [
   { href: "/relatorio-compras", label: "Relatório de Compras", icon: FileSpreadsheet, module: "reports" },
 
   { href: "/meu-painel", label: "Meu painel", icon: Smile, staffOnly: true },
-  { href: "/equipe", label: "Equipe", icon: UsersRound, module: "payroll" },
+  { href: "/equipe", label: "Equipe", icon: UsersRound, module: "payroll", tour: "nav-equipe" },
   { href: "/unidades", label: "Unidades", icon: Building2, feature: "filiais", ownerOnly: true, tour: "nav-unidades" },
-  { href: "/site", label: "Meu site", icon: Globe, feature: "landing-basica" },
+  { href: "/site", label: "Meu site", icon: Globe, feature: "landing-basica", tour: "nav-site" },
   { href: "/implantacao", label: "Implantação", icon: Rocket, feature: "implantacao", ownerOnly: true },
   { href: "/suporte", label: "Suporte", icon: LifeBuoy },
 ];

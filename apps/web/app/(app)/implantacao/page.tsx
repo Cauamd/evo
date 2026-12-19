@@ -1,5 +1,6 @@
 "use client";
 
+import { FeaturePreview } from "@/components/layout/LockedModuleModal";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { CalendarCheck, Check, ChevronRight } from "lucide-react";
@@ -9,7 +10,7 @@ import { cn, dateTimeBR } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 import { Field, Textarea } from "@/components/ui/Field";
 import { LoadError, errorText } from "@/components/ui/LoadError";
-import { Badge, Callout, Card, CardHeader, PageHeader, PageSkeleton, ProgressBar, SectionTag } from "@/components/ui/primitives";
+import { Badge, Card, CardHeader, PageHeader, PageSkeleton, ProgressBar, SectionTag } from "@/components/ui/primitives";
 
 /** Próximos 10 dias úteis (aaaa-mm-dd), a partir de amanhã. */
 function nextBusinessDays(today: string, n = 10): string[] {
@@ -139,17 +140,7 @@ export default function ImplantacaoPage() {
     return (
       <div className="space-y-5">
         <PageHeader tag={<SectionTag>Minha empresa</SectionTag>} first="Implantação." second="O caminho para deixar tudo rodando, com o Evo do seu lado." />
-        <Callout
-          tone="info"
-          title="Faz parte do plano Deluxe"
-          action={
-            <Button size="sm" variant="primary" href="/planos">
-              Ver planos
-            </Button>
-          }
-        >
-          A equipe do Evo configura tudo junto com você e faz 1h de treinamento.
-        </Callout>
+        <FeaturePreview feature="implantacao" />
       </div>
     );
   if (status.isLoading) return <PageSkeleton />;

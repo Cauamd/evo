@@ -1,5 +1,6 @@
 "use client";
 
+import { FeaturePreview } from "@/components/layout/LockedModuleModal";
 import Link from "next/link";
 import { useState } from "react";
 import { Check, Plus, Trash2, Undo2 } from "lucide-react";
@@ -11,7 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { CentsInput } from "@/components/ui/CentsInput";
 import { Field, Input } from "@/components/ui/Field";
-import { Badge, Callout, Card, EmptyState, PageHeader, PageSkeleton, SectionTag } from "@/components/ui/primitives";
+import { Badge, Card, EmptyState, PageHeader, PageSkeleton, SectionTag } from "@/components/ui/primitives";
 import { TableShell, Th, tdClass, trClass } from "@/components/ui/Table";
 import { LoadError, errorText } from "@/components/ui/LoadError";
 
@@ -67,9 +68,7 @@ export default function PayablesPage() {
     return (
       <div className="space-y-5">
         <PageHeader tag={<SectionTag>Contas a pagar</SectionTag>} first="Contas a pagar." second="Quem você deve e quando vence." />
-        <Callout tone="info" title="Faz parte do plano Completo" action={<Button size="sm" variant="primary" href="/planos">Ver planos</Button>}>
-          Lance aluguel, fornecedores e boletos e veja o que vence primeiro.
-        </Callout>
+        <FeaturePreview feature="contas-pagar" />
       </div>
     );
   if (isLoading) return <PageSkeleton />;

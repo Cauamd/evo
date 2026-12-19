@@ -13,6 +13,7 @@ import { Tour } from "@/components/features/onboarding/Tour";
 import { Drawer } from "@/components/ui/Modal";
 import { ToneProvider } from "@/components/ui/tone";
 import { Cube } from "@/components/brand/Logo";
+import { LockedModuleModal } from "@/components/layout/LockedModuleModal";
 import { BrandProvider } from "@/components/layout/BrandProvider";
 import { useCompany, useVocab } from "@evo/data";
 import { sessionIsValid, useAuth } from "@/lib/store/auth";
@@ -102,6 +103,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </Drawer>
 
       <CommandMenu />
+      <LockedModuleModal />
       <Tour />
     </div>
   );

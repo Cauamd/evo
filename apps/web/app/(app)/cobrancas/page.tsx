@@ -1,5 +1,6 @@
 "use client";
 
+import { FeaturePreview } from "@/components/layout/LockedModuleModal";
 import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
@@ -37,12 +38,7 @@ function ChargesList() {
     return r;
   }, [todas, hoje]);
 
-  if (!allowed)
-    return (
-      <Callout tone="info" title="Faz parte do plano Deluxe" action={<Button size="sm" variant="primary" href="/planos">Ver planos</Button>}>
-        Cobre clientes pela sua conta Asaas. Quando pagam, o fiado é baixado sozinho e você recebe um aviso.
-      </Callout>
-    );
+  if (!allowed) return <FeaturePreview feature="cobranca" />;
   if (lista.isLoading) return <PageSkeleton />;
   if (lista.isError) return <LoadError message={errorText(lista.error)} onRetry={() => void lista.refetch()} />;
 

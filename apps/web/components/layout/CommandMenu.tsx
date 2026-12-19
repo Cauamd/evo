@@ -7,8 +7,10 @@ import { create } from "zustand";
 import { AnimatePresence, motion } from "framer-motion";
 import { createPortal } from "react-dom";
 import { useMounted } from "@/lib/useMounted";
-import { Plus, Search, Settings, Crown, CornerDownLeft } from "lucide-react";
-import { useModules } from "@evo/data";
+import { Package, Plus, Search, Settings, Crown, Truck, User, CornerDownLeft } from "lucide-react";
+import { formatQuantity } from "@evo/core";
+import { useCustomers, useModules, usePermissions, useProducts, useSuppliers } from "@evo/data";
+import { brl } from "@/lib/format";
 import { useNavEntries } from "./useNav";
 
 interface CmdState {
@@ -20,12 +22,61 @@ export const useCommand = create<CmdState>()((set) => ({ open: false, setOpen: (
 const itemCls =
   "flex cursor-pointer items-center gap-3 rounded-[10px] px-3 py-2.5 text-[14px] text-lav-suave data-[selected=true]:bg-surface-2 data-[selected=true]:text-lav-clara";
 
+/** Cadastros só são buscados com a paleta aberta (estes blocos montam junto com ela). */
+function CustomerResults({ go }: { go: (href: string) => void }) {
+  const { data = [] } = useCustomers();
+  return (
+    <Command.Group heading="Clientes" className="cmdk-group">
+      {data.filter((c) => c.active).map((c) => (
+        <Command.Item key={c.id} className={itemCls} onSelect={() => go(`/clientes/${c.id}`)} value={`cliente ${c.name} ${c.phone ?? ""} ${c.address.city ?? ""} ${c.document ?? ""} ${c.id}`}>
+          <User className="h-4 w-4" strokeWidth={1.75} />
+          <span className="flex-1 truncate">{c.name}</span>
+          <span className="t-caption text-lav-suave/70">{c.address.city}</span>
+        </Command.Item>
+      ))}
+    </Command.Group>
+  );
+}
+
+function ProductResults({ go }: { go: (href: string) => void }) {
+  const { data = [] } = useProducts();
+  return (
+    <Command.Group heading="Produtos" className="cmdk-group">
+      {data.filter((p) => p.active && !p.parentId).map((p) => (
+        <Command.Item key={p.id} className={itemCls} onSelect={() => go(`/produtos?q=${encodeURIComponent(p.name)}`)} value={`produto ${p.name} ${p.categoryName} ${p.id}`}>
+          <Package className="h-4 w-4" strokeWidth={1.75} />
+          <span className="flex-1 truncate">{p.name}</span>
+          <span className="t-data text-[12px] text-lav-suave/70">
+            {brl(p.priceCents)}
+            {p.trackStock && ` · ${formatQuantity(p.stock, p.unit)}`}
+          </span>
+        </Command.Item>
+      ))}
+    </Command.Group>
+  );
+}
+
+function SupplierResults({ go }: { go: (href: string) => void }) {
+  const { data = [] } = useSuppliers();
+  return (
+    <Command.Group heading="Fornecedores" className="cmdk-group">
+      {data.filter((s) => s.active).map((s) => (
+        <Command.Item key={s.id} className={itemCls} onSelect={() => go(`/fornecedores?q=${encodeURIComponent(s.name)}`)} value={`fornecedor ${s.name} ${s.links.map((l) => l.name).join(" ")} ${s.id}`}>
+          <Truck className="h-4 w-4" strokeWidth={1.75} />
+          <span className="flex-1 truncate">{s.name}</span>
+        </Command.Item>
+      ))}
+    </Command.Group>
+  );
+}
+
 export function CommandMenu() {
   const mounted = useMounted();
   const { open, setOpen } = useCommand();
   const router = useRouter();
   const { modules } = useModules();
-  const navItems = useNavEntries().flatMap((g) => g.items);
+  const navItems = useNavEntries().flatMap((g) => g.items).filter((n) => !n.locked);
+  const { isOwner, canRoute } = usePermissions();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -67,7 +118,7 @@ export function CommandMenu() {
                 <Search className="h-5 w-5 text-lav-suave" strokeWidth={1.75} aria-hidden />
                 <Command.Input
                   autoFocus
-                  placeholder="Buscar página ou ação…"
+                  placeholder="Buscar página, cliente, produto ou ação…"
                   className="h-14 w-full bg-transparent text-[16px] text-lav-clara outline-none placeholder:text-lav-suave/55 focus-visible:shadow-none focus-visible:outline-none"
                 />
                 <kbd className="t-tag rounded-[6px] border border-[var(--line)] px-1.5 py-0.5 text-lav-suave">Esc</kbd>
@@ -104,13 +155,19 @@ export function CommandMenu() {
                       <n.icon className="h-4 w-4" strokeWidth={1.75} /> {n.label}
                     </Command.Item>
                   ))}
+                  {isOwner && (
                   <Command.Item className={itemCls} onSelect={() => go("/planos")} value="ir planos virar pro">
                     <Crown className="h-4 w-4" strokeWidth={1.75} /> Planos
                   </Command.Item>
+                  )}
                   <Command.Item className={itemCls} onSelect={() => go("/configuracoes")} value="ir configurações perfil">
                     <Settings className="h-4 w-4" strokeWidth={1.75} /> Configurações
                   </Command.Item>
                 </Command.Group>
+
+                {modules.includes("customers") && canRoute("/clientes") && <CustomerResults go={go} />}
+                {modules.includes("products") && canRoute("/produtos") && <ProductResults go={go} />}
+                {modules.includes("purchases") && canRoute("/fornecedores") && <SupplierResults go={go} />}
               </Command.List>
               <div className="flex items-center gap-4 border-t border-[var(--line)] px-4 py-2.5 text-[12px] text-lav-suave/70">
                 <span className="inline-flex items-center gap-1.5">

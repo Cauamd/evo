@@ -1,5 +1,6 @@
 "use client";
 
+import { FeaturePreview } from "@/components/layout/LockedModuleModal";
 import { useMemo, useState } from "react";
 import { ArrowLeftRight, Building2, Crown, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -12,7 +13,7 @@ import { brl, cn, int } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select } from "@/components/ui/Field";
-import { Badge, Callout, Card, CardHeader, EmptyState, PageHeader, PageSkeleton, SectionTag, Stagger, StaggerItem } from "@/components/ui/primitives";
+import { Badge, Card, CardHeader, EmptyState, PageHeader, PageSkeleton, SectionTag, Stagger, StaggerItem } from "@/components/ui/primitives";
 import { SearchInput, TableShell, Th, matches, tdClass, trClass } from "@/components/ui/Table";
 import { LoadError, errorText } from "@/components/ui/LoadError";
 
@@ -176,9 +177,7 @@ export default function UnitsPage() {
     return (
       <div className="space-y-5">
         <PageHeader tag={<SectionTag>Minha empresa</SectionTag>} first="Unidades." second="Duas lojas, um painel só." />
-        <Callout tone="info" title="Faz parte do plano Deluxe" action={<Button size="sm" variant="primary" href="/planos">Ver planos</Button>}>
-          Cadastre a segunda loja, veja as vendas de cada uma e transfira estoque entre elas.
-        </Callout>
+        <FeaturePreview feature="filiais" />
       </div>
     );
   if (unidades.isLoading) return <PageSkeleton />;

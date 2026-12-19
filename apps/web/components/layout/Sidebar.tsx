@@ -8,7 +8,7 @@ import { useUI } from "@/lib/store/ui";
 import { useAuth } from "@/lib/store/auth";
 import { cn } from "@/lib/format";
 import { Cube, LogoHorizontal } from "@/components/brand/Logo";
-import { useCompany, useModules, useMyAccess } from "@evo/data";
+import { useActiveBrand, useCompany, useModules, useMyAccess } from "@evo/data";
 import { UpgradeCard } from "./UpgradeCard";
 import { useNavEntries } from "./useNav";
 
@@ -20,6 +20,19 @@ function Tip({ show, label }: { show: boolean; label: string }) {
       className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-[8px] border border-[var(--line)] bg-surface-2 px-2.5 py-1.5 text-[13px] text-lav-clara opacity-0 shadow-[var(--shadow-md)] transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
     >
       {label}
+    </span>
+  );
+}
+
+/** Logo do negócio (marca própria) ou logo Evo */
+function BrandMark({ collapsed }: { collapsed: boolean }) {
+  const { logoUrl, name, custom } = useActiveBrand();
+  if (!custom || !logoUrl) return collapsed ? <Cube size={32} priority /> : <LogoHorizontal height={30} />;
+  return (
+    <span className="flex items-center gap-2.5">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={logoUrl} alt="" width={32} height={32} className="h-8 w-8 rounded-[8px] object-cover" />
+      {!collapsed && <span className="max-w-[150px] truncate text-[16px] font-medium text-lav-clara">{name || "Meu negócio"}</span>}
     </span>
   );
 }
@@ -44,8 +57,8 @@ export function SidebarContent({ collapsed, onNavigate, mobile }: { collapsed: b
   return (
     <div className="flex h-full flex-col">
       <div className={cn("flex h-[72px] shrink-0 items-center", collapsed ? "justify-center px-0" : "justify-between pl-6 pr-3")}>
-        <Link href="/" onClick={onNavigate} aria-label="Evo, ir para o início" className="rounded-ctl p-1">
-          {collapsed ? <Cube size={32} priority /> : <LogoHorizontal height={30} />}
+        <Link href="/" onClick={onNavigate} aria-label="Ir para o início" className="rounded-ctl p-1">
+          <BrandMark collapsed={collapsed} />
         </Link>
         {!collapsed && !mobile && (
           <button
@@ -166,7 +179,7 @@ export function SidebarContent({ collapsed, onNavigate, mobile }: { collapsed: b
       </nav>
 
       <div className={cn("shrink-0 space-y-2 pb-5 pt-3", collapsed ? "px-3" : "px-4")}>
-        <UpgradeCard collapsed={collapsed} onNavigate={onNavigate} />
+        {company?.role !== "staff" && <UpgradeCard collapsed={collapsed} onNavigate={onNavigate} />}
         <div className="group relative">
           <button
             onClick={() => {

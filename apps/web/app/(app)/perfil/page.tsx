@@ -1,5 +1,6 @@
 "use client";
 
+import { FeaturePreview } from "@/components/layout/LockedModuleModal";
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock } from "lucide-react";
@@ -14,12 +15,7 @@ type Aba = "perfil" | "personalizacao";
 function Personalizacao() {
   const { isOwner } = usePermissions();
   const allowed = useFeature("marca-propria");
-  if (!allowed)
-    return (
-      <Callout tone="info" title="Faz parte do plano Deluxe" action={<Button size="sm" variant="primary" href="/planos">Ver planos</Button>}>
-        Use o seu logo, as suas cores e os dados do negócio no sistema, nos recibos e nos orçamentos.
-      </Callout>
-    );
+  if (!allowed) return <FeaturePreview feature="marca-propria" />;
   if (!isOwner)
     return (
       <Callout tone="info" title="Só o dono muda a marca">

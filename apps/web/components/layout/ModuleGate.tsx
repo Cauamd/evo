@@ -3,12 +3,28 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Hammer, Lock, PowerOff } from "lucide-react";
-import { moduleInfo, type ModuleKey } from "@evo/core";
-import { useCompany, useModules, usePermissions } from "@evo/data";
-import { Skeleton } from "@/components/ui/primitives";
+import { LEVELED_MODULES, moduleInfo, type LeveledModule, type ModuleKey } from "@evo/core";
+import { useCompany, useModuleLevel, useModules, usePermissions } from "@evo/data";
+import { Button } from "@/components/ui/Button";
+import { useLockModal } from "./LockedModuleModal";
+import { Callout, Skeleton } from "@/components/ui/primitives";
 
 /** Módulos cujas telas já leem os dados reais da empresa. Os outros mostram "em breve". */
 export const READY_MODULES: readonly ModuleKey[] = ["products", "stock", "customers", "sales", "customer_history", "funnel", "purchases", "reports", "dashboard", "quotes", "cash", "payroll"];
+
+const isLeveled = (m: ModuleKey): m is LeveledModule => (LEVELED_MODULES as readonly string[]).includes(m);
+
+/** Módulo fora do plano: os dados continuam abertos para consulta; a faixa explica e mostra como liberar. */
+function PlanNotice({ module }: { module: LeveledModule }) {
+  const ok = useModuleLevel(module);
+  const open = useLockModal((s) => s.open);
+  if (ok) return null;
+  return (
+    <Callout tone="info" title="Este módulo está só para consulta" className="mb-5" action={<Button size="sm" variant="primary" onClick={() => open(module)}>Liberar</Button>}>
+      Seus dados continuam salvos. Para cadastrar e mudar, escolha um plano que inclua este módulo.
+    </Callout>
+  );
+}
 
 /**
  * Porta de cada módulo. Módulo desligado: explica e leva a Configurações (dono).
@@ -47,7 +63,13 @@ export function ModuleGate({ module, children }: { module: ModuleKey; children?:
       </div>
     );
   }
-  if (on && READY_MODULES.includes(module)) return <>{children}</>;
+  if (on && READY_MODULES.includes(module))
+    return (
+      <>
+        {isLeveled(module) && <PlanNotice module={module} />}
+        {children}
+      </>
+    );
   const Icon = on ? Hammer : PowerOff;
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">

@@ -1,5 +1,6 @@
 "use client";
 
+import { FeaturePreview } from "@/components/layout/LockedModuleModal";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -334,9 +335,7 @@ export default function FinancePage() {
     return (
       <div className="space-y-5">
         <PageHeader tag={<SectionTag>Financeiro</SectionTag>} first="DRE e fluxo de caixa." second="Veja se o mês fechou no azul." />
-        <Callout tone="info" title="Faz parte do plano Deluxe" action={<Button size="sm" variant="primary" href="/planos">Ver planos</Button>}>
-          Lucro do mês, despesas por categoria e a previsão do caixa dia a dia, com aviso quando o saldo vai ficar negativo.
-        </Callout>
+        <FeaturePreview feature="dre-fluxo" />
       </div>
     );
 

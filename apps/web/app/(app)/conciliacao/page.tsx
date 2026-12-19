@@ -1,5 +1,6 @@
 "use client";
 
+import { FeaturePreview } from "@/components/layout/LockedModuleModal";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Check, FileUp, Link2, Plus, Undo2 } from "lucide-react";
@@ -15,7 +16,7 @@ import { brl, cn } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select } from "@/components/ui/Field";
-import { Badge, Callout, Card, CardHeader, EmptyState, PageHeader, PageSkeleton, SectionTag, Tabs } from "@/components/ui/primitives";
+import { Badge, Card, CardHeader, EmptyState, PageHeader, PageSkeleton, SectionTag, Tabs } from "@/components/ui/primitives";
 import { TableShell, Th, tdClass, trClass } from "@/components/ui/Table";
 import { LoadError, errorText } from "@/components/ui/LoadError";
 
@@ -190,9 +191,7 @@ export default function ReconciliationPage() {
     return (
       <div className="space-y-5">
         <PageHeader tag={<SectionTag>Financeiro</SectionTag>} first="Conciliação." second="Bata o extrato do banco com as vendas." />
-        <Callout tone="info" title="Faz parte do plano Deluxe" action={<Button size="sm" variant="primary" href="/planos">Ver planos</Button>}>
-          Importe o extrato em OFX ou CSV e o Evo sugere com o que cada lançamento bate.
-        </Callout>
+        <FeaturePreview feature="conciliacao" />
       </div>
     );
   if (linhas.isLoading) return <PageSkeleton />;
