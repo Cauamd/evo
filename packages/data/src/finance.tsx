@@ -1,4 +1,4 @@
-import { buildDre, cashFlowDays, firstNegativeDay, type Dre, type ExpenseKind, type FlowDay, type FlowEvent, type Recurrence } from '@evo/core';
+import { buildDre, cashFlowDays, negativeCashAlert, type Dre, type ExpenseKind, type FlowDay, type FlowEvent, type NegativeCashAlert, type Recurrence } from '@evo/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCompany } from './company';
@@ -32,7 +32,7 @@ export interface CashFlowResult {
   openingCents: number;
   today: string;
   days: FlowDay[];
-  firstNegative: FlowDay | undefined;
+  firstNegative: NegativeCashAlert | null;
   events: FlowEvent[];
 }
 
@@ -55,7 +55,7 @@ export function useCashFlow(from: string, to: string, enabled = true) {
       const today = String(d.today ?? from);
       const openingCents = Number(d.opening_cents ?? 0);
       const days = cashFlowDays(events, from, to, openingCents, today);
-      return { openingCents, today, days, firstNegative: firstNegativeDay(days), events };
+      return { openingCents, today, days, firstNegative: negativeCashAlert(days, today), events };
     },
   });
 }

@@ -119,7 +119,14 @@ export default function Financeiro() {
           <Card className="gap-3">
             <Texto v="h4">Saldo dia a dia</Texto>
             {f.firstNegative ? (
-              <Aviso tom="erro" texto={`No dia ${formatDate(f.firstNegative.date)} o caixa fica negativo (${formatBRL(f.firstNegative.balanceCents)}).`} />
+              <Aviso
+                tom="erro"
+                texto={
+                  f.firstNegative.kind === 'started'
+                    ? `O caixa ficou negativo no dia ${formatDate(f.firstNegative.date)} (${formatBRL(f.firstNegative.balanceCents)}).`
+                    : `No dia ${formatDate(f.firstNegative.date)} o caixa fica negativo (${formatBRL(f.firstNegative.balanceCents)}).`
+                }
+              />
             ) : null}
             <BarrasSaldo saldos={f.days.map((x) => ({ dia: x.date, centavos: x.balanceCents, previsto: x.projected }))} />
             <View className="flex-row justify-between">
