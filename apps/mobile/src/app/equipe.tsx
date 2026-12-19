@@ -1,4 +1,4 @@
-import { useEmployees, useModules, usePermissions, type Employee } from '@evo/data';
+import { useEmployees, useModuleLevel, useModules, usePermissions, type Employee } from '@evo/data';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -23,7 +23,9 @@ export default function Equipe() {
   const { aba: inicial, novo } = useLocalSearchParams<{ aba?: string; novo?: string }>();
   const { isOwner } = usePermissions();
   const { has, loading } = useModules();
-  const comFolha = has('payroll');
+  // O módulo pode continuar ligado depois que a empresa cai de plano: vale o nível do plano também.
+  const planoTemFolha = useModuleLevel('payroll', 'basico');
+  const comFolha = has('payroll') && planoTemFolha;
   const equipe = useEmployees();
   const [aba, setAba] = useState<Aba>(inicial === 'acessos' ? 'acessos' : novo ? 'pessoas' : 'agenda');
   const [ficha, setFicha] = useState<{ chave: number; aberta: boolean; funcionario: Employee | null }>({ chave: 0, aberta: !!novo, funcionario: null });
